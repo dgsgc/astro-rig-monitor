@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+**Added**
+- **Mosaic progress for the ASIAIR Mosaic Planner:** the web server's new `/progress.json` counts the light frames each ASIAIR plan target has had (from the app port's Sequence events, over every recorded night and the archive). The web page shows the total and a **Show in Mosaic Planner** link, which opens the planner with the counts so it can tick off finished panels. Needs `app_port` on the ASIAIR rig and night recording on.
+
 **Changed**
 - **ESP32 display firmware 0.3.2:** the shared colours, as on the web page (cool dark greys, the same green, amber, red, RA and Dec). Nothing else changed.
 

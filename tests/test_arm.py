@@ -1505,3 +1505,41 @@ class Setup(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Progress(unittest.TestCase):
+    """Light frames per ASIAIR plan target, counted from the recordings (arm/progress.py)."""
+
+    def _seq(self, t, name, stamp, kind="light", state="frame_complete"):
+        ev = {"Event": "Sequence", "Timestamp": str(stamp), "state": state,
+              "progress": {"cur_target": {"target_name": name}, "cur_seq": {"frame_type": kind}}}
+        return json.dumps({"t": t, "app": json.dumps(ev)}) + "\n"
+
+    def test_counts_light_frames_per_target_across_nights_and_archive(self):
+        import gzip
+        from arm.progress import captured
+        with tempfile.TemporaryDirectory() as d:
+            nights, archive = os.path.join(d, "nights"), os.path.join(d, "archive")
+            os.makedirs(os.path.join(nights, "2026-11-20"))
+            os.makedirs(os.path.join(archive, "2026-11-20"))
+            os.makedirs(os.path.join(archive, "2026-11-10"))
+            with open(os.path.join(nights, "2026-11-20", "r1.jsonl"), "w") as f:
+                f.write(self._seq(T0, "NGC 7000_1-1", 1))
+                f.write(self._seq(T0 + 1, "NGC 7000_1-1", 1, state="frame_start"))   # not a finish
+                f.write(self._seq(T0 + 300, "NGC 7000_1-1", 2))
+                f.write(self._seq(T0 + 300, "NGC 7000_1-1", 2))                      # read twice
+                f.write(self._seq(T0 + 600, "NGC 7000_1-1", 3, kind="dark"))         # not a light
+                f.write(self._seq(T0 + 900, "NGC 7000_1-2", 4))
+                f.write('{"t": 1, "raw": "{\\"Event\\":\\"GuideStep\\"}"}\n')
+            # The same night archived: not counted twice.
+            with gzip.open(os.path.join(archive, "2026-11-20", "r1.jsonl.gz"), "wt") as f:
+                f.write(self._seq(T0, "NGC 7000_1-1", 1))
+            # An older night only in the archive.
+            with gzip.open(os.path.join(archive, "2026-11-10", "r1.jsonl.gz"), "wt") as f:
+                f.write(self._seq(T0 - 864000, "NGC 7000_1-1", 9))
+            got = captured([nights, archive], {"r1": "Rig one"})["targets"]
+        self.assertEqual(got["NGC 7000_1-1"]["frames"], 3)
+        self.assertEqual(got["NGC 7000_1-1"]["nights"], 2)
+        self.assertEqual(got["NGC 7000_1-1"]["rigs"], ["Rig one"])
+        self.assertEqual(got["NGC 7000_1-2"]["frames"], 1)
+        self.assertEqual(round(got["NGC 7000_1-2"]["last"]), round(T0 + 900))

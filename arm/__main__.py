@@ -90,7 +90,8 @@ def main(argv=None):
         try:
             web = WebServer(hub, cfg.web.host, cfg.web.port, stop, rep.reports_dir if rep.enabled else None,
                             allow_origin=cfg.web.allow_origin,
-                            setup=SetupService(args.config, cfg.web.setup_from_lan, on_saved=saved))
+                            setup=SetupService(args.config, cfg.web.setup_from_lan, on_saved=saved),
+                            progress_dirs=(rep.nights_dir, rep.archive_dir) if rep.enabled else ())
             web.start()
             listeners.append(hub)
         except OSError as e:        # port in use etc.: alerting matters more than the page

@@ -6,6 +6,7 @@ The bridge serves it itself (Python's standard library, no extra packages):
   /state.json   one snapshot of the latest messages, for displays that would rather poll
   /sky/<rig>.jpg  the latest all-sky image for a rig (small, as sent to the display)
   /sky/large/<rig>.jpg  the same image, large
+  /progress.json  light frames captured per ASIAIR plan target, from the night recordings (arm/progress.py)
   /setup        the setup page (arm/setup_web.py): only from this computer unless setup_from_lan
 
 Apart from the setup page, nothing here can change anything: there are no commands, so a tap on
@@ -23,6 +24,7 @@ from typing import Dict, Optional, Tuple
 
 from . import __version__
 from .morning import NAME as REPORT_NAME, night_label, report_files
+from .progress import captured
 
 log = logging.getLogger(__name__)
 
@@ -168,7 +170,7 @@ class Tee:
 
 
 def _handler(hub: WebHub, stop: threading.Event, reports_dir: Optional[str], allow_origin: str = "",
-             setup=None, setup_only: bool = False):
+             setup=None, setup_only: bool = False, progress_dirs=()):
     class Handler(BaseHTTPRequestHandler):
         server_version = f"astro-rig-monitor/{__version__}"
         # First run: one request per connection, so a browser can't keep talking to this
@@ -225,6 +227,8 @@ def _handler(hub: WebHub, stop: threading.Event, reports_dir: Optional[str], all
                 return self._events()
             if path == "/state.json":
                 return self._body(200, "application/json", json.dumps(hub.snapshot()).encode())
+            if path == "/progress.json":
+                return self._body(200, "application/json", json.dumps(captured(progress_dirs, hub.rigs)).encode())
             if path == "/reports.json":
                 items = [dict(r, label=night_label(r["night"])) for r in report_files(reports_dir)] if reports_dir else []
                 return self._body(200, "application/json", json.dumps(items[:14]).encode())
@@ -295,11 +299,11 @@ def _handler(hub: WebHub, stop: threading.Event, reports_dir: Optional[str], all
 
 class WebServer(threading.Thread):
     def __init__(self, hub: WebHub, host: str, port: int, stop: threading.Event, reports_dir: Optional[str] = None,
-                 allow_origin: str = "", setup=None, setup_only: bool = False):
+                 allow_origin: str = "", setup=None, setup_only: bool = False, progress_dirs=()):
         super().__init__(name="web", daemon=True)
         self.stop_event = stop
         self.httpd = ThreadingHTTPServer((host, port), _handler(hub, stop, reports_dir, allow_origin,
-                                                                   setup, setup_only))
+                                                                   setup, setup_only, tuple(progress_dirs)))
         self.httpd.daemon_threads = True
         self.host, self.port = host, self.httpd.server_address[1]
 

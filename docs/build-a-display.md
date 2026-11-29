@@ -69,6 +69,7 @@ The monitor's web server offers two read-only feeds:
 |---|---|
 | `/events` | [Server-Sent Events](https://developer.mozilla.org/docs/Web/API/EventSource): first a `hello` (the rigs, in order) and the latest of everything, then every message as it happens. Browsers reconnect by themselves. |
 | `/state.json` | One snapshot: `{"v":1, "ts":…, "heartbeat":{…}, "rigs":[{"id", "name", "state", "trend", "history", "sky_info", "sky_at"}]}`. For displays that would rather poll every few seconds. |
+| `/progress.json` | Light frames captured per ASIAIR plan target, from the night recordings: `{"targets": {"NGC 7000_1-2": {"frames", "nights", "last", "rigs"}}}`. Used by the mosaic planner. |
 | `/sky/<rig>.jpg`, `/sky/large/<rig>.jpg` | The rig's all-sky picture, small (320 px) or large (up to 1600 px) |
 
 Each `/events` message is one JSON object on a `data:` line, with `t` saying what it is:
