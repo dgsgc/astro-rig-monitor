@@ -1,11 +1,14 @@
 # Changes
 
-## Unreleased
+## 0.3.4 (30 November 2026)
+
+With Mac app `mac-v0.1.4` and Windows app `win-v0.1.3`.
 
 **Added**
 - **Mosaic progress for the Astro Mosaic Planner:** the web server's new `/progress.json` counts the light frames each ASIAIR plan target has had (from the app port's Sequence events, over every recorded night and the archive). The web page shows the total and a **Show in Mosaic Planner** link, which opens the planner with the counts so it can tick off finished panels. Needs `app_port` on the ASIAIR rig and night recording on.
 
 **Changed**
+- **The mosaic planner is now called [Astro Mosaic Planner](https://dgsgc.github.io/astro-mosaic-planner/)** (it plans for N.I.N.A. rigs too). The web page's planner link and the project page use its new address; the old one forwards.
 - **ESP32 display firmware 0.3.2:** the shared colours, as on the web page (cool dark greys, the same green, amber, red, RA and Dec). Nothing else changed.
 
 ## 0.3.3 (27 November 2026)
