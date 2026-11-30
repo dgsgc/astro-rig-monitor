@@ -1,0 +1,63 @@
+# Getting started
+
+Once it's installed ([Mac](../mac/README.md), [Windows](../windows/README.md) or [Raspberry Pi](raspberry-pi.md)), the
+setup page opens by itself. It takes about five minutes. It's easiest on a night when your rigs are guiding, so the
+page can check each one as you add it.
+
+## 1. Add each rig
+
+![A rig on the setup page: name, ASIAIR, its address, Listen to detect its settings, and the WARN and ALERT levels](screenshots/setup-rig.png)
+
+- **Name:** what the web page calls it, for example "Refractor".
+- **What it is:** **ASIAIR**, or **PHD2** for a rig guided by PHD2 (on its own or with N.I.N.A.).
+- **Address:** the ASIAIR's IP address (the ASIAIR app shows it under Settings → About), or the PC running PHD2.
+  Leave the port at 4400.
+- **Listen to detect its settings:** press it while the rig is guiding. Within a minute it works out what the rig is
+  and the units it reports, and fills them in. It only listens (PHD2 is asked one read-only question, its guide
+  scale).
+- **WARN and ALERT:** total RMS in arcseconds. A good start is WARN at half your imaging pixel scale and ALERT at
+  0.8×: at 1″/px, 0.6 and 0.9; at 3″/px, 1.0 and 1.5. Adjust them after the first morning report.
+- **All-sky camera** (optional): the address of its latest picture, shown with the rig so you can see whether it's
+  cloud. Press **Check** to see how it looks.
+
+**+ Add another rig** for each of the others. Rigs at one site get the same sky camera automatically.
+
+## 2. Phone alerts and where you are
+
+![Where you are, phone alerts with an ntfy topic, and Send a test alert](screenshots/setup-alerts.png)
+
+- **Where you are** (optional): your nearest town's latitude and longitude. When the sun comes up, rigs that have
+  stopped guiding switch off their alerts, so a finished night doesn't alert all morning.
+- **Phone alerts:** install the free **ntfy** app on your phone ([iPhone](https://apps.apple.com/app/ntfy/id1625396347),
+  [Android](https://play.google.com/store/apps/details?id=io.heckel.ntfy)), tap **+** and subscribe to the topic
+  the page shows. Press **Send a test alert** to check it arrives. A Discord channel works too.
+- **Also alert on WARN:** leave it off to be woken only by real problems.
+
+Press **Save and start**. The monitor starts straight away.
+
+## 3. Open it on your phone
+
+In the Mac or Windows app's menu, choose **Open on Your Phone…** and scan the QR code (on a Raspberry Pi, open
+`http://<the Pi's address>:8080`). Then *Share → Add to Home Screen*, and it opens like an app.
+
+<p>
+<img src="screenshots/phone-overview.png" width="30%" alt="Every rig on a phone">
+<img src="screenshots/phone-kkro-alert.png" width="30%" alt="A rig in ALERT">
+<img src="screenshots/phone-sqa55-detail.png" width="30%" alt="A rig in WARNING">
+</p>
+
+Every rig shows its total RMS and a 10-minute trend, in green, amber (WARN) or red (ALERT). Tap a rig for its guide
+graph, stats and sky picture. **Night mode** turns the page red.
+
+## 4. The next morning
+
+At 08:00 the monitor makes a one-page report of the night, linked at the bottom of the web page: each rig's guiding
+through the night, every alert, and why each pause happened. Use it to fine-tune the WARN and ALERT levels.
+
+## Later
+
+- **Add a rig or change settings:** **Add Rigs or Change Settings…** in the app's menu (on a Raspberry Pi, the link
+  at the bottom of the web page).
+- **Everything else** (the ASIAIR's optional app port for target, sub count and autofocus; how long a planned pause
+  may last; matching the ASIAIR app's numbers exactly) is in [configuration](configuration.md).
+- **A desk display** with a warning light, or your own screen: [build your own display](build-a-display.md).
