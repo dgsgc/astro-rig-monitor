@@ -46,6 +46,8 @@ input[type=text], input[type=number], input[type=url], select {
 input:focus, select:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .check { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: var(--text); }
 .check input { margin-top: 3px; }
+.rigMore summary { cursor: pointer; font-size: 14px; color: var(--muted); }
+.rigMore[open] summary { margin-bottom: 8px; }
 button { font: inherit; color: var(--text); background: var(--btn); border: 1px solid var(--line);
   border-radius: 8px; padding: 8px 14px; cursor: pointer; }
 button:hover { border-color: var(--text2); }
@@ -179,8 +181,6 @@ a { color: var(--accent); }
       <p class="hint full levelL">A common start is WARN at about half your imaging pixel scale. Adjust after the first night.</p>
       <label class="check full ninaL"><input type="checkbox" class="nina">
         <span>PHD2 is run by NINA or another sequencer that stops guiding for autofocus</span></label>
-      <label class="check full fwL"><input type="checkbox" class="fw">
-        <span>The imaging plan changes filters (only used to label pauses in the night report)</span></label>
       <div class="full skyBox">
         <label>All-sky camera (optional): address of its latest picture
           <input type="url" class="sky" placeholder="e.g. http://allsky.local/image.jpg" autocapitalize="off" spellcheck="false"></label>
@@ -190,6 +190,11 @@ a { color: var(--accent); }
         <div class="found skyFound" hidden></div>
         <img class="skyPreview" alt="All-sky preview" hidden>
       </div>
+      <details class="full fwL rigMore"><summary>More</summary>
+        <label class="check"><input type="checkbox" class="fw">
+          <span>It has a filter wheel. Only used in the morning report, to name pauses "Autofocus or filter
+            change" rather than "Autofocus".</span></label>
+      </details>
       <p class="hint full trackerHint">For a <a href="https://dgsgc.github.io/star-tracker-controller/" target="_blank" rel="noopener">Star Tracker Controller</a>, or any tracker controller with a status page: the monitor reads <code>http://&lt;address&gt;/status</code> every 10 s and never sends it commands.</p>
     </div>
   </div>
@@ -235,7 +240,8 @@ function addRig() {
   const q = (c) => el.querySelector("." + c);
   const show = () => {
     const d = q("dialect").value, tracker = d === "tracker";
-    for (const c of ["portL", "probe", "unitsL", "fwL"]) q(c).hidden = tracker;
+    for (const c of ["portL", "probe", "unitsL"]) q(c).hidden = tracker;
+    q("fwL").hidden = d !== "asiair";   // the report only guesses ASIAIR pauses
     el.querySelectorAll(".levelL").forEach((x) => x.hidden = tracker);
     q("ninaL").hidden = d !== "phd2";
     q("where").hidden = tracker;

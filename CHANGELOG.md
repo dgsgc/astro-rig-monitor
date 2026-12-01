@@ -4,6 +4,7 @@
 
 **Changed**
 - The setup page calls the tracker rig type **Star Tracker Controller** (it works with any tracker controller that has a status page).
+- The setup page's filter-wheel tick box moved under each ASIAIR rig's **More**, and is hidden for PHD2 rigs (the report only uses it for ASIAIR pauses).
 
 ## 0.3.4 (30 November 2026)
 
