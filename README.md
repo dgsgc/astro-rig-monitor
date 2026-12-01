@@ -24,8 +24,8 @@ Run it on a computer that stays on through the night, on the same network as you
 
 | Computer | Get it | Step by step |
 |---|---|---|
-| **Mac** (macOS 13+) | [Apple Silicon](https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v0.1.4/Astro-Rig-Monitor-Apple-Silicon.zip) · [Intel](https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v0.1.4/Astro-Rig-Monitor-Intel.zip) | [Mac guide](mac/README.md) |
-| **Windows** 10 or 11 | [Installer](https://github.com/dgsgc/astro-rig-monitor/releases/download/win-v0.1.3/Astro-Rig-Monitor-Setup.exe) | [Windows guide](windows/README.md) |
+| **Mac** (macOS 13+) | [Apple Silicon](https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v0.1.5/Astro-Rig-Monitor-Apple-Silicon.zip) · [Intel](https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v0.1.5/Astro-Rig-Monitor-Intel.zip) | [Mac guide](mac/README.md) |
+| **Windows** 10 or 11 | [Installer](https://github.com/dgsgc/astro-rig-monitor/releases/download/win-v0.1.4/Astro-Rig-Monitor-Setup.exe) | [Windows guide](windows/README.md) |
 | **Raspberry Pi** or Linux | `curl -fsSL https://raw.githubusercontent.com/dgsgc/astro-rig-monitor/main/tools/install.sh \| bash` | [Raspberry Pi guide](docs/raspberry-pi.md) |
 
 Then the setup page opens: **[Getting started](docs/getting-started.md)** walks you through it with pictures. In short:

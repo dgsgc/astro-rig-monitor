@@ -1,6 +1,8 @@
 # Changes
 
-## Unreleased
+## 0.3.5 (1 December 2026)
+
+With Mac app `mac-v0.1.5` and Windows app `win-v0.1.4`. Setup page wording only; nothing else changed.
 
 **Changed**
 - The setup page calls the tracker rig type **Star Tracker Controller** (it works with any tracker controller that has a status page).
