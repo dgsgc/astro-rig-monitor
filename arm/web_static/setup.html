@@ -159,7 +159,7 @@ a { color: var(--accent); }
         <select class="dialect">
           <option value="asiair">ASIAIR</option>
           <option value="phd2">PHD2 (with NINA, SGP, APT…)</option>
-          <option value="tracker">Tracker without guiding (status page)</option>
+          <option value="tracker">Star Tracker Controller (a tracker without guiding)</option>
         </select></label>
       <label class="hostL">IP address or host name<input type="text" class="host" placeholder="e.g. 192.168.1.50" autocapitalize="off" spellcheck="false"></label>
       <label class="portL">Guiding event port<input type="number" class="port" value="4400" min="1" max="65535"></label>
@@ -190,8 +190,7 @@ a { color: var(--accent); }
         <div class="found skyFound" hidden></div>
         <img class="skyPreview" alt="All-sky preview" hidden>
       </div>
-      <p class="hint full trackerHint">The monitor reads <code>http://&lt;address&gt;/status</code> every 10 s.
-        It never sends commands to the tracker.</p>
+      <p class="hint full trackerHint">For a <a href="https://dgsgc.github.io/star-tracker-controller/" target="_blank" rel="noopener">Star Tracker Controller</a>, or any tracker controller with a status page: the monitor reads <code>http://&lt;address&gt;/status</code> every 10 s and never sends it commands.</p>
     </div>
   </div>
 </template>
