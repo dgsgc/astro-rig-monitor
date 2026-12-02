@@ -1,0 +1,47 @@
+name: Bug
+description: Something in Astro Rig Monitor didn't work as expected
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting it. Please leave out anything private (addresses, passwords, keys, your location) from what you paste.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: At the bottom of the monitor's web page, or in the Mac or Windows app's menu
+      placeholder: e.g. 0.3.5
+    validations:
+      required: true
+  - type: dropdown
+    id: runs-on
+    attributes:
+      label: Runs on
+      options: ["Mac app", "Windows app", "Raspberry Pi or Linux", "Other"]
+    validations:
+      required: true
+  - type: dropdown
+    id: rigs
+    attributes:
+      label: Rig types involved
+      multiple: true
+      options: ["ASIAIR", "N.I.N.A. with PHD2", "PHD2 on its own", "Star Tracker Controller", "ESP32 display", "Alerts (ntfy or Discord)"]
+  - type: textarea
+    id: did
+    attributes:
+      label: What you did
+      description: The steps, so someone else can try the same
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log or screenshot
+      description: "The log: `bridge.log` in the monitor's data folder (on a Mac, ~/Library/Application Support/Astro Rig Monitor/). The part around the problem is enough."

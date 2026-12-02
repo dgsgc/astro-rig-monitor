@@ -1,0 +1,15 @@
+name: Idea
+description: Something Astro Rig Monitor could do, or do better
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What it would help with
+      description: Your setup and how you'd use it
