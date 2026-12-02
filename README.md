@@ -87,6 +87,10 @@ explains the settings that make them match.
 - [Development](docs/development.md): running from source, tests, a fake rig for testing without a telescope, replaying a logged night.
 - [Changes](CHANGELOG.md): what's new in each version, and how to upgrade.
 
+## Support
+
+It's free. If it helps your imaging, you can [buy me a coffee](https://buymeacoffee.com/ggkl5sddcp).
+
 ## Licence
 
 MIT. See [LICENSE](LICENSE).
