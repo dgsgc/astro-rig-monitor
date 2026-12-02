@@ -7,14 +7,14 @@ creeps up, the guide star is lost, guiding stops and doesn't come back, or a rig
 - **Web page** for your phone, tablet or computer: every rig at a glance, a guide graph per rig, and a red night mode.
 - **Phone alerts** through the free [ntfy](https://ntfy.sh) app or Discord.
 - **A report every morning:** each rig's guiding through the night, every alert, and why each pause happened.
-- **Works with the other tools:** it shows how many frames each [Astro Target Planner](https://dgsgc.github.io/astro-target-planner/)
+- **Works with the other tools:** it shows how many frames each [Astro Target Planner](https://astroimagingtools.com/astro-target-planner/)
   mosaic panel has had (**Show in Target Planner**), and watches [Star Tracker Controller](https://github.com/dgsgc/star-tracker-controller)
   runs too (frames, star size, cloud and focus warnings).
 - **Optional desk display:** an ESP32 touch screen with a warning light, or [build your own](docs/build-a-display.md)
   (tablet, Raspberry Pi screen, Home Assistant).
 
 **It's read-only:** it only listens to the guiding events your ASIAIR or PHD2 already broadcast, so it can't upset a
-running plan or sequence. Free and open source (MIT). **[Project page](https://dgsgc.github.io/astro-rig-monitor/)**
+running plan or sequence. Free and open source (MIT). **[Project page](https://astroimagingtools.com/astro-rig-monitor/)**
 
 ![Every rig at a glance on a desktop](docs/screenshots/desktop-overview.png)
 

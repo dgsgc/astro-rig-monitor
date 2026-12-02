@@ -1,4 +1,4 @@
-# Publishes the project page (site/) to GitHub Pages: https://dgsgc.github.io/astro-rig-monitor/
+# Publishes the project page (site/) to GitHub Pages: https://astroimagingtools.com/astro-rig-monitor/
 name: site
 
 on:

@@ -648,7 +648,7 @@ setInterval(loadReports, 30 * 60 * 1000);
 
 // Frames captured per ASIAIR plan target, handed to the Astro Target Planner in its
 // address (after the #, so it never leaves the browser), to tick off panels.
-const PLANNER = "https://dgsgc.github.io/astro-target-planner/app/";
+const PLANNER = "https://astroimagingtools.com/astro-target-planner/app/";
 async function loadProgress() {
   try {
     const p = await (await fetch("progress.json", { cache: "no-store" })).json();
