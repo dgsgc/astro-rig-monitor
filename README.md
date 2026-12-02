@@ -7,8 +7,8 @@ creeps up, the guide star is lost, guiding stops and doesn't come back, or a rig
 - **Web page** for your phone, tablet or computer: every rig at a glance, a guide graph per rig, and a red night mode.
 - **Phone alerts** through the free [ntfy](https://ntfy.sh) app or Discord.
 - **A report every morning:** each rig's guiding through the night, every alert, and why each pause happened.
-- **Works with the other tools:** it shows how many frames each [Astro Mosaic Planner](https://dgsgc.github.io/astro-mosaic-planner/)
-  mosaic panel has had (**Show in Mosaic Planner**), and watches [Star Tracker Controller](https://github.com/dgsgc/star-tracker-controller)
+- **Works with the other tools:** it shows how many frames each [Astro Target Planner](https://dgsgc.github.io/astro-target-planner/)
+  mosaic panel has had (**Show in Target Planner**), and watches [Star Tracker Controller](https://github.com/dgsgc/star-tracker-controller)
   runs too (frames, star size, cloud and focus warnings).
 - **Optional desk display:** an ESP32 touch screen with a warning light, or [build your own](docs/build-a-display.md)
   (tablet, Raspberry Pi screen, Home Assistant).

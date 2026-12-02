@@ -4,7 +4,7 @@ The ASIAIR's app port sends a Sequence event as each frame of a plan finishes,
 with the plan target's name ("NGC 7000_1-2" for a mosaic panel) and the frame
 type. The recorder keeps those events, so counting the finished light frames
 in every recorded night (and the gzipped archive, if one is set) gives how much
-each target or panel has had. Served as /progress.json for the mosaic planner,
+each target or panel has had. Served as /progress.json for the Astro Target Planner,
 which ticks off panels by name.
 
 Only ASIAIR rigs with app_port set report this; PHD2 and N.I.N.A. rigs don't.

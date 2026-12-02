@@ -1,5 +1,10 @@
 # Changes
 
+## Unreleased
+
+**Changed**
+- The planner is now called **[Astro Target Planner](https://dgsgc.github.io/astro-target-planner/)** (it was Astro Mosaic Planner). The web page links to its new address and its button reads **Show in Target Planner**; the old address forwards, so earlier versions keep working.
+
 ## 0.3.5 (1 December 2026)
 
 With Mac app `mac-v0.1.5` and Windows app `win-v0.1.4`. Setup page wording only; nothing else changed.

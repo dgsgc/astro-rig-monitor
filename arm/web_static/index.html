@@ -646,9 +646,9 @@ async function loadReports() {
 loadReports();
 setInterval(loadReports, 30 * 60 * 1000);
 
-// Frames captured per ASIAIR plan target, handed to the mosaic planner in its
+// Frames captured per ASIAIR plan target, handed to the Astro Target Planner in its
 // address (after the #, so it never leaves the browser), to tick off panels.
-const PLANNER = "https://dgsgc.github.io/astro-mosaic-planner/app/";
+const PLANNER = "https://dgsgc.github.io/astro-target-planner/app/";
 async function loadProgress() {
   try {
     const p = await (await fetch("progress.json", { cache: "no-store" })).json();
@@ -662,7 +662,7 @@ async function loadProgress() {
       .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     const total = names.reduce((a, n) => a + p.targets[n].frames, 0);
     box.innerHTML = `<span>Captured: ${total} light frames for ${names.length} plan target${names.length > 1 ? "s" : ""}</span>` +
-      `<a href="${PLANNER}#progress=${data}" target="_blank" rel="noopener" title="Open the mosaic planner with these counts, to see which panels still need time">Show in Mosaic Planner</a>`;
+      `<a href="${PLANNER}#progress=${data}" target="_blank" rel="noopener" title="Open the Target Planner with these counts, to see which panels still need time">Show in Target Planner</a>`;
   } catch (e) {}
 }
 loadProgress();
