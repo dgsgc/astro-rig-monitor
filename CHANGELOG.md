@@ -1,6 +1,8 @@
 # Changes
 
-## Unreleased
+## 0.3.6 (3 December 2026)
+
+With Mac app `mac-v0.1.6` and Windows app `win-v0.1.5`.
 
 **Added**
 - **Dew heaters:** a rig can also read its dew heater controller's JSON status page (`dew_url`, read-only). Spread to the dew point and strap power show on the rig's row and detail view, every reading goes into the night recording, and a WARN "Dew strap at max" comes up when a strap has been at full power for 10 minutes with the air within 2 °C of its dew point. A controller that can't be reached shows as offline and is never a fault. See [Dew heaters](docs/configuration.md#dew-heaters).
