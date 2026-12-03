@@ -337,6 +337,7 @@ static void build_detail() {
     det.axes = label(left, &lv_font_montserrat_14, C_TEXT, "");
     lv_label_set_recolor(det.axes, true);
     det.stats = label(left, &lv_font_montserrat_12, C_TEXT2, "");
+    lv_label_set_recolor(det.stats, true);
 
     lv_obj_t *right = plain(det.tile_graph);
     lv_obj_set_size(right, 330, 232);
@@ -591,6 +592,18 @@ static void update_tracker_row(int i, RowUi &u, const Effective &e, uint32_t acc
     lv_chart_refresh(u.chart);
 }
 
+// "\nDew 1.3C 100%" for the stats column, amber while the dew warning is on; "" with no dew box.
+static void append_dew(char *a, size_t n, const RigView &r) {
+    if (!r.has_dew) return;
+    size_t len = strlen(a);
+    if (!r.dew_online) { snprintf(a + len, n - len, "\nDew box offline"); return; }
+    char sp[12] = "--", du[8] = "";
+    if (!isnan(r.dew_spread)) snprintf(sp, sizeof sp, "%.1fC", r.dew_spread);
+    if (r.dew_duty >= 0) snprintf(du, sizeof du, "  %d%%", r.dew_duty);
+    if (r.dew_warn) snprintf(a + len, n - len, "\n#FAC775 Dew %s%s#", sp, du);
+    else snprintf(a + len, n - len, "\nDew %s%s", sp, du);
+}
+
 // Tracker detail page: frames, plan and camera on the left; star size and stars found per measured frame.
 static void update_tracker_detail(int i, const Effective &e) {
     RigView &r = rigs[i];
@@ -615,6 +628,7 @@ static void update_tracker_detail(int i, const Effective &e) {
     if (!isnan(r.star_size)) snprintf(sz, sizeof sz, "%.0f\"", r.star_size);
     snprintf(a, sizeof a, "Left %s\nDithers %d\n%s\nStars %s%s\nFound %d  refocused %dx",
              left, r.dithers, cam, sz, start, r.stars < 0 ? 0 : r.stars, r.refocused);
+    append_dew(a, sizeof a, r);
     lv_label_set_text(det.stats, a);
 
     float lo = 1e9f, hi = 0, chi = 10;
@@ -651,7 +665,7 @@ static void update_detail(int i) {
     Effective e = effective(i);
     uint32_t stripe, accent;
     level_colors(e.level, stripe, accent);
-    char a[96], t[16];
+    char a[160], t[16];
     long now = now_unix();
 
     lv_label_set_text(det.name, r.name[0] ? r.name : RIGS[i].label);
@@ -687,6 +701,7 @@ static void update_detail(int i) {
     fmt_arcsec(at, sizeof at, r.alert_total);
     snprintf(a, sizeof a, "SNR %s %s\nHFD %s\nAlert figure %s\nDithers %d  fails %d",
              snr, r.snr_trend, hfd, at, r.dithers, r.settle_fails);
+    append_dew(a, sizeof a, r);
     lv_label_set_text(det.stats, a);
 
     // Guide graph: RA/Dec, symmetric range, at least +-1"

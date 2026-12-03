@@ -86,6 +86,10 @@ class NightRecorder:
         """A tracker's status (arm/tracker.py), kept as {"t", "tracker"} when its run changes."""
         self._write(rig, t, {"t": round(t, 3), "tracker": status})
 
+    def dew(self, rig: str, reading, t: float):
+        """A dew controller reading (arm/dew.py) as {"t", "dew"}; "dew": null starts a gap."""
+        self._write(rig, t, {"t": round(t, 3), "dew": reading})
+
     def connected(self, rig: str, t: float):
         self._write(rig, t, {"t": round(t, 3), "note": "connected"})
 

@@ -90,6 +90,7 @@ warn = 1.00
 alert = 1.50
 # sky_image_url = "http://allsky.local/current/tmp/image.jpg"   # all-sky camera image, fetched every sky_every_s
 # sky_every_s = 120
+# dew_url = ["http://dew-rig.local/api/status", "http://192.168.1.50/api/status"]   # dew heater controller (docs/configuration.md#dew-heaters)
 
 # PHD2 run by NINA, e.g. at a remote observatory over Tailscale. PHD2 reports pixels, so give the
 # guide scale: guide_scale in arcsec/px, or guide_pixel_um + guide_focal_mm (+ guide_binning).

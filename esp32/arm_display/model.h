@@ -55,6 +55,11 @@ struct RigView {
     float star_size = NAN, base_size = NAN, focus_warn_pct = 30.0f;
     int stars = -1, base_stars = -1, size_change = -999, refocused = 0, battery = -1, shots = -1;
 
+    // Dew controller on the rig (state "dew", when the rig has dew_url set)
+    bool has_dew = false, dew_online = false, dew_warn = false;
+    float dew_spread = NAN;       // air temperature minus dew point, C
+    int dew_duty = -1;            // highest strap power, %
+
     bool dirty = true;            // UI needs redrawing
 };
 

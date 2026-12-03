@@ -13,6 +13,7 @@ from collections import deque
 from dataclasses import dataclass
 from typing import Optional
 
+from .dew import DewWatch, dew_urls
 from .stats import axis_rms, r2
 from .sun import is_dawn
 
@@ -32,10 +33,11 @@ REASON_TEXT = {
     "rig_offline": "Rig offline",
     "data_stale": "No guide frames",
     "asiair_health": "ASIAIR power/heat",
+    "dew": "Dew strap at max",
 }
 # When two conditions have the same severity, the earlier reason wins.
 REASON_PRIORITY = ["rig_offline", "data_stale", "star_lost", "stopped",
-                   "task_too_long", "settle_failed", "asiair_health", "rms_high"]
+                   "task_too_long", "settle_failed", "asiair_health", "dew", "rms_high"]
 
 APP_LINK_STALE_S = 60    # app port (4700) silent this long: forget what it said was running
 FILTER_IN_NAME = re.compile(r"_Bin\d+_[^_]+_([A-Za-z0-9]{1,6})_gain")   # ..._Bin1_533MM_O_gain100_...
@@ -104,6 +106,12 @@ class RigSettings:
     focus_warn_pct: float = 30.0     # stars this % larger than at the run's start -> WARN focus
     battery_warn: int = 20           # camera battery % -> WARN
     battery_alert: int = 10          # camera battery % -> ALERT
+    # Optional dew controller on the rig (arm/dew.py, docs/configuration.md "Dew heaters"): its JSON status URL, or a
+    # list tried in order (e.g. a .local name, then its IP address). Read-only.
+    dew_url: Optional[object] = None
+    dew_poll_s: float = 30.0         # how often it's read
+    dew_spread_warn: float = 2.0     # air within this many °C of its dew point...
+    dew_full_s: float = 600.0        # ...with a strap at its maximum this long -> WARN dew
 
     def __post_init__(self):
         if not self.name:
@@ -124,6 +132,10 @@ class RigSettings:
             raise ValueError(f"{self.id}: app_port is for ASIAIR rigs only")
         if not 1 <= self.links <= 4:
             raise ValueError(f"{self.id}: links must be 1 to 4 (or 0 for automatic)")
+        try:
+            dew_urls(self.dew_url)
+        except ValueError as e:
+            raise ValueError(f"{self.id}: {e}")
 
     @property
     def to_arcsec(self) -> float:
@@ -201,7 +213,14 @@ class RigMonitor:
         self.trend = deque([None] * TREND_POINTS, maxlen=TREND_POINTS)
         self._next_bucket = now + TREND_STEP_S
 
+        self.dew = DewWatch(settings, now) if settings.dew_url else None
+
     # ------------------------------------------------------------------ input
+
+    def set_dew(self, reading: Optional[dict], now: float):
+        with self.lock:
+            if self.dew:
+                self.dew.update(reading, now)
 
     def set_link(self, up: bool, now: float):
         with self.lock:
@@ -627,6 +646,8 @@ class RigMonitor:
             conds.append(("alert", "task_too_long"))
         if self.settle_fail_streak >= s.settle_fail_limit:
             conds.append(("alert", "settle_failed"))
+        if self.dew and self.dew.warning(now):
+            conds.append(("warn", "dew"))
         if self.rms_level != "ok":
             conds.append((self.rms_level, "rms_high"))
         return conds
@@ -686,6 +707,7 @@ class RigMonitor:
                 "dithers": self.dithers, "settle_fails": self.settle_fails,
                 "ended": self.ended,
                 "app": self._app_payload(now),
+                "dew": self.dew.payload(now) if self.dew else None,
             }
 
     def _link_label(self, now: float) -> str:

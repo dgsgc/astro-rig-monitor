@@ -294,7 +294,7 @@ function buildRows() {
     el.innerHTML = `<div class="stripe"></div>
       <div class="main"><div class="name"><span class="nm"></span><span class="disarmed" hidden>Disarmed</span></div>
         <div class="state"></div>
-        <div class="sub num"><span class="ra">RA <b>–</b></span><span class="dec">Dec <b>–</b></span><span class="snr">SNR <b>–</b></span><span class="age"></span></div></div>
+        <div class="sub num"><span class="ra">RA <b>–</b></span><span class="dec">Dec <b>–</b></span><span class="snr">SNR <b>–</b></span><span class="dew" hidden></span><span class="age"></span></div></div>
       <div class="right"><div class="big num">–</div><canvas class="spark"></canvas></div>`;
     el.querySelector(".nm").textContent = r.name;
     el.addEventListener("click", () => { fromOverview = true; location.hash = "rig=" + encodeURIComponent(id); });
@@ -321,6 +321,8 @@ function drawRow(r) {
     sub("dec", "Dec", sc ? fmt(sc.dec) : "–");
     sub("snr", "SNR", s.snr != null ? Math.round(s.snr) : "–");
   }
+  const dw = el.querySelector(".dew"), dt = dewText(s.dew);
+  dw.hidden = !dt; if (dt) dw.innerHTML = dt;
   el.querySelector(".age").textContent = s.last_frame_ts ? "frame " + elapsed(nowS() - s.last_frame_ts) + " ago" : "";
   el.setAttribute("aria-label", tr ? `${r.name}: ${stateText(r, e)}, frame ${tr.frame ?? "–"} of ${tr.total ?? "–"}`
     : `${r.name}: ${stateText(r, e)}, total ${sc ? fmt(sc.total) : "no data"}`);
@@ -376,6 +378,22 @@ function openDetail(id) {
   if (openRig) { drawDetail(); drawSky(); }
   window.scrollTo(0, 0);
 }
+// Dew controller (dew_url): air-to-dew-point spread and the strap's power
+function dewText(d) {
+  if (!d) return "";
+  if (!d.online) return `Dew <b>offline</b>`;
+  const sp = d.spread != null ? fmt(d.spread, 1) + "°" : "–";
+  const v = `${sp}${d.duty != null ? " · " + d.duty + "%" : ""}`;
+  return `Dew <b${d.warn ? ' style="color:var(--amber)"' : ""}>${v}</b>`;
+}
+function dewStat(d) {
+  if (!d) return "";
+  if (!d.online) return stat("Dew", "<small>offline</small>");
+  const ch = (d.ch || []).map((c) => `${esc(c.name)} ${c.duty}%`).join(" · ") || "–";
+  return stat("Dew spread", d.spread != null ? `<span${d.warn ? ' style="color:var(--amber)"' : ""}>${fmt(d.spread, 1)}</span>` : "–", "°C") +
+    stat("Air · humidity", d.t != null ? `${fmt(d.t, 1)}° <small>${d.rh != null ? Math.round(d.rh) + "%" : ""}</small>` : "–") +
+    stat("Straps", ch);
+}
 function stat(k, v, unit = "") { return `<div class="stat"><div class="k">${esc(k)}</div><div class="v num">${v}${unit && v !== "–" ? `<small> ${unit}</small>` : ""}</div></div>`; }
 // From the ASIAIR app port (app_port), when the rig has it set
 function appStats(a) {
@@ -410,7 +428,7 @@ function drawDetail() {
     stat("Dithers", s.dithers ?? "–") +
     stat("Failed settles", s.settle_fails ?? "–") +
     stat("Alerts", s.armed ? "Armed" : "Off") +
-    appStats(s.app);
+    appStats(s.app) + dewStat(s.dew);
   drawGraph(r);
 }
 const LEGEND_GUIDED = `<span><i style="background:var(--ra)"></i>RA</span><span><i style="background:var(--dec)"></i>Dec</span><span><i style="background:#ffffff22;height:9px"></i>dither / settle</span>`;
@@ -432,7 +450,7 @@ function drawTrackerDetail(r, s) {
     stat("Camera battery", tr.battery != null ? tr.battery : (tr.camera === false ? "<small>no camera</small>" : "–"), tr.battery != null ? "%" : "") +
     stat("Shots left", tr.shots ?? "–") +
     stat("Alerts", s.armed ? "Armed" : "Off") +
-    (tr.error ? stat("Error", `<span style="color:var(--red)">${esc(tr.error)}</span>`) : "");
+    (tr.error ? stat("Error", `<span style="color:var(--red)">${esc(tr.error)}</span>`) : "") + dewStat(s.dew);
   const [g, w, h] = sizeCanvas($("graph"));
   const k = gscale(), padL = 34 * k, padR = 34 * k, padT = 6 * k, padB = 6 * k, gw = w - padL - padR, gh = h - padT - padB;
   const size = th.size, stars = th.stars, n = Math.max(size.length, 2);

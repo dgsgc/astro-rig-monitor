@@ -43,6 +43,9 @@ A section is on when it's present: delete or comment out its `[...]` line to tur
 | `sky_image_url` | none | An all-sky camera's latest image, shown in the rig's detail view. Needs Pillow (in requirements.txt). The setup page can check it. For Dropbox use a share link ending `raw=1` (the setup page changes `dl=0` for you) |
 | `sky_every_s` | 120 | How often to fetch it (also fetched straight away on ALERT) |
 | `sky_stretch` | true | Brighten a dark night image so cloud shows (at most 5×, colours kept) |
+| `dew_url` | none | A dew heater controller's status page (JSON), or a list of addresses tried in order, e.g. `["http://dew-rig.local/api/status", "http://192.168.1.50/api/status"]`. See [Dew heaters](#dew-heaters) |
+| `dew_poll_s` | 30 | How often it's read |
+| `dew_spread_warn`, `dew_full_s` | 2.0, 600 | WARN when the air is within this many °C of its dew point and a strap has been at full power this long |
 | `screen_method`, `screen_window`, `screen_dithers` | "stdev", 100, true | The figure shown. See below |
 | `alert_method`, `alert_window`, `alert_min_frames` | "stdev", 30, 10 | The figure the alert levels use: dithers and settling are always left out |
 | `enabled` | true | `false` keeps a rig in the file without watching it |
@@ -110,6 +113,25 @@ host = "tracker.local"
 - **Image downloads:** PHD2 can pause 20–30 s while NINA downloads each image, so use `frame_timeout_s = 60`.
 - **Dithers:** NINA dithers can be large (20 px or more). `screen_dithers = false` keeps them out of the figure shown.
 - **Remote observatories:** reach the PC over Tailscale (or another VPN) and use its VPN address as `host`. PHD2 accepts connections from other computers on port 4400; Windows Firewall may need a rule for it, limited to the VPN's addresses.
+
+### Dew heaters
+
+Any rig (guided or tracker) can also read a dew heater controller on the rig, so you can see whether dew lined up with bad guiding (a fogged guide scope dims the guide star; dew on the main optics softens stars). Set `dew_url` to the controller's JSON status page. The monitor only reads it (GET), every `dew_poll_s`.
+
+- **Shown:** spread (air temperature minus dew point) and the strap's power on the rig's row and in its detail view, on the web page and on the ESP32 display.
+- **Recorded:** each reading goes into the rig's night recording as `{"t": ..., "dew": {...}}`, and `{"dew": null}` marks the start of a gap.
+- **Warning:** WARN "Dew strap at max" when the spread is below `dew_spread_warn` (2 °C) and a strap has been at its maximum power for `dew_full_s` (10 min): the strap can't keep up. It never raises an ALERT.
+- **Offline:** a controller that can't be reached shows as "Dew offline" and is never a fault. It isn't needed for guiding, and small boards often have weak WiFi. A short gap doesn't restart the 10-minute clock; after 3 minutes with no reading the warning is dropped until the controller is heard again.
+
+The status page's JSON (any field may be missing or `null`):
+
+```json
+{"state": "OK", "t": 3.4, "rh": 91.2, "dp": 2.1, "spread": 1.3, "rssi": -63,
+ "ch": [{"name": "Secondary", "en": true, "duty": 100, "mode": "Auto", "max": 100},
+        {"name": "Primary", "en": true, "duty": 40, "mode": "Auto", "max": 40}]}
+```
+
+`t` is the air temperature, `rh` the humidity (%), `dp` the dew point and `spread` is `t − dp` (all °C). Each channel (`ch`) is a strap: `duty` is its power (0–100 %), `max` its cap (100 if missing), and `en: false` leaves it out. A controller with another format needs a small adapter that serves this one.
 
 ## Matching the numbers you see
 

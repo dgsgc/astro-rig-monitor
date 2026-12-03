@@ -71,6 +71,12 @@ static void on_state(RigView &r, JsonDocument &d) {
     r.guiding_since = d["guiding_since"] | 0L;
     r.dithers = d["dithers"] | 0;
     r.settle_fails = d["settle_fails"] | 0;
+    JsonVariantConst dw = d["dew"];
+    r.has_dew = dw.is<JsonObjectConst>();
+    r.dew_online = r.has_dew && (dw["online"] | false);
+    r.dew_warn = r.has_dew && (dw["warn"] | false);
+    r.dew_spread = r.has_dew ? num(dw["spread"]) : NAN;
+    r.dew_duty = r.has_dew ? (dw["duty"] | -1) : -1;
     JsonVariantConst k = d["kind"];
     r.tracker = k.is<const char *>() && !strcmp(k.as<const char *>(), "tracker");
     JsonVariantConst tr = d["tracker"];

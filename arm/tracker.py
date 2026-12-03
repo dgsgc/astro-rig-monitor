@@ -42,6 +42,7 @@ from typing import Optional
 
 from .monitor import HISTORY_FRAMES, SEVERITY, TREND_POINTS, TREND_STEP_S, RigSettings
 from .stats import r2
+from .dew import DewWatch
 from .sun import is_dawn
 
 log = logging.getLogger(__name__)
@@ -53,8 +54,9 @@ REASON_TEXT = {
     "cloud": "Cloud? few stars",
     "focus_drift": "Focus drifting",
     "card_space": "Card nearly full",
+    "dew": "Dew strap at max",
 }
-REASON_PRIORITY = ["rig_offline", "run_error", "camera_battery", "cloud", "focus_drift", "card_space"]
+REASON_PRIORITY = ["rig_offline", "run_error", "camera_battery", "cloud", "focus_drift", "card_space", "dew"]
 
 # Controller state -> the monitor's state names (shown by displays).
 STATE_MAP = {
@@ -118,9 +120,15 @@ class TrackerMonitor:
 
         self.trend = deque([None] * TREND_POINTS, maxlen=TREND_POINTS)
         self.trend_stars = deque([None] * TREND_POINTS, maxlen=TREND_POINTS)
+        self.dew = DewWatch(settings, now) if settings.dew_url else None
         self._next_bucket = now + TREND_STEP_S
 
     # ------------------------------------------------------------------ input
+
+    def set_dew(self, reading: Optional[dict], now: float):
+        with self.lock:
+            if self.dew:
+                self.dew.update(reading, now)
 
     def set_link(self, up: bool, now: float):
         with self.lock:
@@ -272,6 +280,8 @@ class TrackerMonitor:
                 left = total - frame
             if shots is not None and left is not None and shots < left:
                 conds.append(("warn", "card_space"))
+        if self.dew and self.dew.warning(now):
+            conds.append(("warn", "dew"))
         return conds
 
     def _evaluate(self, now: float):
@@ -330,6 +340,7 @@ class TrackerMonitor:
                 "guiding_since": None if self.run_started is None else round(self.run_started),
                 "dithers": tracker["dithers"] or 0, "settle_fails": 0,
                 "ended": self.ended, "app": None,
+                "dew": self.dew.payload(now) if self.dew else None,
                 "tracker": tracker,
             }
 
