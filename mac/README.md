@@ -16,7 +16,7 @@ Needs macOS 13 Ventura or later.
 Not sure which? Apple menu → About This Mac: "Chip: Apple M…" is Apple Silicon, "Processor: … Intel" is Intel.
 
 1. **Download** the zip for your Mac.
-2. **Unzip it and drag Astro Rig Monitor into Applications.** The first time, right-click it and choose **Open**, then **Open** again (it isn't notarised by Apple, so a plain double-click only says it can't check it). If there's no Open button: System Settings → Privacy & Security → **Open Anyway**.
+2. **Unzip it and drag Astro Rig Monitor into Applications.** The first time, macOS says it can't check it (it isn't notarised by Apple yet): press **Done**, then in System Settings → Privacy & Security scroll down, press **Open Anyway** and confirm. On macOS 13 or 14, right-clicking it and choosing **Open** also works.
 3. **Set up:** the setup window opens by itself. Add your rigs (use **Listen to detect its settings** while a rig is guiding), choose your phone alerts, and press **Save and start**.
 
 When macOS asks, allow it:
