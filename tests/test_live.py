@@ -176,10 +176,52 @@ class LiveTest(unittest.TestCase):
         self.assertEqual(aps["event"], "update")
         self.assertEqual(len(aps["content-state"]["rigs"]), 2)
 
+    def test_app_reports_activity_gone(self):
+        self.live.register({"device": "phone1", "activity_id": "x", "activity_token": "dd44"})
+        self.live.register({"device": "phone1", "active": ["x"]})
+        self.assertIsNotNone(self.live.devices["phone1"]["activity"])
+        self.live.register({"device": "phone1", "active": []})
+        self.assertIsNone(self.live.devices["phone1"]["activity"])
+
     def test_tokens_saved(self):
         self.live.register({"device": "phone1", "activity_id": "x", "activity_token": "dd44"})
         with open(self.settings.devices_file) as f:
             self.assertEqual(json.load(f)["devices"]["phone1"]["activity"]["token"], "dd44")
+
+
+class AlertNotificationTest(unittest.TestCase):
+    def setUp(self):
+        d = tempfile.mkdtemp()
+        self.apns = FakeApns()
+        self.now = 1000.0
+        self.live = LiveActivities(IosSettings(devices_file=os.path.join(d, "dev.json")), self.apns, {"a": "A"},
+                                   threading.Event(), clock=lambda: self.now, start=False)
+
+    def run_with(self, **s):
+        self.now += 5
+        self.live.publish("bridge/main/heartbeat", {"ts": self.now})
+        self.live.publish("rig/a/state", {**state(name="A", **s), "ts": self.now})
+        self.live.step(self.now)
+        return [x for x in self.apns.sent if "interruption-level" in x[1]]
+
+    def test_off_by_default_then_once_per_rise(self):
+        self.live.register({"device": "p", "alert_token": "ee55"})
+        self.assertEqual(self.run_with(level="alert", reason_text="Star lost"), [])     # not switched on
+        self.live.register({"device": "p", "alerts": "alert"})
+        self.run_with(level="ok")
+        sent = self.run_with(level="alert", reason_text="Star lost")
+        self.assertEqual(len(sent), 1)
+        tok, aps, prio = sent[0]
+        self.assertEqual((tok, prio, aps["alert"]["title"], aps["sound"]), ("ee55", 10, "A: ALERT", "default"))
+        self.assertEqual(len(self.run_with(level="alert", reason_text="Star lost")), 1)  # still red: no repeat
+        self.run_with(level="warn", reason_text="RMS high")
+        self.assertEqual(len(self.run_with(level="warn", reason_text="RMS high")), 1)   # WARN not chosen
+        self.assertEqual(len(self.run_with(level="alert", reason_text="RMS high")), 2)  # red again
+
+    def test_warn_choice(self):
+        self.live.register({"device": "p", "alert_token": "ee55", "alerts": "warn"})
+        self.assertEqual(len(self.run_with(level="warn", reason_text="RMS high")), 1)
+        self.assertEqual(len(self.run_with(level="alert", reason_text="RMS high")), 2)  # worse still: again
 
 
 class WebTest(unittest.TestCase):

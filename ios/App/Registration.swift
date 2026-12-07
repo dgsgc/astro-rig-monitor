@@ -4,6 +4,7 @@
 import ActivityKit
 import Foundation
 import UIKit
+import UserNotifications
 
 @MainActor
 final class Registration: ObservableObject {
@@ -15,6 +16,12 @@ final class Registration: ObservableObject {
     @Published var status = "Not registered yet"
     @Published var lastOK: Date?
     @Published var running: [String] = []
+    /// Ordinary notifications as well as the Live Activity: "off", "alert", or "warn" (WARN and ALERT).
+    @Published var alerts: String {
+        didSet { UserDefaults.standard.set(alerts, forKey: "Alerts") }
+    }
+    @Published var notificationsDenied = false
+    private var alertToken: String?
 
     private var startToken: String?
     private var observed = Set<String>()
@@ -28,6 +35,7 @@ final class Registration: ObservableObject {
         // Default from the build (Local.xcconfig ARM_MONITOR_URL), so a fresh install just works.
         let built = (Bundle.main.object(forInfoDictionaryKey: "ARMMonitorURL") as? String) ?? ""
         monitor = UserDefaults.standard.string(forKey: "Monitor") ?? built
+        alerts = UserDefaults.standard.string(forKey: "Alerts") ?? "off"
     }
 
     var pageURL: URL? {
@@ -58,6 +66,32 @@ final class Registration: ObservableObject {
         }
         for act in Activity<RigActivityAttributes>.activities { watch(act) }
         refreshRunning()
+        // Tell the monitor which activities really exist (a reinstall ends them without a word).
+        let live = Activity<RigActivityAttributes>.activities.filter { $0.activityState == .active }.map(\.id)
+        Task { await send(["active": live]) }
+        if alerts != "off" { UIApplication.shared.registerForRemoteNotifications() }   // the address can change
+    }
+
+    /// Switches ordinary notifications on or off; asks iOS the first time.
+    func setAlerts(_ level: String) async {
+        alerts = level
+        if level != "off" {
+            let c = UNUserNotificationCenter.current()
+            let ok = (try? await c.requestAuthorization(options: [.alert, .sound, .badge])) ?? false
+            notificationsDenied = !ok
+            if ok { UIApplication.shared.registerForRemoteNotifications() }
+        }
+        await send(["alerts": level])
+    }
+
+    func gotAlertToken(_ hex: String) async {
+        alertToken = hex
+        await send(["alert_token": hex, "alerts": alerts])
+    }
+
+    func checkNotificationPermission() async {
+        let s = await UNUserNotificationCenter.current().notificationSettings()
+        notificationsDenied = alerts != "off" && s.authorizationStatus == .denied
     }
 
     private func watch(_ act: Activity<RigActivityAttributes>) {
@@ -83,8 +117,9 @@ final class Registration: ObservableObject {
 
     /// Registers again with everything the phone has (after changing the monitor's address).
     func registerNow() async {
-        var body: [String: Any] = [:]
+        var body: [String: Any] = ["alerts": alerts]
         if let t = startToken { body["start_token"] = t }
+        if let t = alertToken { body["alert_token"] = t }
         await send(body)
         for act in Activity<RigActivityAttributes>.activities {
             if let t = act.pushToken {

@@ -13,6 +13,10 @@ push service (arm/apns.py), so the phone can be anywhere.
   phone shows that the figures are old instead of showing old figures as if they were live.
 - An activity started by hand in the app shows every rig, armed or not, and is left for the
   owner to stop; one the monitor started is ended by the monitor.
+- Optional ordinary notifications (Settings > Alerts in the app): when a rig goes into ALERT
+  (or WARN, if chosen), the phone also gets a Time Sensitive notification that stays in
+  Notification Center, once each time the rig goes bad. A Live Activity alert only lights the
+  screen for a moment.
 
 Read-only like the rest of the monitor: nothing here talks to a rig.
 """
@@ -144,11 +148,21 @@ class LiveActivities:
                 d["activity"] = act
                 log.info("iPhone %s: Live Activity %s registered (%s)", d["name"] or dev[:8], act["id"][:8],
                          "started by the monitor" if act["auto"] else "started in the app")
+            if isinstance(body.get("active"), list) and d.get("activity") \
+                    and d["activity"].get("id") not in body["active"]:
+                log.info("iPhone %s: Live Activity %s has gone from the phone", d["name"] or dev[:8],
+                         d["activity"].get("id", "")[:8])
+                d["activity"] = None            # e.g. the app was reinstalled: start a fresh one
+                d.pop("pending_start", None)
+            if body.get("alert_token"):
+                d["alert_token"] = str(body["alert_token"])[:200]
+            if body.get("alerts") in ("off", "alert", "warn"):
+                d["alerts"] = body["alerts"]
             if body.get("ended_activity") and (d.get("activity") or {}).get("id") == body["ended_activity"]:
                 d["activity"] = None
             self._save()
             act = d.get("activity")
-            return {"ok": True, "has_start_token": bool(d.get("start_token")),
+            return {"ok": True, "has_start_token": bool(d.get("start_token")), "alerts": d.get("alerts", "off"),
                     "activity": act["id"] if act else None, "rigs": len(self.rigs)}
 
     # ---- the loop
@@ -183,6 +197,7 @@ class LiveActivities:
                     self._update(dev, d, act, shown, now)
             elif armed and d.get("start_token") and now - d.get("pending_start", 0) > START_WAIT_S:
                 self._start(dev, d, shown, now)
+            self._notify(dev, d, all_rows)
         with self.lock:
             self._save()
 
@@ -200,6 +215,31 @@ class LiveActivities:
         level = {"warn": "WARN", "alert": "ALERT", "fault": "No data"}[r["look"]]
         fig = f" · {r['figure']}″" if r["figure"] and "/" not in r["figure"] else ""
         return {"title": f"{r['name']}: {level}", "body": f"{r['text']}{fig}"}
+
+    def _notify(self, dev: str, d: dict, rows: List[dict]):
+        """Ordinary notification when a rig rises into the chosen level (see the module notes)."""
+        seen = d.setdefault("notified", {})
+        level, token = d.get("alerts", "off"), d.get("alert_token")
+        need = RANK["warn"] if level == "warn" else RANK["alert"]
+        for r in rows:
+            cur, old = RANK[r["look"]], seen.get(r["id"], 0)
+            if level != "off" and token and cur >= need and cur > old:
+                status, reason = self.apns.send(token, self._note(r), d["env"], priority=10, push_type="alert")
+                if status == 410 or reason in ("BadDeviceToken", "Unregistered"):
+                    log.info("iPhone %s: notifications token has gone (%s)", d.get("name") or dev[:8], reason or status)
+                    d["alert_token"] = None
+                elif status != 200:
+                    log.warning("iPhone %s: notification refused: %s %s", d.get("name") or dev[:8], status, reason)
+                    continue                # try again next step
+                else:
+                    log.info("iPhone %s: notified %s %s", d.get("name") or dev[:8], r["id"], r["look"])
+            seen[r["id"]] = cur
+
+    def _note(self, r: dict) -> dict:
+        level = {"warn": "WARN", "alert": "ALERT", "fault": "No data"}.get(r["look"], r["look"])
+        fig = f" · {r['figure']}″" if r["figure"] and "/" not in r["figure"] else ""
+        return {"aps": {"alert": {"title": f"{r['name']}: {level}", "body": f"{r['text']}{fig}"},
+                        "sound": "default", "interruption-level": "time-sensitive", "thread-id": r["id"]}}
 
     def _sound(self, look: str) -> bool:
         need = RANK["warn"] if self.s.sound == "warn" else RANK["alert"]

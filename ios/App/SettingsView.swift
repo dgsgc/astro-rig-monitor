@@ -26,6 +26,24 @@ struct SettingsView: View {
                     }
                 }
                 Section {
+                    Toggle("Notify on ALERT", isOn: Binding(
+                        get: { reg.alerts != "off" },
+                        set: { on in Task { await reg.setAlerts(on ? "alert" : "off") } }))
+                    if reg.alerts != "off" {
+                        Toggle("Also on WARN", isOn: Binding(
+                            get: { reg.alerts == "warn" },
+                            set: { on in Task { await reg.setAlerts(on ? "warn" : "alert") } }))
+                    }
+                    if reg.notificationsDenied {
+                        Text("Notifications are off for this app: Settings › Rig Monitor › Notifications.")
+                            .foregroundStyle(.orange)
+                    }
+                } header: {
+                    Text("Alerts")
+                } footer: {
+                    Text("A notification when a rig goes red (or amber), once each time. It stays in Notification Center until you clear it, and gets through Focus as Time Sensitive. The Live Activity on its own only lights the screen for a moment.")
+                }
+                Section {
                     if !ActivityAuthorizationInfo().areActivitiesEnabled {
                         Text("Live Activities are off for this app: Settings › Rig Monitor › Live Activities.")
                             .foregroundStyle(.orange)
@@ -48,6 +66,7 @@ struct SettingsView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { save(); dismiss() } } }
             .onAppear { address = reg.monitor }
+            .task { await reg.checkNotificationPermission() }
         }
     }
 

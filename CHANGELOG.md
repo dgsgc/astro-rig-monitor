@@ -1,5 +1,15 @@
 # Changes
 
+## 0.3.9 (7 December 2026)
+
+With Mac app `mac-v0.1.10`. The Windows app stays at `win-v0.1.6`.
+
+**Added**
+- **iPhone app: lasting alerts.** Settings › Alerts › **Notify on ALERT** (and **Also on WARN**): when a rig goes red the phone also gets an ordinary notification, once each time, that stays in Notification Center and gets through Focus as Time Sensitive. A Live Activity alert on its own only lights the screen for a moment. Rebuild the app from `ios/` to get the switch.
+
+**Fixed**
+- When the iPhone app is reinstalled, its Live Activity ends without telling the monitor; the app now reports which activities exist each time it opens, so the monitor starts a fresh one instead of updating one that's gone.
+
 ## 0.3.8 (7 December 2026)
 
 With Mac app `mac-v0.1.9`. The Windows app stays at `win-v0.1.6` (monitor 0.3.7): nothing in this release changes it.

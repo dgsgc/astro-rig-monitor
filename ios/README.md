@@ -33,7 +33,8 @@ for now, you build the app yourself: pushes have to come from the same developer
 4. **The monitor:** add an `[ios]` section (docs/configuration.md, "iPhone Live Activity") with the key file, Key
    ID, Team ID and the same bundle ID, and restart it.
 5. **The app:** open it on your home network (or Tailscale), check the address in Settings and tap
-   *Register with the monitor*. Allow Live Activities when asked.
+   *Register with the monitor*. Allow Live Activities when asked. For alerts that stay until you clear them,
+   turn on *Notify on ALERT* under Alerts and allow notifications.
 
 A build from Xcode uses Apple's test (sandbox) push service; the app tells the monitor which one to use.
 

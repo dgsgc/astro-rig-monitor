@@ -186,7 +186,8 @@ bundle_id = "com.yourname.rigmonitor"            # as you built the app
 - **What it does:** when the first rig is armed, the monitor starts the Live Activity on every registered iPhone; when every rig is disarmed (plan finished, dawn) it ends it. iOS limits an activity to 8 hours, so after 7.5 hours the monitor starts a fresh one. A rig rising to WARN or ALERT updates at once and lights the phone; other changes go quietly, at most once a minute. If the monitor stops, the phone shows "No update since …" after 15 minutes instead of old figures.
 - **Registering:** open the app on the same network as the monitor (or Tailscale) and enter the web page's address; it hands over its tokens (`POST /api/ios/register`, refused from outside your network and Tailscale). After that it works anywhere.
 - **Needs `curl` with HTTP/2 and `openssl`** on the monitor's computer (macOS has both). The phones' tokens are kept in `ios-devices.json` next to the other data.
-- ntfy stays the alert to rely on: the Live Activity is for glancing.
+- **Lasting alerts (optional, in the app's Settings › Alerts):** a Live Activity alert only lights the screen for a moment. Turn on **Notify on ALERT** (and **Also on WARN** if you like) and the phone also gets an ordinary notification when a rig goes red, once each time: it stays in Notification Center until you clear it, and gets through Focus as Time Sensitive. Nothing to set in the monitor.
+- ntfy stays the alert to rely on (it can also remind you, `repeat_min`): the Live Activity is for glancing.
 
 ## Web page
 

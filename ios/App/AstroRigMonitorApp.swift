@@ -2,9 +2,32 @@
 // starts and updates itself through Apple's push service (arm/live.py).
 
 import SwiftUI
+import UserNotifications
+
+/// Receives the address for ordinary notifications (Settings › Alerts), and shows them while the
+/// app is open too.
+final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+    func application(_ app: UIApplication,
+                     didFinishLaunchingWithOptions opts: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        UNUserNotificationCenter.current().delegate = self
+        return true
+    }
+
+    func application(_ app: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken token: Data) {
+        Task { @MainActor in await Registration.shared.gotAlertToken(token.hex) }
+    }
+
+    func application(_ app: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        Task { @MainActor in Registration.shared.status = "Notifications: \(error.localizedDescription)" }
+    }
+
+    func userNotificationCenter(_ c: UNUserNotificationCenter, willPresent n: UNNotification) async
+        -> UNNotificationPresentationOptions { [.banner, .list, .sound] }
+}
 
 @main
 struct AstroRigMonitorApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @StateObject private var reg = Registration.shared
 
     init() {
