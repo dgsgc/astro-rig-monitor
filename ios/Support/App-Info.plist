@@ -7,7 +7,13 @@
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Rig Monitor shows your monitor's page and registers with it on your network.</string>
+	<string>Rig Monitor finds your monitor on your network, shows its figures and registers with it.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_arm._tcp</string>
+	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Rig Monitor reads the QR code your monitor shows, to get its address.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>

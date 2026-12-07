@@ -115,6 +115,9 @@ def main(argv=None):
                             ios=live)
             web.start()
             listeners.append(hub)
+            if cfg.web.announce and cfg.web.host not in ("127.0.0.1", "localhost", "::1"):
+                from .bonjour import Announcer
+                Announcer(web.port, stop).start()
         except OSError as e:        # port in use etc.: alerting matters more than the page
             log.error("web page not started: %s", e)
     if listeners:

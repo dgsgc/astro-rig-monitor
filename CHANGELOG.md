@@ -3,6 +3,7 @@
 ## Unreleased
 
 **Added**
+- **Finding the monitor.** The monitor announces its web page on the home network (Bonjour, `_arm._tcp`; `[web] announce`, on by default), and the iPhone app lists the monitors it finds under Settings › Find your monitor. Or scan the QR code from the Mac menu's Open on Phone.
 - **iPhone app: native screens.** The main screen is now the app's own: a card per rig (level, state, total RMS, RA/Dec, SNR, sparkline) and a detail screen with the guide graph, figures, plan progress, dew and the sky picture, fed live by the monitor's `/events`. Keep screen on and Night mode in the menu; the web page is one tap away. **Demo mode** (Settings) shows made-up rigs and a sample Live Activity without a monitor.
 - **Push relay** (`relay/`, a Cloudflare Worker) for the coming App Store version of the iPhone app. With no `key_file` in `[ios]`, the monitor sends its pushes there and the relay signs them with the app's key. The own-key set-up is unchanged.
 - **iPhone app: Apple Watch layout.** The Live Activity has its own compact layout in the Watch's Smart Stack (the app's badge, then a row per rig: dot, name, total RMS). The app now needs iOS 18.

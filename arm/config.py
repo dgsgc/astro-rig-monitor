@@ -30,6 +30,7 @@ class WebSettings:
     port: int = 8080
     allow_origin: str = ""      # e.g. "*": lets a page served from elsewhere read /events and /state.json
     setup_from_lan: bool = False  # True: the setup page (/setup) also works from other computers
+    announce: bool = True       # announce the page on the home network (Bonjour), so the iPhone app finds it
 
 
 @dataclass

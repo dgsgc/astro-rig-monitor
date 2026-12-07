@@ -6,7 +6,7 @@ Everything lives in `config.toml`. The setup page (`http://localhost:8080/setup`
 
 | Section | Turns on | Notes |
 |---|---|---|
-| `[web]` | The web page | `port` (8080), `host` ("0.0.0.0" = whole home network, "127.0.0.1" = this computer only), `allow_origin` (off; `"*"` lets your own page elsewhere read the data, see [build-a-display.md](build-a-display.md#2-your-own-web-page)), `setup_from_lan` (false: the setup page at `/setup` only works on the monitor's own computer; true lets any computer on your network change the settings) |
+| `[web]` | The web page | `port` (8080), `host` ("0.0.0.0" = whole home network, "127.0.0.1" = this computer only), `allow_origin` (off; `"*"` lets your own page elsewhere read the data, see [build-a-display.md](build-a-display.md#2-your-own-web-page)), `setup_from_lan` (false: the setup page at `/setup` only works on the monitor's own computer; true lets any computer on your network change the settings), `announce` (true: tells the home network where the web page is (Bonjour, `_arm._tcp`) so the iPhone app finds it; uses `dns-sd` on macOS and Windows with Bonjour, `avahi-publish-service` on Linux; nothing is announced when `host` is `127.0.0.1`) |
 | `[report]` | Night recording and the morning report | `at` ("08:00", local time), `keep_days` (30), `nights_dir`, `reports_dir`, `archive_dir` (off; see [Night reports](#night-reports)) |
 | `[notify]` | Phone / chat alerts | See [Notifications](#notifications) |
 | `[ios]` | iPhone Live Activity | See [iPhone Live Activity](#iphone-live-activity). Needs `[web]` |

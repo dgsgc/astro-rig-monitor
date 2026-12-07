@@ -1,0 +1,176 @@
+// Finding the monitor without typing its address: monitors announce themselves on the home network
+// (Bonjour, `_arm._tcp`; arm/bonjour.py), and the Mac menu's "Open on Phone" QR code holds the address.
+
+import Network
+import SwiftUI
+import VisionKit
+
+struct FoundMonitor: Identifiable, Equatable {
+    var id: String { name }
+    var name: String
+    var url: URL
+}
+
+/// Lists the monitors announcing themselves on this network, with an address each.
+@MainActor
+final class MonitorFinder: ObservableObject {
+    @Published private(set) var found: [FoundMonitor] = []
+    @Published private(set) var searching = false
+    @Published private(set) var problem: String?
+
+    private var browser: NWBrowser?
+    private var resolving: [String: NWConnection] = [:]
+
+    func start() {
+        guard browser == nil else { return }
+        let b = NWBrowser(for: .bonjour(type: "_arm._tcp", domain: nil), using: .tcp)
+        b.stateUpdateHandler = { [weak self] state in
+            Task { @MainActor in
+                switch state {
+                case .ready: self?.searching = true; self?.problem = nil
+                case .failed(let e), .waiting(let e):
+                    self?.searching = false
+                    self?.problem = "Can't search this network (\(e.localizedDescription)). Local Network must be on for Rig Monitor in iPhone Settings › Privacy & Security."
+                default: break
+                }
+            }
+        }
+        b.browseResultsChangedHandler = { [weak self] results, _ in
+            Task { @MainActor in self?.update(results) }
+        }
+        b.start(queue: .main)
+        browser = b
+    }
+
+    func stop() {
+        browser?.cancel()
+        browser = nil
+        resolving.values.forEach { $0.cancel() }
+        resolving = [:]
+        searching = false
+    }
+
+    private func update(_ results: Set<NWBrowser.Result>) {
+        let names = Set(results.compactMap { r -> String? in
+            if case .service(let name, _, _, _) = r.endpoint { return name }
+            return nil
+        })
+        found.removeAll { !names.contains($0.name) }
+        for r in results {
+            guard case .service(let name, _, _, _) = r.endpoint,
+                  !found.contains(where: { $0.name == name }), resolving[name] == nil else { continue }
+            resolve(name, r.endpoint)
+        }
+    }
+
+    /// The service name only says "a monitor is here"; connecting once gives its IPv4 address and port.
+    private func resolve(_ name: String, _ endpoint: NWEndpoint) {
+        let params = NWParameters.tcp
+        if let ip = params.defaultProtocolStack.internetProtocol as? NWProtocolIP.Options {
+            ip.version = .v4
+        }
+        let c = NWConnection(to: endpoint, using: params)
+        resolving[name] = c
+        c.stateUpdateHandler = { [weak self] state in
+            Task { @MainActor in
+                guard let self else { return }
+                switch state {
+                case .ready:
+                    if case .hostPort(let host, let port) = c.currentPath?.remoteEndpoint {
+                        var h = "\(host)"
+                        if let i = h.firstIndex(of: "%") { h = String(h[..<i]) }
+                        if h.contains(":") { h = "[\(h)]" }
+                        if let url = URL(string: "http://\(h):\(port.rawValue)/") {
+                            self.found.removeAll { $0.name == name }
+                            self.found.append(FoundMonitor(name: name, url: url))
+                            self.found.sort { $0.name < $1.name }
+                        }
+                    }
+                    c.cancel()
+                    self.resolving[name] = nil
+                case .failed, .cancelled:
+                    self.resolving[name] = nil
+                default: break
+                }
+            }
+        }
+        c.start(queue: .main)
+    }
+}
+
+/// The monitor's address from a QR code: anything with http(s), a host and maybe a port.
+func monitorAddress(fromQR text: String) -> String? {
+    guard let u = URL(string: text.trimmingCharacters(in: .whitespacesAndNewlines)),
+          let scheme = u.scheme?.lowercased(), scheme == "http" || scheme == "https",
+          let host = u.host, !host.isEmpty else { return nil }
+    return "\(scheme)://\(host.contains(":") ? "[\(host)]" : host)\(u.port.map { ":\($0)" } ?? "")/"
+}
+
+/// The camera, looking for the QR code the Mac menu shows (More › Open on Phone).
+struct QRScanSheet: View {
+    var done: (String) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var wrong: String?
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if DataScannerViewController.isSupported && DataScannerViewController.isAvailable {
+                    ZStack(alignment: .bottom) {
+                        QRScanner { text in
+                            if let a = monitorAddress(fromQR: text) {
+                                done(a)
+                                dismiss()
+                            } else {
+                                wrong = "That code isn't a monitor's address."
+                            }
+                        }
+                        .ignoresSafeArea()
+                        Text(wrong ?? "Point at the code in your monitor's menu: Open on Phone.")
+                            .font(.subheadline).padding(12)
+                            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10))
+                            .padding(.bottom, 30)
+                    }
+                } else {
+                    ContentUnavailableView("No camera", systemImage: "camera",
+                                           description: Text("This device can't scan codes. Type the address instead."))
+                }
+            }
+            .navigationTitle("Scan the QR code")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        }
+    }
+}
+
+struct QRScanner: UIViewControllerRepresentable {
+    var found: (String) -> Void
+
+    func makeUIViewController(context: Context) -> DataScannerViewController {
+        let vc = DataScannerViewController(recognizedDataTypes: [.barcode(symbologies: [.qr])],
+                                           qualityLevel: .fast, isHighlightingEnabled: true)
+        vc.delegate = context.coordinator
+        return vc
+    }
+
+    func updateUIViewController(_ vc: DataScannerViewController, context: Context) {
+        if !vc.isScanning { try? vc.startScanning() }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(found: found) }
+
+    final class Coordinator: NSObject, DataScannerViewControllerDelegate {
+        let found: (String) -> Void
+        init(found: @escaping (String) -> Void) { self.found = found }
+
+        func dataScanner(_ scanner: DataScannerViewController, didAdd items: [RecognizedItem],
+                         allItems: [RecognizedItem]) {
+            for item in items {
+                if case .barcode(let b) = item, let text = b.payloadStringValue {
+                    found(text)
+                    return
+                }
+            }
+        }
+    }
+}
