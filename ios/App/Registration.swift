@@ -21,7 +21,11 @@ final class Registration: ObservableObject {
         didSet { UserDefaults.standard.set(alerts, forKey: "Alerts") }
     }
     @Published var notificationsDenied = false
-    private var alertToken: String?
+    /// Kept between launches, so a later Register (or a new monitor address) still sends it.
+    private var alertToken: String? {
+        get { UserDefaults.standard.string(forKey: "AlertToken") }
+        set { UserDefaults.standard.set(newValue, forKey: "AlertToken") }
+    }
 
     private var startToken: String?
     private var observed = Set<String>()
@@ -69,7 +73,12 @@ final class Registration: ObservableObject {
         // Tell the monitor which activities really exist (a reinstall ends them without a word).
         let live = Activity<RigActivityAttributes>.activities.filter { $0.activityState == .active }.map(\.id)
         Task { await send(["active": live]) }
-        if alerts != "off" { UIApplication.shared.registerForRemoteNotifications() }   // the address can change
+    }
+
+    /// Called once the app has finished launching (too early in init: iOS then never answers).
+    /// The notification address can change, so it's asked for at every launch.
+    func refreshAlertToken() {
+        if alerts != "off" { UIApplication.shared.registerForRemoteNotifications() }
     }
 
     /// Switches ordinary notifications on or off; asks iOS the first time.
