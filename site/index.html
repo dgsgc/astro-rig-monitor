@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Astro Rig Monitor (ARM): all your rigs on one screen</title>
-<meta name="description" content="Free monitor for ASIAIR and N.I.N.A./PHD2 rigs: every rig's guiding on one screen, and a phone alert only when one needs you. Mac, Windows, Raspberry Pi.">
+<meta name="description" content="Free monitor for ASIAIR and N.I.N.A./PHD2 rigs: every rig's guiding on one screen, an iPhone app, and a phone alert only when one needs you. Runs on Mac, Windows or Raspberry Pi.">
 <meta property="og:title" content="Astro Rig Monitor (ARM)">
-<meta property="og:description" content="All your ASIAIR and N.I.N.A. rigs on one screen, and a phone alert only when guiding goes wrong.">
+<meta property="og:description" content="All your ASIAIR and N.I.N.A. rigs on one screen and in an iPhone app, with an alert only when guiding goes wrong.">
 <meta property="og:image" content="https://astroimagingtools.com/astro-rig-monitor/img/og.jpg">
 <meta property="og:url" content="https://astroimagingtools.com/astro-rig-monitor/">
 <meta property="og:type" content="website">
@@ -201,7 +201,7 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
   <div class="wrap">
     <a class="short" href="#" style="--c:#4fb06d"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="none" stroke="#4fb06d" stroke-width="3"/><path d="M16 2v8M16 22v8M2 16h8M22 16h8" stroke="#4fb06d" stroke-width="3"/></svg><span><b>ARM</b><small>Astro Rig Monitor</small></span></a>
     <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-nav"><svg class="bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
-    <nav id="site-nav"><a href="#why">Why</a><a href="#install">Install</a><a href="#start">Getting started</a><a href="https://astroimagingtools.com/">More tools</a></nav>
+    <nav id="site-nav"><a href="#why">Why</a><a href="#iphone">iPhone app</a><a href="#install">Install</a><a href="#start">Getting started</a><a href="https://astroimagingtools.com/">More tools</a></nav>
   </div>
 </header>
 
@@ -214,12 +214,13 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
     <a class="btn" data-os="win" href="#install">Download for Windows</a>
     <a class="btn" data-os="pi" href="#pi">Raspberry Pi</a>
   </div>
+  <p class="small">Runs on a Mac, PC or Raspberry Pi at home. Then watch from the <a href="#iphone">iPhone app</a> (coming to the App Store) or any phone's browser.</p>
   <p class="small">Free and open source. Read-only: it never sends a command to your rigs, so it can't upset a running plan.</p>
   <div class="devices">
     <div class="tablet"><div class="screen"><img src="img/desktop-overview.jpg" width="1600" height="1000" alt="Four rigs on one page on a tablet: two guiding well, one with RMS creeping up, one that has lost its star"></div></div>
     <div class="handset"><div class="screen"><img src="img/iphone-overview.jpg" width="600" height="1304" alt="The iPhone app: a card for each rig, one in warning and one in alert"></div></div>
   </div>
-  <p class="cap">A demo night with four rigs: two guiding well, one with RMS creeping up (warning), one that has lost its guide star (alert), opened on the phone.</p>
+  <p class="cap">A demo night with four rigs: two guiding well, one with RMS creeping up (warning), one that has lost its guide star (alert). The monitor's web page on a tablet, and the iPhone app.</p>
 </div>
 
 <section id="why">
@@ -250,12 +251,11 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
     <ul class="small" style="margin-top:18px;padding-left:20px">
       <li>The Live Activity starts when you arm the first rig, stays up to date, and ends when every rig has finished. On iPhones with a Dynamic Island it shows there too.</li>
       <li>The phone lights up on a WARN or ALERT, with a sound on ALERT. Optional lasting alerts stay in Notification Centre in case you weren't looking.</li>
-      <li>One tick on the setup page turns it on: <b>Use the Astro Rig Monitor iPhone app</b>. The app finds the monitor on your home Wi-Fi, or scan the QR code from <b>Open on Your Phone…</b> in the Mac menu. After that it works away from home too.</li>
       <li>Updates reach your phone through Apple's push service, by way of the project's small push relay, which only passes them on and keeps nothing. The app collects no data.</li>
       <li>A demo mode lets you try it without a rig.</li>
     </ul>
-    <p class="small" style="margin-top:12px"><b>Coming to the App Store:</b> the iPhone app is in testing now. It needs iOS 18. Can't wait? You can build it yourself with Xcode on a Mac, using a paid Apple Developer account for your own push key: <a href="https://github.com/dgsgc/astro-rig-monitor/blob/main/ios/README.md">how to set it up</a>.</p>
-    <p class="small" style="margin-top:8px"><b>Any other phone:</b> the monitor's web page works in every phone's browser. Add it to your Home Screen and it opens like an app.</p>
+    <p class="small" style="margin-top:12px"><b>Coming to the App Store, for iOS 18 or later:</b> the iPhone app is in testing now. Can't wait? You can build it yourself with Xcode on a Mac, using a paid Apple Developer account for your own push key: <a href="https://github.com/dgsgc/astro-rig-monitor/blob/main/ios/README.md">how to set it up</a>.</p>
+    <p class="small" style="margin-top:8px"><b>Android and other phones:</b> the monitor's web page works in any phone's browser. Add it to your Home Screen and it opens like an app, with alerts through the free ntfy app. Android app coming soon.</p>
     <p class="small" style="margin-top:8px"><a href="support/">iPhone app help</a> · <a href="privacy/">Privacy</a></p>
   </div>
 </section>
@@ -329,7 +329,8 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
         </ol>
       </div>
     </div>
-    <p class="small" style="margin-top:20px"><span id="ver"></span></p>
+    <p style="margin-top:20px"><b>Next:</b> <a href="#start">put it on your phone</a>.</p>
+    <p class="small" style="margin-top:8px"><span id="ver"></span></p>
   </div>
 </section>
 
@@ -340,8 +341,8 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
     <ol class="steps">
       <li><h3>Add each rig</h3><p>Pick <b>ASIAIR</b> or <b>PHD2</b> (for N.I.N.A. rigs), type its address, and press <b>Listen to detect its settings</b> while it's guiding. It fills in the rest.</p></li>
       <li><h3>Set its levels</h3><p>WARN and ALERT, in total RMS. A good start is WARN at about half your imaging pixel scale. Adjust after the first night's report.</p></li>
-      <li><h3>Get alerts on your phone</h3><p>Install the free <a href="https://ntfy.sh">ntfy</a> app and subscribe to the topic the setup page gives you. <b>Send Test Notification</b> in the menu checks it works.</p></li>
-      <li><h3>Put it on your phone</h3><p>Tick <b>Use the Astro Rig Monitor iPhone app</b> on the setup page, then let the app find your monitor, or scan the QR code from <b>Open on Your Phone…</b> in the menu. On any other phone, open that QR code and choose <b>Add to Home Screen</b>.</p></li>
+      <li><h3>Put it on your phone</h3><p><b>iPhone:</b> tick <b>Use the Astro Rig Monitor iPhone app</b> on the setup page. The app finds the monitor on your home Wi-Fi, or scan the QR code from <b>Open on Your Phone…</b> in the menu. After that it works away from home too. <b>Any other phone:</b> scan that QR code and choose <b>Add to Home Screen</b>.</p></li>
+      <li><h3>Get alerts</h3><p>The iPhone app alerts you by itself. On other phones, install the free <a href="https://ntfy.sh">ntfy</a> app and subscribe to the topic the setup page gives you, or use Discord. <b>Send Test Notification</b> in the menu checks it works.</p></li>
     </ol>
     <p class="small" style="margin-top:22px">Optional: add your location so rigs disarm themselves at dawn, an all-sky camera to see if it's cloud, and the ASIAIR app port for target, sub count and autofocus. All the settings are in the <a href="https://github.com/dgsgc/astro-rig-monitor/blob/main/docs/configuration.md" id="openSettings">settings guide</a>.</p>
   </div>
@@ -385,8 +386,8 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
 
     <h3>Alerts and reports</h3>
     <dl>
-      <dt>Phone alerts</dt><dd>ntfy (free app) or a Discord webhook. ALERT only, or WARN too. Optional reminders while a rig stays in ALERT, and a note when it's clear.</dd>
-      <dt>iPhone app</dt><dd>Optional: tick <b>Use the Astro Rig Monitor iPhone app</b> for your armed rigs on the iPhone's Lock Screen. The app is in testing, coming to the App Store.</dd>
+      <dt>iPhone app</dt><dd>Tick <b>Use the Astro Rig Monitor iPhone app</b> for your armed rigs on the iPhone's Lock Screen, and its alerts. The app is in testing, coming to the App Store.</dd>
+      <dt>Phone alerts</dt><dd>ntfy (free app) or a Discord webhook, for any phone. ALERT only, or WARN too. Optional reminders while a rig stays in ALERT, and a note when it's clear.</dd>
       <dt>Morning report</dt><dd>At 08:00, one page per night with each rig's guiding, every alert and why each pause happened. Nights are kept 30 days.</dd>
       <dt>Web page</dt><dd>Port 8080 on your home network. It can't change anything. From outside, use a VPN, never an open router port.</dd>
     </dl>
@@ -416,7 +417,10 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
     const r = await fetch("https://api.github.com/repos/dgsgc/astro-rig-monitor/releases?per_page=30");
     if (!r.ok) return;
     const rels = (await r.json()).filter(x => !x.draft && !x.prerelease);
-    const newest = p => rels.find(x => x.tag_name.startsWith(p));
+    // Newest by version number: GitHub's list isn't in version order (mac-v0.1.9 can come before mac-v0.1.11).
+    const ver = t => (t.match(/(\d+)\.(\d+)\.(\d+)$/) || [0, 0, 0, 0]).slice(1).map(Number);
+    const newer = (a, b) => { const x = ver(a.tag_name), y = ver(b.tag_name); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
+    const newest = p => rels.filter(x => p === "v" ? /^v\d/.test(x.tag_name) : x.tag_name.startsWith(p)).reduce((best, x) => !best || newer(x, best) ? x : best, null);
     const asset = (rel, name) => rel && (rel.assets.find(a => a.name === name) || {}).browser_download_url;
     const mac = newest("mac-v"), win = newest("win-v"), mon = newest("v");
     const set = (key, url) => url && document.querySelectorAll(`[data-asset="${key}"]`).forEach(a => a.href = url);
