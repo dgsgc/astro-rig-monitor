@@ -87,6 +87,7 @@ header nav a:hover { color: var(--text); }
 .point.ok { border-color: var(--ok); } .point.warn { border-color: var(--warn); } .point.alert { border-color: var(--alert); }
 
 /* levels table */
+.levelbox { max-width: 880px; margin: 34px auto 0; }
 .levels { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 16px; }
 .levels td { padding: 10px 12px; border-top: 1px solid var(--line); vertical-align: top; }
 .levels td:first-child { white-space: nowrap; font-weight: 600; width: 1%; }
@@ -231,7 +232,7 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
   <div class="wrap">
     <a class="short" href="#" style="--c:#4fb06d"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="none" stroke="#4fb06d" stroke-width="3"/><path d="M16 2v8M16 22v8M2 16h8M22 16h8" stroke="#4fb06d" stroke-width="3"/></svg><span><b>ARM</b><small>Astro Rig Monitor</small></span></a>
     <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-nav"><svg class="bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
-    <nav id="site-nav"><a href="#why">Why</a><a href="#iphone">iPhone app</a><a href="#install">Get started</a><a href="https://astroimagingtools.com/">More tools</a></nav>
+    <nav id="site-nav"><a href="#why">Why</a><a href="#iphone">On your phone</a><a href="#install">Get started</a><a href="https://astroimagingtools.com/">More tools</a></nav>
   </div>
 </header>
 
@@ -271,15 +272,23 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
 
 <section id="iphone">
   <div class="wrap">
-    <h2>On your phone: the iPhone app</h2>
-    <p class="muted">Your armed rigs on the Lock Screen, a card for each rig, and an alert when one needs you.</p>
+    <h2>What it tells you, on your phone</h2>
+    <p class="muted">Your armed rigs on the Lock Screen, a card for each rig in the iPhone app, and an alert when one needs you.</p>
     <div class="grid4">
       <figure><div class="handset"><div class="screen"><img src="img/iphone-lock.jpg" width="600" height="1304" alt="iPhone Lock Screen with a Live Activity listing four example rigs and their total RMS" loading="lazy"></div></div><figcaption class="cap">Lock Screen</figcaption></figure>
       <figure><div class="handset"><div class="screen"><img src="img/iphone-overview.jpg" width="600" height="1304" alt="The app's main screen: a card per rig with total RMS, RA/Dec, SNR and a trend line" loading="lazy"></div></div><figcaption class="cap">All rigs</figcaption></figure>
       <figure><div class="handset"><div class="screen"><img src="img/iphone-detail.jpg" width="600" height="1304" alt="A rig's screen: the last 100 frames, its figures, target, sub count and filter" loading="lazy"></div></div><figcaption class="cap">Guide graph</figcaption></figure>
       <figure><div class="handset"><div class="screen"><img src="img/iphone-alert.jpg" width="600" height="1304" alt="A rig in ALERT after losing its star" loading="lazy"></div></div><figcaption class="cap">Alert</figcaption></figure>
     </div>
-    <div class="points" style="margin-top:34px">
+    <div class="levelbox">
+      <table class="levels">
+      <tr><td><span class="tag ok">OK</span></td><td>Guiding, with total RMS below your warning level.</td></tr>
+      <tr><td><span class="tag warn">WARN</span></td><td>Total RMS above your warning level for about 20 seconds.</td></tr>
+      <tr><td><span class="tag alert">ALERT</span></td><td>RMS above your alert level; star lost or guiding stopped and not back; a task that's taking too long; settling failing again and again; the rig gone offline.</td></tr>
+      </table>
+      <p class="small" style="margin-top:12px">You set the levels for each rig. A good start is a warning at about half your imaging pixel scale.</p>
+    </div>
+    <div class="points" style="margin-top:30px">
       <div class="point"><h3>Live on the Lock Screen</h3><p>Starts when you arm the first rig and ends when every rig has finished. In the Dynamic Island too, on iPhones that have one.</p></div>
       <div class="point"><h3>Wakes you only when it matters</h3><p>The phone lights up on a WARN or ALERT, with a sound on ALERT. Lasting alerts can stay in Notification Centre.</p></div>
       <div class="point"><h3>Private</h3><p>No account and no data collected. Updates go from your monitor through Apple's push service, by way of a small relay that keeps nothing.</p></div>
@@ -300,20 +309,6 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
         <div class="stores"><span class="store soon"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#34a853" d="M3.6 1.8 13.8 12 3.6 22.2c-.4-.2-.6-.6-.6-1.1V2.9c0-.5.2-.9.6-1.1z"/><path fill="#fbbc04" d="m17.2 15.4-3.4-3.4 3.4-3.4 3.9 2.2c1.1.6 1.1 1.8 0 2.4z"/><path fill="#ea4335" d="M17.2 15.4 13.8 12 3.6 22.2c.4.2.9.2 1.4-.1z"/><path fill="#4285f4" d="M17.2 8.6 5 1.9c-.5-.3-1-.3-1.4-.1L13.8 12z"/></svg><span><small>Coming soon to</small><b>Google Play</b></span></span></div>
       </div>
     </div>
-  </div>
-</section>
-
-<section>
-  <div class="wrap">
-    <h2>What it tells you</h2>
-    <table class="levels">
-      <tr><td><span class="tag ok">OK</span></td><td>Guiding, with total RMS below your warning level.</td></tr>
-      <tr><td><span class="tag warn">WARN</span></td><td>Total RMS above your warning level for about 20 seconds.</td></tr>
-      <tr><td><span class="tag alert">ALERT</span></td><td>RMS above your alert level; star lost or guiding stopped and not back; a task that's taking too long; settling failing again and again; the rig gone offline.</td></tr>
-    </table>
-    <p class="small" style="margin-top:14px">You set the levels for each rig. A good start is a warning at half your imaging pixel scale.</p>
-    <div class="shot" style="margin-top:26px"><img src="img/desktop-102ed-detail.jpg" width="1600" height="1175" alt="A rig's detail page: guide graph with dithers, stats, target and sky camera" loading="lazy"></div>
-    <p class="cap">A rig's detail page: the last 100 frames with dithers shaded, the stats, and, from the ASIAIR's app port (optional), the target, sub count, filter and last autofocus.</p>
   </div>
 </section>
 
