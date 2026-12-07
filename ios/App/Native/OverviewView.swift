@@ -6,7 +6,6 @@ import SwiftUI
 struct OverviewView: View {
     @EnvironmentObject var feed: MonitorFeed
     var openSettings: () -> Void
-    var openWeb: () -> Void
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { _ in
@@ -27,7 +26,7 @@ struct OverviewView: View {
                         .buttonStyle(.plain)
                     }
                     if !feed.rigs.isEmpty {
-                        Footer(version: feed.version, demo: feed.isDemo, openWeb: openWeb)
+                        Footer(version: feed.version)
                     }
                 }
                 .padding(.horizontal, 16)
@@ -210,19 +209,12 @@ struct ProblemView: View {
 
 struct Footer: View {
     var version: String?
-    var demo: Bool
-    var openWeb: () -> Void
     var body: some View {
-        VStack(spacing: 10) {
-            if !demo {
-                Button(action: openWeb) {
-                    Label("Open the web page", systemImage: "safari")
-                }
-                .buttonStyle(.bordered).tint(Theme.text2)
-            }
-            Text((version.map { "Astro Rig Monitor \($0). " } ?? "") + "Read-only: nothing here changes a rig.")
-                .font(.footnote).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
+        VStack(spacing: 2) {
+            if let version { Text("Astro Rig Monitor \(version)") }
+            Text("Read-only: nothing here changes a rig.")
         }
+        .font(.footnote).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
         .padding(.top, 12)
     }
 }

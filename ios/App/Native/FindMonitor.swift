@@ -20,6 +20,10 @@ final class MonitorFinder: ObservableObject {
 
     private var browser: NWBrowser?
     private var resolving: [String: NWConnection] = [:]
+    private var latest: Set<NWBrowser.Result> = []
+    /// How long one address lookup may take, and the wait before trying again (e.g. while the monitor restarts).
+    private let resolveLimit: TimeInterval = 8
+    private let retryAfter: TimeInterval = 3
 
     func start() {
         guard browser == nil else { return }
@@ -47,10 +51,12 @@ final class MonitorFinder: ObservableObject {
         browser = nil
         resolving.values.forEach { $0.cancel() }
         resolving = [:]
+        latest = []
         searching = false
     }
 
     private func update(_ results: Set<NWBrowser.Result>) {
+        latest = results
         let names = Set(results.compactMap { r -> String? in
             if case .service(let name, _, _, _) = r.endpoint { return name }
             return nil
@@ -88,13 +94,30 @@ final class MonitorFinder: ObservableObject {
                     }
                     c.cancel()
                     self.resolving[name] = nil
-                case .failed, .cancelled:
-                    self.resolving[name] = nil
+                case .waiting, .failed:
+                    // e.g. announced but not answering yet: give up on this try and look again shortly
+                    c.cancel()
+                case .cancelled:
+                    if self.resolving[name] === c {
+                        self.resolving[name] = nil
+                        self.retrySoon()
+                    }
                 default: break
                 }
             }
         }
         c.start(queue: .main)
+        DispatchQueue.main.asyncAfter(deadline: .now() + resolveLimit) { [weak self, weak c] in
+            guard let self, let c, self.resolving[name] === c else { return }
+            c.cancel()                      // taking too long: .cancelled above retries
+        }
+    }
+
+    private func retrySoon() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + retryAfter) { [weak self] in
+            guard let self, self.browser != nil else { return }
+            self.update(self.latest)
+        }
     }
 }
 

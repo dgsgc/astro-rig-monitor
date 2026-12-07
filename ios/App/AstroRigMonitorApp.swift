@@ -62,7 +62,7 @@ struct ContentView: View {
                 if reg.pageURL == nil && !reg.demo {
                     Welcome(openSettings: { showSettings = true }, tryDemo: { reg.demo = true })
                 } else {
-                    OverviewView(openSettings: { showSettings = true }, openWeb: { showWeb = true })
+                    OverviewView(openSettings: { showSettings = true })
                 }
             }
             .navigationDestination(for: String.self) { RigDetailView(id: $0) }
