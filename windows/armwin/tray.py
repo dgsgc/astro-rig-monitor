@@ -407,6 +407,8 @@ def main(argv=None):
     model = Model()
     act = Actions(model)
     if "--check" in argv:                     # tests: everything but the icon's message loop
+        if hasattr(sys.stdout, "reconfigure"):
+            sys.stdout.reconfigure(errors="replace")   # a cp1252 console can't print ″
         menu = build_menu(model, act)
         model.refresh()
         print(model.status_line)

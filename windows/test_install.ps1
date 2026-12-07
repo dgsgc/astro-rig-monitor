@@ -44,6 +44,7 @@ Invoke-WebRequest -UseBasicParsing -Method Post -Uri "http://127.0.0.1:8080/setu
     -ContentType "application/json" -Headers @{ "X-Setup-Token" = $token } | Out-Null
 Wait-For "http://127.0.0.1:8080/state.json" "test_rig" | Out-Null
 & $Py -s -B -m armwin.tray --check
+if ($LASTEXITCODE -ne 0) { throw "tray check with a rig failed" }
 
 Write-Host "== add a rig: the monitor restarts itself through the launcher"
 $page = Wait-For "http://127.0.0.1:8080/setup" "Astro Rig Monitor setup"
