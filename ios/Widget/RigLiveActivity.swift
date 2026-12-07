@@ -57,11 +57,21 @@ struct FamilyView: View {
     }
 }
 
-/// Apple Watch: a short row per rig (dot, name, figure), the worst rig first when space runs out.
+/// Apple Watch: the app's mark on the left (the Smart Stack names no app), then a short row per rig
+/// (dot, name, figure), the worst rig first when space runs out.
 struct WatchView: View {
     var state: RigActivityAttributes.ContentState
     var stale: Bool
     var body: some View {
+        HStack(alignment: .top, spacing: 7) {
+            AppMark(size: 18).padding(.top, 1)
+            rows
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 2)
+    }
+
+    private var rows: some View {
         VStack(alignment: .leading, spacing: 2) {
             if state.rigs.isEmpty {
                 Label("No rigs armed", systemImage: "scope").font(.caption2).foregroundStyle(.secondary)
@@ -80,8 +90,6 @@ struct WatchView: View {
                 Text("Not updating").font(.system(size: 10)).foregroundStyle(.orange)
             }
         }
-        .foregroundStyle(.white)
-        .padding(.horizontal, 2)
     }
 }
 

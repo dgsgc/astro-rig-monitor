@@ -56,6 +56,25 @@ struct LookDot: View {
     }
 }
 
+/// The app's mark, as on the website and the app icon: a green ring with four ticks (32-unit grid).
+struct AppMark: View {
+    var size: CGFloat = 18
+    var body: some View {
+        Canvas { ctx, sz in
+            let k = sz.width / 32
+            var p = Path()
+            p.addEllipse(in: CGRect(x: 5 * k, y: 5 * k, width: 22 * k, height: 22 * k))
+            for (a, b) in [((16, 2), (16, 10)), ((16, 22), (16, 30)), ((2, 16), (10, 16)), ((22, 16), (30, 16))] {
+                p.move(to: CGPoint(x: CGFloat(a.0) * k, y: CGFloat(a.1) * k))
+                p.addLine(to: CGPoint(x: CGFloat(b.0) * k, y: CGFloat(b.1) * k))
+            }
+            ctx.stroke(p, with: .color(Look.color("ok")), lineWidth: 3 * k)
+        }
+        .frame(width: size, height: size)
+        .accessibilityLabel("Astro Rig Monitor")
+    }
+}
+
 #if DEBUG
 extension RigActivityAttributes.ContentState {
     static let preview = Self(rigs: [
