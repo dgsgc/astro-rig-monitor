@@ -57,14 +57,14 @@ struct FamilyView: View {
     }
 }
 
-/// Apple Watch: the app's mark on the left (the Smart Stack names no app), then a short row per rig
+/// Apple Watch: the app's badge down the left (the Smart Stack names no app), then a short row per rig
 /// (dot, name, figure), the worst rig first when space runs out.
 struct WatchView: View {
     var state: RigActivityAttributes.ContentState
     var stale: Bool
     var body: some View {
-        HStack(alignment: .top, spacing: 7) {
-            AppMark(size: 18).padding(.top, 1)
+        HStack(alignment: .center, spacing: 8) {
+            AppBadge(size: 28)
             rows
         }
         .foregroundStyle(.white)

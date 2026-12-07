@@ -75,6 +75,19 @@ struct AppMark: View {
     }
 }
 
+/// The mark in a round badge on the app icon's dark background, like a small app icon.
+struct AppBadge: View {
+    var size: CGFloat = 28
+    var body: some View {
+        ZStack {
+            Circle().fill(Color(red: 0x17 / 255, green: 0x1b / 255, blue: 0x21 / 255))
+            Circle().strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
+            AppMark(size: size * 0.66)
+        }
+        .frame(width: size, height: size)
+    }
+}
+
 #if DEBUG
 extension RigActivityAttributes.ContentState {
     static let preview = Self(rigs: [

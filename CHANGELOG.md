@@ -3,7 +3,7 @@
 ## Unreleased
 
 **Added**
-- **iPhone app: Apple Watch layout.** The Live Activity has its own compact layout in the Watch's Smart Stack (the app's crosshair, then a row per rig: dot, name, total RMS). The app now needs iOS 18.
+- **iPhone app: Apple Watch layout.** The Live Activity has its own compact layout in the Watch's Smart Stack (the app's badge, then a row per rig: dot, name, total RMS). The app now needs iOS 18.
 
 ## 0.3.9 (7 December 2026)
 
