@@ -69,7 +69,7 @@ struct ContentView: View {
             .navigationTitle("Rig Monitor")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { LinkDot(link: feed.link) }
+                ToolbarItem(placement: .topBarLeading) { LinkDot(link: feed.link, demo: feed.isDemo) }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Toggle(isOn: $keepOn) { Label("Keep screen on", systemImage: "iphone") }
@@ -109,22 +109,54 @@ struct ContentView: View {
     }
 }
 
-/// Green when the monitor's feed is live, amber while connecting, red when it can't be reached.
+/// The connection to the monitor: a dot and a word, and a tap explains what it means.
 struct LinkDot: View {
     var link: MonitorFeed.Link
+    var demo: Bool
+    @State private var explain = false
+
+    private var look: (color: Color, word: String, about: String) {
+        if demo {
+            return (Theme.grey, "Demo", "Demo mode: the rigs are made up. Turn it off in Settings › Demo to see your own.")
+        }
+        switch link {
+        case .live:
+            return (Theme.green, "Live", "Connected to your monitor. The figures update with every guide frame.")
+        case .connecting:
+            return (Theme.amber, "Connecting", "Reaching your monitor. This happens after the phone has been asleep or the connection dropped.")
+        case .failed(let why):
+            return (Theme.red, "Offline", "\(why). The figures here have stopped, but the Live Activity and alerts still arrive: the monitor sends them through Apple. At home, check the monitor is running; away, use Tailscale to see the figures.")
+        case .off:
+            return (Theme.grey, "Not set up", "Add your monitor's address in Settings.")
+        }
+    }
+
     var body: some View {
-        let (c, label): (Color, String) = switch link {
-        case .live: (Theme.green, "Connected")
-        case .connecting: (Theme.amber, "Connecting")
-        case .failed: (Theme.red, "Not connected")
-        case .off: (Theme.grey, "Off")
+        let l = look
+        Button { explain = true } label: {
+            HStack(spacing: 6) {
+                AppMark(size: 18)
+                Circle().fill(l.color).frame(width: 8, height: 8)
+                Text(l.word).font(.footnote.weight(.semibold)).foregroundStyle(Theme.text2)
+            }
+            .padding(.horizontal, 4)
         }
-        HStack(spacing: 6) {
-            AppMark(size: 20)
-            Circle().fill(c).frame(width: 8, height: 8)
+        .accessibilityLabel("Connection: \(l.word)")
+        .accessibilityHint("Explains what it means")
+        .popover(isPresented: $explain) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    Circle().fill(l.color).frame(width: 10, height: 10)
+                    Text(l.word).font(.headline)
+                }
+                Text(l.about).font(.subheadline).foregroundStyle(Theme.text2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(16)
+            .frame(width: 290, alignment: .leading)
+            .presentationCompactAdaptation(.popover)
+            .preferredColorScheme(.dark)
         }
-        .accessibilityElement()
-        .accessibilityLabel(label)
     }
 }
 
