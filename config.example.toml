@@ -33,6 +33,13 @@ keep_days = 30                # recordings and reports older than this are delet
 # ntfy_token = "tk_..."       # only for a protected topic or your own ntfy server
 # discord_webhook = "https://discord.com/api/webhooks/..."
 
+# iPhone Live Activity (docs/configuration.md "iPhone Live Activity"; you build the app in ios/).
+# [ios]
+# key_file = "~/.arm-apns/AuthKey_ABC123DEFG.p8"
+# key_id = "ABC123DEFG"
+# team_id = "ABCDE12345"
+# bundle_id = "com.yourname.rigmonitor"
+
 # MQTT broker, for an ESP32 display or Home Assistant (docs/mqtt-spec.md). Not needed otherwise.
 # [mqtt]
 # host = "127.0.0.1"

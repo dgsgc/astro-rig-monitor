@@ -1,0 +1,11 @@
+// Build settings for your own copy. Put yours in Local.xcconfig (not in git), for example:
+//   DEVELOPMENT_TEAM = ABCDE12345
+//   ARM_BUNDLE_ID = com.yourname.rigmonitor
+//   ARM_MONITOR_URL = http:/$()/192.168.1.10:8080
+// ($() stops "//" being read as a comment.) Use the same bundle ID as bundle_id in [ios].
+
+ARM_BUNDLE_ID = io.github.astro-rig-monitor.ios
+ARM_MONITOR_URL =
+DEVELOPMENT_TEAM =
+
+#include? "Local.xcconfig"

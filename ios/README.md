@@ -1,0 +1,44 @@
+# Astro Rig Monitor for iPhone
+
+A Live Activity for the monitor: every armed rig on the Lock Screen and in the Dynamic Island, with its
+level colour, what it's doing and its total RMS. Tapping it opens the app, which shows the monitor's web page.
+
+The monitor pushes the updates itself, through Apple's push service, signed with your own key. That's why,
+for now, you build the app yourself: pushes have to come from the same developer account as the app.
+
+## What you need
+
+- A Mac with Xcode 16 or later, and a paid Apple developer account.
+- An iPhone with iOS 17.2 or later (iOS 16.1 can't be started remotely).
+- The monitor 0.3.8 or later, running on a computer with `curl` (HTTP/2) and `openssl`; macOS has both.
+
+## Steps
+
+1. **APNs key:** [developer account](https://developer.apple.com/account/resources/authkeys/list) › Keys › +,
+   tick *Apple Push Notifications service*, environment *Sandbox & Production*. Download the `.p8` (you can only
+   do this once) and keep it somewhere private on the monitor's computer, e.g. `~/.arm-apns/`. Never put it in a
+   repository.
+2. **Your settings:** copy these into `ios/Local.xcconfig` (not in git):
+
+   ```
+   DEVELOPMENT_TEAM = ABCDE12345
+   ARM_BUNDLE_ID = com.yourname.rigmonitor
+   ARM_MONITOR_URL = http:/$()/192.168.1.10:8080
+   ```
+
+   (`$()` stops `//` being read as a comment. The address is only the app's starting value.)
+3. **Xcode:** Settings › Accounts › add your Apple ID. Open `ios/AstroRigMonitor.xcodeproj`, plug in the iPhone
+   (or pair it over Wi-Fi), pick it at the top and press Run. Xcode registers the app ID with push notifications
+   itself. On the phone, allow Developer Mode (Settings › Privacy & Security) when asked.
+4. **The monitor:** add an `[ios]` section (docs/configuration.md, "iPhone Live Activity") with the key file, Key
+   ID, Team ID and the same bundle ID, and restart it.
+5. **The app:** open it on your home network (or Tailscale), check the address in Settings and tap
+   *Register with the monitor*. Allow Live Activities when asked.
+
+A build from Xcode uses Apple's test (sandbox) push service; the app tells the monitor which one to use.
+
+## Files
+
+- `Shared/RigActivityAttributes.swift`: what the Live Activity shows; must match `arm/live.py`.
+- `Widget/`: the Lock Screen and Dynamic Island views.
+- `App/`: settings, registration and the web page.

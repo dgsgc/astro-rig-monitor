@@ -9,6 +9,7 @@ Everything lives in `config.toml`. The setup page (`http://localhost:8080/setup`
 | `[web]` | The web page | `port` (8080), `host` ("0.0.0.0" = whole home network, "127.0.0.1" = this computer only), `allow_origin` (off; `"*"` lets your own page elsewhere read the data, see [build-a-display.md](build-a-display.md#2-your-own-web-page)), `setup_from_lan` (false: the setup page at `/setup` only works on the monitor's own computer; true lets any computer on your network change the settings) |
 | `[report]` | Night recording and the morning report | `at` ("08:00", local time), `keep_days` (30), `nights_dir`, `reports_dir`, `archive_dir` (off; see [Night reports](#night-reports)) |
 | `[notify]` | Phone / chat alerts | See [Notifications](#notifications) |
+| `[ios]` | iPhone Live Activity | See [iPhone Live Activity](#iphone-live-activity). Needs `[web]` |
 | `[mqtt]` | Publishing to an MQTT broker | `host`, `port`, `username`, `password`, `tls`, `ca_file`, `prefix` ("arm": every topic starts with it). See [mqtt-spec.md](mqtt-spec.md) |
 | `[defaults]` | Settings shared by every rig | Any rig setting below |
 | `[rigs.<id>]` | One rig | `<id>`: lowercase letters, digits and `_` |
@@ -167,6 +168,25 @@ ntfy_url = "https://ntfy.sh/arm-a-long-random-name"
 - **Discord:** in the channel, *Edit Channel → Integrations → Webhooks → New Webhook*, then *Copy Webhook URL*.
 - **When it sends:** when a rig rises into the notify level, when an ALERT changes cause (say from RMS high to star lost), and with `clear`, when it's over. The 20 s persistence and grace periods have already filtered out single bad frames.
 - **Test:** `python -m arm test-notify`.
+
+## iPhone Live Activity
+
+Every armed rig on the iPhone's Lock Screen and in the Dynamic Island, updated by the monitor through Apple's push service. For now you build the app yourself (`ios/`, see [ios/README.md](../ios/README.md)), which needs a paid Apple developer account; it isn't in the App Store.
+
+```toml
+[ios]
+key_file = "~/.arm-apns/AuthKey_ABC123DEFG.p8"   # your APNs key; never put it in a repository
+key_id = "ABC123DEFG"
+team_id = "ABCDE12345"
+bundle_id = "com.yourname.rigmonitor"            # as you built the app
+# rows = 4            # rigs shown (the Lock Screen fits about 4); with more armed, the worst win
+# sound = "alert"     # "alert": a sound only on ALERT; "warn": on WARN as well
+```
+
+- **What it does:** when the first rig is armed, the monitor starts the Live Activity on every registered iPhone; when every rig is disarmed (plan finished, dawn) it ends it. iOS limits an activity to 8 hours, so after 7.5 hours the monitor starts a fresh one. A rig rising to WARN or ALERT updates at once and lights the phone; other changes go quietly, at most once a minute. If the monitor stops, the phone shows "No update since …" after 15 minutes instead of old figures.
+- **Registering:** open the app on the same network as the monitor (or Tailscale) and enter the web page's address; it hands over its tokens (`POST /api/ios/register`, refused from outside your network and Tailscale). After that it works anywhere.
+- **Needs `curl` with HTTP/2 and `openssl`** on the monitor's computer (macOS has both). The phones' tokens are kept in `ios-devices.json` next to the other data.
+- ntfy stays the alert to rely on: the Live Activity is for glancing.
 
 ## Web page
 

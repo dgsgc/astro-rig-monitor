@@ -85,6 +85,21 @@ def main(argv=None):
         MorningReport(cfg.rigs, rep.nights_dir, rep.reports_dir, rep.at, rep.keep_days, stop,
                       archive_dir=rep.archive_dir).start()
         log.info("night reports: recording to %s, report each morning after %s", rep.nights_dir, rep.at)
+    live = None
+    if cfg.ios.enabled:
+        from .apns import Apns
+        from .live import LiveActivities
+        io = cfg.ios
+        try:
+            apns = Apns(io.key_file, io.key_id, io.team_id, io.bundle_id)
+            apns.check()
+            live = LiveActivities(io, apns, {r.id: r.name or r.id for r in cfg.rigs}, stop)
+            listeners.append(live)
+            log.info("iPhone Live Activity: on (%d phone(s) registered)", len(live.devices))
+        except Exception as e:      # a bad key mustn't stop the alerting
+            log.error("iPhone Live Activity not started: %s", e)
+        if not cfg.web.enabled:
+            log.warning("[ios] needs [web]: the iPhone app registers through the web page's server")
     web = hub = None
     if cfg.web.enabled:
         hub = WebHub({r.id: r.name or r.id for r in cfg.rigs})
@@ -92,7 +107,8 @@ def main(argv=None):
             web = WebServer(hub, cfg.web.host, cfg.web.port, stop, rep.reports_dir if rep.enabled else None,
                             allow_origin=cfg.web.allow_origin,
                             setup=SetupService(args.config, cfg.web.setup_from_lan, on_saved=saved),
-                            progress_dirs=(rep.nights_dir, rep.archive_dir) if rep.enabled else ())
+                            progress_dirs=(rep.nights_dir, rep.archive_dir) if rep.enabled else (),
+                            ios=live)
             web.start()
             listeners.append(hub)
         except OSError as e:        # port in use etc.: alerting matters more than the page

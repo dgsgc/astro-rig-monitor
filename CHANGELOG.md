@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+**Added**
+- **iPhone Live Activity** (`[ios]`, new `ios/` app you build yourself): every armed rig on the Lock Screen and in the Dynamic Island, a dot per rig, pushed straight from the monitor through Apple's push service with your own key. Starts when the first rig is armed, ends when all are finished, lights the phone on WARN or ALERT. See docs/configuration.md.
+
 **Changed**
 - **Mac menu bar shows each rig's total RMS by default**, in its level colour. Untick **Show Guiding Figures in the Menu Bar** for dots only. Anyone who already changed the setting keeps their choice.
 

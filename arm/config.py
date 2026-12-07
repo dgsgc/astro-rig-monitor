@@ -61,6 +61,29 @@ class NotifySettings:
 
 
 @dataclass
+class IosSettings:
+    """iPhone Live Activity (arm/live.py), pushed through Apple's push service with your own key."""
+    enabled: bool = False
+    key_file: str = ""                    # the APNs key (.p8) from your Apple developer account
+    key_id: str = ""                      # its 10-character Key ID
+    team_id: str = ""                     # your developer Team ID
+    bundle_id: str = ""                   # the iPhone app's bundle ID, as you built it
+    rows: int = 4                         # rigs on the Lock Screen (it fits about 4)
+    sound: str = "alert"                  # "alert": a sound only on ALERT; "warn": on WARN as well
+    restart_h: float = 7.5                # iOS ends an activity after 8 hours; start a fresh one before
+    devices_file: str = "ios-devices.json"   # where the phones' tokens are kept
+
+    def __post_init__(self):
+        if self.sound not in ("alert", "warn"):
+            raise ValueError("[ios] sound must be 'alert' or 'warn'")
+        if self.enabled:
+            missing = [k for k in ("key_file", "key_id", "team_id", "bundle_id") if not getattr(self, k)]
+            if missing:
+                raise ValueError("[ios] needs " + ", ".join(missing))
+        self.rows = max(1, min(int(self.rows), 6))
+
+
+@dataclass
 class BridgeConfig:
     bridge_id: str = "main"
     log_file: Optional[str] = None
@@ -68,6 +91,7 @@ class BridgeConfig:
     web: WebSettings = field(default_factory=WebSettings)
     report: ReportSettings = field(default_factory=ReportSettings)
     notify: NotifySettings = field(default_factory=NotifySettings)
+    ios: IosSettings = field(default_factory=IosSettings)
     rigs: List[RigSettings] = field(default_factory=list)
 
 
@@ -99,6 +123,7 @@ def load(path: str) -> BridgeConfig:
         web=WebSettings(**{"enabled": "web" in raw, **raw.get("web", {})}),
         report=ReportSettings(**{"enabled": "report" in raw, **raw.get("report", {})}),
         notify=NotifySettings(**{"enabled": "notify" in raw, **raw.get("notify", {})}),
+        ios=IosSettings(**{"enabled": "ios" in raw, **raw.get("ios", {})}),
     )
     defaults = raw.get("defaults", {})
     for rig_id, rig_raw in raw.get("rigs", {}).items():

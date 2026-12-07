@@ -1,0 +1,153 @@
+// Hands the phone's Live Activity tokens to the monitor (POST /api/ios/register), and starts or
+// stops an activity by hand. The monitor does the rest.
+
+import ActivityKit
+import Foundation
+import UIKit
+
+@MainActor
+final class Registration: ObservableObject {
+    static let shared = Registration()
+
+    @Published var monitor: String {
+        didSet { UserDefaults.standard.set(monitor, forKey: "Monitor") }
+    }
+    @Published var status = "Not registered yet"
+    @Published var lastOK: Date?
+    @Published var running: [String] = []
+
+    private var startToken: String?
+    private var observed = Set<String>()
+    private var byHand: Set<String> {
+        get { Set(UserDefaults.standard.stringArray(forKey: "ByHand") ?? []) }
+        set { UserDefaults.standard.set(Array(newValue), forKey: "ByHand") }
+    }
+    private var started = false
+
+    private init() {
+        // Default from the build (Local.xcconfig ARM_MONITOR_URL), so a fresh install just works.
+        let built = (Bundle.main.object(forInfoDictionaryKey: "ARMMonitorURL") as? String) ?? ""
+        monitor = UserDefaults.standard.string(forKey: "Monitor") ?? built
+    }
+
+    var pageURL: URL? {
+        let s = monitor.trimmingCharacters(in: .whitespaces)
+        guard !s.isEmpty else { return nil }
+        return URL(string: s.contains("://") ? s : "http://" + s)
+    }
+
+    var environment: String {
+        #if DEBUG
+        return "development"
+        #else
+        return "production"
+        #endif
+    }
+
+    func startObserving() {
+        guard !started else { return }
+        started = true
+        Task {
+            for await data in Activity<RigActivityAttributes>.pushToStartTokenUpdates {
+                startToken = data.hex
+                await send(["start_token": data.hex])
+            }
+        }
+        Task {
+            for await act in Activity<RigActivityAttributes>.activityUpdates { watch(act) }
+        }
+        for act in Activity<RigActivityAttributes>.activities { watch(act) }
+        refreshRunning()
+    }
+
+    private func watch(_ act: Activity<RigActivityAttributes>) {
+        guard observed.insert(act.id).inserted else { return }
+        refreshRunning()
+        Task {
+            for await data in act.pushTokenUpdates {
+                await send(["activity_id": act.id, "activity_token": data.hex, "by_hand": byHand.contains(act.id)])
+            }
+        }
+        Task {
+            for await st in act.activityStateUpdates where st == .ended || st == .dismissed {
+                await send(["ended_activity": act.id])
+                byHand.remove(act.id)
+                refreshRunning()
+            }
+        }
+    }
+
+    private func refreshRunning() {
+        running = Activity<RigActivityAttributes>.activities.filter { $0.activityState == .active }.map(\.id)
+    }
+
+    /// Registers again with everything the phone has (after changing the monitor's address).
+    func registerNow() async {
+        var body: [String: Any] = [:]
+        if let t = startToken { body["start_token"] = t }
+        await send(body)
+        for act in Activity<RigActivityAttributes>.activities {
+            if let t = act.pushToken {
+                await send(["activity_id": act.id, "activity_token": t.hex, "by_hand": byHand.contains(act.id)])
+            }
+        }
+    }
+
+    func startByHand(sample: Bool = false) {
+        var empty = RigActivityAttributes.ContentState(rigs: [], worst: "idle", ts: Date().timeIntervalSince1970)
+        #if DEBUG
+        if sample { empty = .preview }
+        #endif
+        do {
+            let act = try Activity.request(attributes: RigActivityAttributes(title: "Astro Rig Monitor"),
+                                           content: .init(state: empty, staleDate: nil), pushType: .token)
+            byHand.insert(act.id)
+            watch(act)
+            status = "Started; the monitor fills it in within a few seconds"
+        } catch {
+            status = "Couldn't start: \(error.localizedDescription)"
+        }
+    }
+
+    func stopAll() async {
+        for act in Activity<RigActivityAttributes>.activities {
+            await act.end(nil, dismissalPolicy: .immediate)
+        }
+        refreshRunning()
+    }
+
+    private func send(_ extra: [String: Any]) async {
+        guard let base = pageURL, let url = URL(string: "api/ios/register", relativeTo: base) else {
+            status = "Set the monitor's address first"
+            return
+        }
+        var body = extra
+        body["device"] = UIDevice.current.identifierForVendor?.uuidString ?? "unknown"
+        body["name"] = UIDevice.current.name
+        body["env"] = environment
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        req.timeoutInterval = 10
+        do {
+            let (data, resp) = try await URLSession.shared.data(for: req)
+            let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+            if code == 200 {
+                lastOK = Date()
+                status = "Registered with the monitor"
+            } else if code == 404 || code == 400 {
+                status = "This monitor doesn't take iPhone registrations: it needs version 0.3.8 or later with [ios] in its settings"
+            } else {
+                let text = String(data: data, encoding: .utf8) ?? ""
+                status = "The monitor said \(code)" + (text.hasPrefix("{") ? ": \(text.prefix(120))" : "")
+            }
+        } catch {
+            status = "Can't reach the monitor: \(error.localizedDescription)"
+        }
+    }
+}
+
+extension Data {
+    var hex: String { map { String(format: "%02x", $0) }.joined() }
+}

@@ -7,6 +7,7 @@ The bridge serves it itself (Python's standard library, no extra packages):
   /sky/<rig>.jpg  the latest all-sky image for a rig (small, as sent to the display)
   /sky/large/<rig>.jpg  the same image, large
   /progress.json  light frames captured per ASIAIR plan target, from the night recordings (arm/progress.py)
+  /api/ios/register  the iPhone app hands over its push tokens (arm/live.py; only with [ios])
   /setup        the setup page (arm/setup_web.py): only from this computer unless setup_from_lan
 
 Apart from the setup page, nothing here can change anything: there are no commands, so a tap on
@@ -169,8 +170,20 @@ class Tee:
         self.out.close()
 
 
+def _private(ip: str) -> bool:
+    """LAN, this computer or Tailscale (100.64.0.0/10)."""
+    import ipaddress
+    try:
+        a = ipaddress.ip_address(ip.split("%")[0])
+    except ValueError:
+        return False
+    if getattr(a, "ipv4_mapped", None):
+        a = a.ipv4_mapped
+    return a.is_private or a.is_loopback or a in ipaddress.ip_network("100.64.0.0/10")
+
+
 def _handler(hub: WebHub, stop: threading.Event, reports_dir: Optional[str], allow_origin: str = "",
-             setup=None, setup_only: bool = False, progress_dirs=()):
+             setup=None, setup_only: bool = False, progress_dirs=(), ios=None):
     class Handler(BaseHTTPRequestHandler):
         server_version = f"astro-rig-monitor/{__version__}"
         # First run: one request per connection, so a browser can't keep talking to this
@@ -202,6 +215,9 @@ def _handler(hub: WebHub, stop: threading.Event, reports_dir: Optional[str], all
             path, _, query = self.path.partition("?")
             if setup and setup.handle(self, "POST", path, query):
                 return
+            if path == "/api/ios/register" and ios is not None:
+                return self._ios_register()
+            self.close_connection = True        # the body wasn't read: don't reuse the connection
             self._body(404, "text/plain", b"not found")
 
         def do_GET(self):
@@ -251,6 +267,18 @@ def _handler(hub: WebHub, stop: threading.Event, reports_dir: Optional[str], all
                 return self._body(200, "image/jpeg", image)
             self._body(404, "text/plain", b"not found")
 
+        def _ios_register(self):
+            if not _private(self.client_address[0]):
+                return self._body(403, "text/plain", b"only from the LAN or Tailscale")
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+                if not 0 < n <= 8192:
+                    raise ValueError("bad length")
+                reply = ios.register(json.loads(self.rfile.read(n)))
+                self._body(200, "application/json", json.dumps(reply).encode())
+            except (ValueError, TypeError, AttributeError) as e:
+                self._body(400, "application/json", json.dumps({"ok": False, "error": str(e)}).encode())
+
         def _static(self, name: str, ctype: str, cache: str = "no-cache"):
             try:
                 with open(os.path.join(STATIC, name), "rb") as f:
@@ -299,11 +327,11 @@ def _handler(hub: WebHub, stop: threading.Event, reports_dir: Optional[str], all
 
 class WebServer(threading.Thread):
     def __init__(self, hub: WebHub, host: str, port: int, stop: threading.Event, reports_dir: Optional[str] = None,
-                 allow_origin: str = "", setup=None, setup_only: bool = False, progress_dirs=()):
+                 allow_origin: str = "", setup=None, setup_only: bool = False, progress_dirs=(), ios=None):
         super().__init__(name="web", daemon=True)
         self.stop_event = stop
         self.httpd = ThreadingHTTPServer((host, port), _handler(hub, stop, reports_dir, allow_origin,
-                                                                   setup, setup_only, tuple(progress_dirs)))
+                                                                   setup, setup_only, tuple(progress_dirs), ios))
         self.httpd.daemon_threads = True
         self.host, self.port = host, self.httpd.server_address[1]
 
