@@ -89,6 +89,7 @@ body.detail header h1 .logo { display: none; }
 .lv-alert .big, .big.lv-alert { color: var(--red-lt); }
 .lv-idle .big, .big.lv-idle { color: var(--text2); }
 canvas.spark { width: 120px; height: 34px; display: block; }
+.skyth, .rig .more { display: none; }   /* desktop only, see below */
 .disarmed { font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; font-weight: 500; }
 
 /* detail */
@@ -162,6 +163,20 @@ body.detail .reports { display: none; }
   .big { font-size: 64px; letter-spacing: -1.5px; }
   .big small { font-size: 26px; }
   canvas.spark { width: 260px; height: 64px; }
+  /* Desktop extras: the rig's all-sky picture beside the stripe, and one more line of stats */
+  .rig.hasky { grid-template-columns: 10px auto 1fr auto; }
+  .rig.hasky > .stripe { grid-area: 1 / 1; }
+  .rig.hasky > .skyth { grid-area: 1 / 2; display: block; }
+  .rig.hasky > .main { grid-area: 1 / 3; }
+  .rig.hasky > .right { grid-area: 1 / 4; }
+  .skyth { position: relative; height: 100%; min-height: 0; overflow: hidden; background: #000; margin-left: -22px; }
+  .skyth img { height: 100%; width: min(110cqh, 27cqw); display: block; object-fit: cover; }
+  body:not(.detail) .rig.hasky .big { font-size: clamp(56px, 24cqh, 150px); }
+  body:not(.detail) .rig.hasky canvas.spark { width: clamp(150px, 20cqw, 420px); }
+  .skyth .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 8px; font-size: clamp(12px, 3.6cqh, 16px); color: #ddd; background: linear-gradient(transparent, #000b); }
+  .rig .more { display: flex; font-size: clamp(14px, 4.2cqh, 20px); color: var(--muted); margin-top: 1.6cqh; flex-wrap: wrap; gap: 4px 20px; white-space: nowrap; }
+  .rig .more:empty { display: none; }
+  .rig .more b { font-weight: 500; color: var(--text2); }
   .disarmed { font-size: 13px; padding: 1px 7px; }
   .dhead { gap: 16px; margin-bottom: 16px; }
   .badge { font-size: 15px; padding: 5px 12px; border-radius: 8px; }
@@ -291,10 +306,11 @@ function buildRows() {
     const r = rigs.get(id);
     const el = document.createElement("button");
     el.className = "rig idle";
-    el.innerHTML = `<div class="stripe"></div>
+    el.innerHTML = `<div class="stripe"></div><div class="skyth"><img alt=""><span class="cap"></span></div>
       <div class="main"><div class="name"><span class="nm"></span><span class="disarmed" hidden>Disarmed</span></div>
         <div class="state"></div>
-        <div class="sub num"><span class="ra">RA <b>–</b></span><span class="dec">Dec <b>–</b></span><span class="snr">SNR <b>–</b></span><span class="dew" hidden></span><span class="age"></span></div></div>
+        <div class="sub num"><span class="ra">RA <b>–</b></span><span class="dec">Dec <b>–</b></span><span class="snr">SNR <b>–</b></span><span class="dew" hidden></span><span class="age"></span></div>
+        <div class="more num"></div></div>
       <div class="right"><div class="big num">–</div><canvas class="spark"></canvas></div>`;
     el.querySelector(".nm").textContent = r.name;
     el.addEventListener("click", () => { fromOverview = true; location.hash = "rig=" + encodeURIComponent(id); });
@@ -305,7 +321,15 @@ function buildRows() {
 function drawRow(r) {
   const el = r.el; if (!el) return;
   const s = r.state || {}, e = effective(r), sc = s.screen;
-  el.className = "rig " + e.level + " lv-" + e.level;
+  const sky = DESKTOP.matches && !!r.skyAt;   // the sky picture is only loaded where it shows
+  el.className = "rig " + e.level + " lv-" + e.level + (sky ? " hasky" : "");
+  if (sky) {
+    const img = el.querySelector(".skyth img"), src = `sky/large/${encodeURIComponent(r.id)}.jpg?at=${r.skyAt}`;
+    if (img.getAttribute("src") !== src) img.setAttribute("src", src);
+    const i = r.skyInfo || {}, t = i.image_ts || i.ts;
+    el.querySelector(".skyth .cap").textContent = i.ok === false ? "Sky camera not answering" : t ? "Sky " + elapsed(nowS() - t) + " old" : "";
+  }
+  el.querySelector(".more").innerHTML = DESKTOP.matches ? moreText(s, sc) : "";
   el.querySelector(".state").textContent = stateText(r, e);
   el.querySelector(".disarmed").hidden = !(r.state && !s.armed && !s.ended && s.state && s.state !== "idle");
   const big = el.querySelector(".big"), tr = s.kind === "tracker" ? (s.tracker || {}) : null;
@@ -327,6 +351,29 @@ function drawRow(r) {
   el.setAttribute("aria-label", tr ? `${r.name}: ${stateText(r, e)}, frame ${tr.frame ?? "–"} of ${tr.total ?? "–"}`
     : `${r.name}: ${stateText(r, e)}, total ${sc ? fmt(sc.total) : "no data"}`);
   drawSpark(el.querySelector("canvas"), r);
+}
+// Desktop only: a few more figures on the row. The rest stays on the rig's own page.
+const DESKTOP = matchMedia("(min-width: 1100px)");
+DESKTOP.addEventListener("change", () => render());
+function moreText(s, sc) {
+  const out = [], add = (k, v) => out.push(`<span>${k} <b>${v}</b></span>`);
+  const a = s.app, tr = s.kind === "tracker" ? (s.tracker || {}) : null;
+  if (tr) {
+    if (tr.plan) add("Plan", esc(tr.plan) + (tr.panel_name ? " · " + esc(tr.panel_name) : ""));
+    if (tr.remaining_s != null && s.armed) add("Left", elapsed(tr.remaining_s));
+    if (tr.refocused) add("Refocused", tr.refocused);
+    return out.join("");
+  }
+  if (a && a.plan && a.plan.target) {
+    const p = a.plan;
+    add("Target", esc(p.target) + (p.target_total ? ` ${p.target_done}/${p.target_total}` : ""));
+  }
+  const filt = a ? [a.filter, a.exposure_s ? `${+a.exposure_s.toFixed(1)} s` : null].filter(Boolean).join(" · ") : "";
+  if (filt) add("Filter", esc(filt));
+  if (a && a.last_af && a.last_af.ok && a.last_af.hfr != null) add("HFR", fmt(a.last_af.hfr));
+  if (sc && sc.peak != null) add("Peak", fmt(sc.peak) + "″");
+  if (s.dithers) add("Dithers", s.dithers);
+  return out.join("");
 }
 function sizeCanvas(c) {
   const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
