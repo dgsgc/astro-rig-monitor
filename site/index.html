@@ -87,7 +87,8 @@ header nav a:hover { color: var(--text); }
 .point.ok { border-color: var(--ok); } .point.warn { border-color: var(--warn); } .point.alert { border-color: var(--alert); }
 
 /* levels table */
-.levelbox { max-width: 880px; margin: 34px auto 0; }
+.levelbox { margin: 18px 0 0; }
+h3.sub { font-size: 22px; margin: 52px 0 6px; }
 .levels { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 16px; }
 .levels td { padding: 10px 12px; border-top: 1px solid var(--line); vertical-align: top; }
 .levels td:first-child { white-space: nowrap; font-weight: 600; width: 1%; }
@@ -232,7 +233,7 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
   <div class="wrap">
     <a class="short" href="#" style="--c:#4fb06d"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="none" stroke="#4fb06d" stroke-width="3"/><path d="M16 2v8M16 22v8M2 16h8M22 16h8" stroke="#4fb06d" stroke-width="3"/></svg><span><b>ARM</b><small>Astro Rig Monitor</small></span></a>
     <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-nav"><svg class="bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
-    <nav id="site-nav"><a href="#features">Features</a><a href="#iphone">On your phone</a><a href="#install">Get started</a><a href="https://astroimagingtools.com/">More tools</a></nav>
+    <nav id="site-nav"><a href="#features">Features</a><a href="#use">How you use it</a><a href="#install">Get started</a><a href="https://astroimagingtools.com/">More tools</a></nav>
   </div>
 </header>
 
@@ -276,16 +277,10 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
   </div>
 </section>
 
-<section id="iphone">
+<section id="use">
   <div class="wrap">
-    <h2>What it tells you, on your phone</h2>
-    <p class="muted">Your armed rigs on the Lock Screen, a card for each rig in the iPhone app, and an alert when one needs you.</p>
-    <div class="grid4">
-      <figure><div class="handset"><div class="screen"><img src="img/iphone-lock.jpg" width="600" height="1304" alt="iPhone Lock Screen with a Live Activity listing four example rigs and their total RMS" loading="lazy"></div></div><figcaption class="cap">Lock Screen</figcaption></figure>
-      <figure><div class="handset"><div class="screen"><img src="img/iphone-overview.jpg" width="600" height="1304" alt="The app's main screen: a card per rig with total RMS, RA/Dec, SNR and a trend line" loading="lazy"></div></div><figcaption class="cap">All rigs</figcaption></figure>
-      <figure><div class="handset"><div class="screen"><img src="img/iphone-detail.jpg" width="600" height="1304" alt="A rig's screen: the last 100 frames, its figures, target, sub count and filter" loading="lazy"></div></div><figcaption class="cap">Guide graph</figcaption></figure>
-      <figure><div class="handset"><div class="screen"><img src="img/iphone-alert.jpg" width="600" height="1304" alt="A rig in ALERT after losing its star" loading="lazy"></div></div><figcaption class="cap">Alert</figcaption></figure>
-    </div>
+    <h2>How you use it</h2>
+    <p class="muted">Leave it running on a computer at home. It watches every rig all night, and you look whenever you like, or when it tells you to.</p>
     <div class="levelbox">
       <table class="levels">
       <tr><td><span class="tag ok">OK</span></td><td>Guiding, with total RMS below your warning level.</td></tr>
@@ -294,33 +289,29 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
       </table>
       <p class="small" style="margin-top:12px">You set the levels for each rig. A good start is a warning at about half your imaging pixel scale.</p>
     </div>
+
+    <h3 class="sub" id="iphone">On your iPhone</h3>
+    <p class="muted">Your armed rigs on the Lock Screen, a card for each rig in the app, and an alert when one needs you.</p>
+    <div class="grid4">
+      <figure><div class="handset"><div class="screen"><img src="img/iphone-lock.jpg" width="600" height="1304" alt="iPhone Lock Screen with a Live Activity listing four example rigs and their total RMS" loading="lazy"></div></div><figcaption class="cap">Lock Screen</figcaption></figure>
+      <figure><div class="handset"><div class="screen"><img src="img/iphone-overview.jpg" width="600" height="1304" alt="The app's main screen: a card per rig with total RMS, RA/Dec, SNR and a trend line" loading="lazy"></div></div><figcaption class="cap">All rigs</figcaption></figure>
+      <figure><div class="handset"><div class="screen"><img src="img/iphone-detail.jpg" width="600" height="1304" alt="A rig's screen: the last 100 frames, its figures, target, sub count and filter" loading="lazy"></div></div><figcaption class="cap">Guide graph</figcaption></figure>
+      <figure><div class="handset"><div class="screen"><img src="img/iphone-alert.jpg" width="600" height="1304" alt="A rig in ALERT after losing its star" loading="lazy"></div></div><figcaption class="cap">Alert</figcaption></figure>
+    </div>
     <div class="points" style="margin-top:30px">
       <div class="point"><h3>Live on the Lock Screen</h3><p>Starts when you arm the first rig and ends when every rig has finished. In the Dynamic Island too, on iPhones that have one.</p></div>
       <div class="point"><h3>Wakes you only when it matters</h3><p>The phone lights up on a WARN or ALERT, with a sound on ALERT. Lasting alerts can stay in Notification Centre.</p></div>
       <div class="point"><h3>Private</h3><p>No account and no data collected. Updates go from your monitor through Apple's push service, by way of a small relay that keeps nothing.</p></div>
       <div class="point"><h3>Try it first</h3><p>A demo mode shows example rigs, so you can look round before setting anything up.</p></div>
     </div>
-    <div class="install two" style="margin-top:30px">
-      <div class="card">
-        <h3>iPhone</h3>
-        <span class="small">iOS 18 or later</span>
-        <div class="stores"><span class="store soon"><svg viewBox="0 0 384 512" aria-hidden="true"><path fill="currentColor" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg><span><small>Coming soon to the</small><b>App Store</b></span></span></div>
-        <p class="small" style="margin:0">In testing now.</p>
-        <p class="small" style="margin:10px 0 0"><a href="support/">App help</a> · <a href="privacy/">Privacy</a></p>
-      </div>
-      <div class="card">
-        <h3>Android, iPad and computers</h3>
-        <span class="small">Any browser</span>
-        <p class="muted" style="margin:10px 0 0">Open the monitor's web page on any phone, tablet or computer. On a phone, add it to your Home Screen; alerts come through the free ntfy app.</p>
-        <div class="stores"><span class="store soon"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#34a853" d="M3.6 1.8 13.8 12 3.6 22.2c-.4-.2-.6-.6-.6-1.1V2.9c0-.5.2-.9.6-1.1z"/><path fill="#fbbc04" d="m17.2 15.4-3.4-3.4 3.4-3.4 3.9 2.2c1.1.6 1.1 1.8 0 2.4z"/><path fill="#ea4335" d="M17.2 15.4 13.8 12 3.6 22.2c.4.2.9.2 1.4-.1z"/><path fill="#4285f4" d="M17.2 8.6 5 1.9c-.5-.3-1-.3-1.4-.1L13.8 12z"/></svg><span><small>Coming soon to</small><b>Google Play</b></span></span></div>
-      </div>
-    </div>
-  </div>
-</section>
+    <div class="stores" style="margin-top:22px"><span class="store soon"><svg viewBox="0 0 384 512" aria-hidden="true"><path fill="currentColor" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg><span><small>Coming soon to the</small><b>App Store</b></span></span></div>
+    <p class="small" style="margin:0">iOS 18 or later. In testing now. <a href="support/">App help</a> · <a href="privacy/">Privacy</a></p>
 
-<section>
-  <div class="wrap">
-    <h2>Optional: a desk display</h2>
+    <h3 class="sub">In any browser: Android, iPad and computers</h3>
+    <p class="muted">The monitor has its own web page, the same view as at the top of this page. Open it on any phone, tablet or computer on your home network. On a phone, add it to your Home Screen and it opens like an app; alerts come through the free <a href="https://ntfy.sh">ntfy</a> app or Discord. A tablet makes a good bedside screen.</p>
+    <div class="stores"><span class="store soon"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#34a853" d="M3.6 1.8 13.8 12 3.6 22.2c-.4-.2-.6-.6-.6-1.1V2.9c0-.5.2-.9.6-1.1z"/><path fill="#fbbc04" d="m17.2 15.4-3.4-3.4 3.4-3.4 3.9 2.2c1.1.6 1.1 1.8 0 2.4z"/><path fill="#ea4335" d="M17.2 15.4 13.8 12 3.6 22.2c.4.2.9.2 1.4-.1z"/><path fill="#4285f4" d="M17.2 8.6 5 1.9c-.5-.3-1-.3-1.4-.1L13.8 12z"/></svg><span><small>Coming soon to</small><b>Google Play</b></span></span></div>
+
+    <h3 class="sub">On a desk display (optional)</h3>
     <p class="muted">A small touch screen with a warning light, for beside the sofa. The firmware is included for a low-cost ESP32 board.</p>
     <div class="grid3">
       <div><div class="shot"><img src="img/esp32-overview.jpg" width="720" height="499" alt="Desk display: all rigs" loading="lazy"></div></div>
@@ -330,6 +321,7 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
     <p class="small" style="margin-top:12px">Or use a tablet, a Raspberry Pi screen or Home Assistant: <a href="https://github.com/dgsgc/astro-rig-monitor/blob/main/docs/build-a-display.md">build your own display</a>.</p>
   </div>
 </section>
+
 
 
 <section id="install">
