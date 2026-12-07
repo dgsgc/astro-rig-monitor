@@ -25,6 +25,7 @@ class CommandTest(unittest.TestCase):
 
 
 class AnnouncerTest(unittest.TestCase):
+    @unittest.skipIf(os.name == "nt", "the stand-in dns-sd is a shell script")
     def test_runs_until_stopped(self):
         d = tempfile.mkdtemp()
         tool = os.path.join(d, "dns-sd")
