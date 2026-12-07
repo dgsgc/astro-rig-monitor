@@ -49,10 +49,11 @@ struct SettingsView: View {
                             .foregroundStyle(.orange)
                     }
                     if reg.running.isEmpty {
-                        Button("Start now") { reg.startByHand() }
-                        #if DEBUG
-                        Button("Show a sample (test builds only)") { reg.startByHand(sample: true) }
-                        #endif
+                        if reg.demo {
+                            Button("Show a sample") { reg.startByHand(sample: true) }
+                        } else {
+                            Button("Start now") { reg.startByHand() }
+                        }
                     } else {
                         Button("Stop", role: .destructive) { Task { await reg.stopAll() } }
                     }
@@ -60,6 +61,13 @@ struct SettingsView: View {
                     Text("Live Activity")
                 } footer: {
                     Text("The monitor starts it when the first rig is armed and ends it when every rig is finished. Start it here to watch all rigs at any time; one started here stays until you stop it.")
+                }
+                Section {
+                    Toggle("Demo mode", isOn: $reg.demo)
+                } header: {
+                    Text("Demo")
+                } footer: {
+                    Text("Made-up rigs on the main screen, to try the app without a monitor. With demo mode on, Live Activity › Show a sample puts made-up rigs on the Lock Screen.")
                 }
             }
             .navigationTitle("Settings")

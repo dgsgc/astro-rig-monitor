@@ -162,6 +162,6 @@ struct RigRows: View {
 #Preview("Lock Screen", as: .content, using: RigActivityAttributes(title: "Astro Rig Monitor")) {
     RigLiveActivity()
 } contentStates: {
-    RigActivityAttributes.ContentState.preview
+    RigActivityAttributes.ContentState.sample
 }
 #endif

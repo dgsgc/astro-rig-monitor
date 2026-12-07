@@ -88,13 +88,12 @@ struct AppBadge: View {
     }
 }
 
-#if DEBUG
 extension RigActivityAttributes.ContentState {
-    static let preview = Self(rigs: [
+    /// Made-up rigs, for demo mode's sample Live Activity.
+    static var sample: Self { Self(rigs: [
         .init(id: "a", name: "Refractor", look: "ok", figure: "0.62", text: "Guiding"),
         .init(id: "b", name: "Newtonian", look: "warn", figure: "1.21", text: "RMS high for 30 s"),
         .init(id: "c", name: "RC8", look: "alert", figure: "1.84", text: "Star lost"),
         .init(id: "d", name: "Tracker", look: "ok", figure: "12/40", text: "Imaging"),
-    ], worst: "alert", ts: Date().timeIntervalSince1970)
+    ], worst: "alert", ts: Date().timeIntervalSince1970) }
 }
-#endif

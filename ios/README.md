@@ -1,7 +1,7 @@
 # Astro Rig Monitor for iPhone
 
 A Live Activity for the monitor: every armed rig on the Lock Screen and in the Dynamic Island, with its
-level colour, what it's doing and its total RMS. Tapping it opens the app, which shows the monitor's web page.
+level colour, what it's doing and its total RMS. Tapping it opens the app: a card per rig, and for each rig its guide graph, figures, plan progress and sky picture, live from the monitor (the monitor's web page is one tap away). Demo mode (Settings) shows made-up rigs without a monitor.
 
 The monitor pushes the updates itself, through Apple's push service, signed with your own key. That's why,
 for now, you build the app yourself: pushes have to come from the same developer account as the app.
@@ -43,3 +43,4 @@ A build from Xcode uses Apple's test (sandbox) push service; the app tells the m
 - `Shared/RigActivityAttributes.swift`: what the Live Activity shows; must match `arm/live.py`.
 - `Widget/`: the Lock Screen and Dynamic Island views.
 - `App/`: settings, registration and the web page.
+- `App/Native/`: the native screens, fed by the monitor's `/events` stream (`MonitorData.swift`), and demo mode's made-up rigs (`DemoFeed.swift`).

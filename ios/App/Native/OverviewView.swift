@@ -1,0 +1,228 @@
+// The main screen: a card per rig, as on the web page, drawn natively.
+
+import Charts
+import SwiftUI
+
+struct OverviewView: View {
+    @EnvironmentObject var feed: MonitorFeed
+    var openSettings: () -> Void
+    var openWeb: () -> Void
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { _ in
+            let now = feed.now
+            ScrollView {
+                VStack(spacing: 12) {
+                    if feed.isDemo { DemoBanner(openSettings: openSettings) }
+                    if case .failed(let why) = feed.link, feed.rigs.isEmpty {
+                        ProblemView(text: why, openSettings: openSettings)
+                    } else if feed.rigs.isEmpty {
+                        ProgressView("Connecting to the monitor…").tint(Theme.muted)
+                            .foregroundStyle(Theme.muted).padding(.top, 60)
+                    }
+                    ForEach(feed.rigs) { rig in
+                        NavigationLink(value: rig.id) {
+                            RigCard(rig: rig, beat: feed.heartbeat?.ts, now: now)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    if !feed.rigs.isEmpty {
+                        Footer(version: feed.version, demo: feed.isDemo, openWeb: openWeb)
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 24)
+            }
+        }
+        .background(Theme.bg)
+    }
+}
+
+struct RigCard: View {
+    var rig: RigEntry
+    var beat: Double?
+    var now: Double
+
+    var body: some View {
+        let row = RowInfo(rig.state, beat: beat, now: now)
+        let s = rig.state
+        HStack(spacing: 0) {
+            Rectangle().fill(Theme.stripe(row.look)).frame(width: 6)
+            HStack(alignment: .top, spacing: 8) {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(rig.name).font(.title3.weight(.bold)).foregroundStyle(Theme.text).lineLimit(1)
+                    StatusLine(row: row, state: s, now: now)
+                    if let s, s.isTracker {
+                        TrackerFacts(s: s)
+                    } else if let sc = s?.screen, row.look != "fault" {
+                        HStack(spacing: 14) {
+                            Fact(label: "RA", value: sc.ra.map { String(format: "%.2f", $0) }, color: Theme.ra)
+                            Fact(label: "Dec", value: sc.dec.map { String(format: "%.2f", $0) }, color: Theme.dec)
+                        }
+                    }
+                    if let t = s?.last_frame_ts, !(s?.isTracker ?? false) {
+                        let snr = s?.snr.map { "SNR \(Int($0)) · " } ?? ""
+                        Text(snr + "frame \(elapsed(now - t)) ago").font(.subheadline).foregroundStyle(Theme.muted)
+                    }
+                }
+                Spacer(minLength: 4)
+                VStack(alignment: .trailing, spacing: 6) {
+                    BigFigure(figure: row.figure, look: row.look, size: 46)
+                    if let t = rig.trend, !(s?.isTracker ?? false) {
+                        Sparkline(trend: t, warn: s?.thresholds?.warn, alert: s?.thresholds?.alert)
+                            .frame(width: 130, height: 30)
+                    }
+                }
+            }
+            .padding(.vertical, 14)
+            .padding(.leading, 14)
+            .padding(.trailing, 16)
+        }
+        .background(row.look == "alert" ? Theme.rowAlert : Theme.row)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .contentShape(RoundedRectangle(cornerRadius: 12))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// "Guiding · 5 m", in the level's colour when something's wrong.
+struct StatusLine: View {
+    var row: RowInfo
+    var state: RigState?
+    var now: Double
+    var body: some View {
+        let bad = ["warn", "alert", "fault"].contains(row.look)
+        let since = row.look != "fault" && state?.armed == true ? state?.since : nil
+        let text = row.text + (since.map { " · " + elapsed(now - $0) } ?? "")
+        return Text(text)
+            .font(.subheadline.weight(bad ? .semibold : .regular))
+            .foregroundStyle(bad ? Theme.figure(row.look == "fault" ? "alert" : row.look) : Theme.text2)
+            .lineLimit(1)
+    }
+}
+
+struct Fact: View {
+    var label: String
+    var value: String?
+    var color: Color
+    var body: some View {
+        (Text(label + " ").foregroundStyle(Theme.muted) + Text(value ?? "–").foregroundStyle(color))
+            .font(.subheadline.monospacedDigit())
+            .lineLimit(1)
+            .fixedSize()
+    }
+}
+
+struct TrackerFacts: View {
+    var s: RigState
+    var body: some View {
+        let t = s.tracker
+        HStack(spacing: 14) {
+            Fact(label: "Stars", value: t?.stars.map(String.init), color: Theme.text)
+            Fact(label: "Size", value: t?.star_size.map { String(format: "%.1f″", $0) }, color: Theme.text)
+            if let r = t?.remaining_s { Fact(label: "Left", value: elapsed(r), color: Theme.text) }
+        }
+    }
+}
+
+struct BigFigure: View {
+    var figure: String?
+    var look: String
+    var size: CGFloat
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 2) {
+            Text(figure ?? "--")
+                .font(.system(size: size, weight: .semibold, design: .rounded).monospacedDigit())
+                .foregroundStyle(figure == nil ? Theme.grey : Theme.figure(look))
+                .minimumScaleFactor(0.6)
+                .lineLimit(1)
+            if let f = figure, !f.contains("/") {
+                Text("″").font(.system(size: size * 0.4, weight: .semibold)).foregroundStyle(Theme.muted)
+            }
+        }
+    }
+}
+
+/// The last 10 minutes of the alert figure, with the warn and alert lines dashed.
+struct Sparkline: View {
+    var trend: Trend
+    var warn: Double?
+    var alert: Double?
+    var body: some View {
+        let pts = trend.total.enumerated().compactMap { i, v in v.map { (i, $0) } }
+        let top = max(alert ?? 1, pts.map(\.1).max() ?? 0) * 1.15
+        Chart {
+            if let warn {
+                RuleMark(y: .value("warn", warn)).foregroundStyle(Theme.amber.opacity(0.7))
+                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
+            }
+            if let alert {
+                RuleMark(y: .value("alert", alert)).foregroundStyle(Theme.red.opacity(0.7))
+                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
+            }
+            ForEach(Array(trend.total.enumerated()), id: \.offset) { i, v in
+                if let v {
+                    LineMark(x: .value("t", i), y: .value("rms", v), series: .value("s", "rms"))
+                        .foregroundStyle(Theme.text2)
+                        .lineStyle(StrokeStyle(lineWidth: 1.5))
+                        .interpolationMethod(.monotone)
+                }
+            }
+        }
+        .chartXScale(domain: 0...max(1, trend.total.count - 1))
+        .chartYScale(domain: 0...top)
+        .chartXAxis(.hidden)
+        .chartYAxis(.hidden)
+        .accessibilityHidden(true)
+    }
+}
+
+struct DemoBanner: View {
+    var openSettings: () -> Void
+    var body: some View {
+        HStack {
+            Image(systemName: "sparkles")
+            Text("Demo: made-up rigs").font(.subheadline.weight(.semibold))
+            Spacer()
+            Button("Settings", action: openSettings).font(.subheadline)
+        }
+        .foregroundStyle(Theme.text2)
+        .padding(12)
+        .background(Theme.row, in: RoundedRectangle(cornerRadius: 12))
+    }
+}
+
+struct ProblemView: View {
+    var text: String
+    var openSettings: () -> Void
+    var body: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "wifi.exclamationmark").font(.largeTitle).foregroundStyle(Theme.muted)
+            Text(text).foregroundStyle(Theme.text)
+            Text("The app reaches the monitor on your home network (or over Tailscale). Live Activity and alerts still arrive while you're away.")
+                .font(.footnote).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
+            Button("Check the address", action: openSettings).buttonStyle(.bordered).tint(Theme.green)
+        }
+        .padding(.top, 60)
+        .padding(.horizontal, 20)
+    }
+}
+
+struct Footer: View {
+    var version: String?
+    var demo: Bool
+    var openWeb: () -> Void
+    var body: some View {
+        VStack(spacing: 10) {
+            if !demo {
+                Button(action: openWeb) {
+                    Label("Open the web page", systemImage: "safari")
+                }
+                .buttonStyle(.bordered).tint(Theme.text2)
+            }
+            Text((version.map { "Astro Rig Monitor \($0). " } ?? "") + "Read-only: nothing here changes a rig.")
+                .font(.footnote).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
+        }
+        .padding(.top, 12)
+    }
+}

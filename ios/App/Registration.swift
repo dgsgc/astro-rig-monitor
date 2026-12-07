@@ -21,6 +21,10 @@ final class Registration: ObservableObject {
         didSet { UserDefaults.standard.set(alerts, forKey: "Alerts") }
     }
     @Published var notificationsDenied = false
+    /// Demo mode: made-up rigs on the main screen instead of a monitor's.
+    @Published var demo: Bool {
+        didSet { UserDefaults.standard.set(demo, forKey: "Demo") }
+    }
     /// Kept between launches, so a later Register (or a new monitor address) still sends it.
     private var alertToken: String? {
         get { UserDefaults.standard.string(forKey: "AlertToken") }
@@ -40,6 +44,7 @@ final class Registration: ObservableObject {
         let built = (Bundle.main.object(forInfoDictionaryKey: "ARMMonitorURL") as? String) ?? ""
         monitor = UserDefaults.standard.string(forKey: "Monitor") ?? built
         alerts = UserDefaults.standard.string(forKey: "Alerts") ?? "off"
+        demo = UserDefaults.standard.bool(forKey: "Demo")
     }
 
     var pageURL: URL? {
@@ -139,9 +144,7 @@ final class Registration: ObservableObject {
 
     func startByHand(sample: Bool = false) {
         var empty = RigActivityAttributes.ContentState(rigs: [], worst: "idle", ts: Date().timeIntervalSince1970)
-        #if DEBUG
-        if sample { empty = .preview }
-        #endif
+        if sample { empty = .sample }
         do {
             let act = try Activity.request(attributes: RigActivityAttributes(title: "Astro Rig Monitor"),
                                            content: .init(state: empty, staleDate: nil), pushType: .token)
