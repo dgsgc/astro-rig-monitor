@@ -19,8 +19,8 @@ a few tens of MB of memory and almost no processor time.
 
 If yours isn't covered, run the monitor on a Mac, Windows PC or Raspberry Pi instead ([install](../README.md#install)).
 
-**Not released yet.** The image will be published as `ghcr.io/dgsgc/astro-rig-monitor` with the next release.
-Until then, build it yourself from the repository's top folder: `docker build -t astro-rig-monitor .`
+The image is `ghcr.io/dgsgc/astro-rig-monitor` (`latest`, or a version such as `0.3.12`). To build it yourself
+instead, from the repository's top folder: `docker build -t astro-rig-monitor .`
 
 ## Set up
 
