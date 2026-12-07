@@ -134,7 +134,8 @@ final class Model: ObservableObject {
     @Published var phoneAddress: String?
     @Published var rigs: [RigStatus] = []
     @Published var menuBarImage: NSImage?
-    @Published var showFigures = UserDefaults.standard.bool(forKey: "ShowFigures") {
+    // Figures by default (owner, 7 Dec 2026): dots alone say little; unticking it keeps the dots only.
+    @Published var showFigures = UserDefaults.standard.object(forKey: "ShowFigures") as? Bool ?? true {
         didSet { UserDefaults.standard.set(showFigures, forKey: "ShowFigures"); drawMenuBar() }
     }
     private var flashOn = true

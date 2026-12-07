@@ -1,5 +1,10 @@
 # Changes
 
+## Unreleased
+
+**Changed**
+- **Mac menu bar shows each rig's total RMS by default**, in its level colour. Untick **Show Guiding Figures in the Menu Bar** for dots only. Anyone who already changed the setting keeps their choice.
+
 ## 0.3.7 (7 December 2026)
 
 With Mac app `mac-v0.1.8` and Windows app `win-v0.1.6`.
