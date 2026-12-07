@@ -71,10 +71,12 @@ header nav a:hover { color: var(--text); }
 .shot { border-radius: var(--r); border: 1px solid var(--line); overflow: hidden; background: #000; }
 .cap { font-size: 14px; color: var(--text2); margin-top: 8px; }
 .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 22px; }
-.grid4 { gap: 22px; }
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; max-width: 880px; margin: 26px auto 0; }
+.grid4 figure { margin: 0; }
 .grid4 .handset { position: static; width: auto; box-shadow: 0 18px 40px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.07); }
 .grid4 .cap { text-align: center; margin-top: 12px; }
+.install.two { grid-template-columns: repeat(2, 1fr); }
+@media (max-width: 820px) { .install.two { grid-template-columns: 1fr; } }
 .phone { aspect-ratio: 600 / 1298; }
 .phone img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
 
@@ -116,6 +118,14 @@ dialog#settings::backdrop { background: rgba(5,7,9,.7); backdrop-filter: blur(2p
 @media (max-width: 560px) { .dlg-body dl { grid-template-columns: 1fr; gap: 2px; } .dlg-body dd { margin-bottom: 8px; } }
 
 /* install */
+.flow { margin-top: 26px; display: grid; gap: 34px; }
+.fstep { display: grid; grid-template-columns: 44px 1fr; gap: 0 18px; }
+.fnum { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 18px; color: #08130c; background: var(--ok); }
+.fbody > h3 { font-size: 21px; margin: 6px 0 6px; }
+.fbody .install { margin-top: 16px; }
+.ticks { margin: 8px 0 0; padding-left: 20px; color: var(--text2); }
+.ticks li { margin-bottom: 8px; }
+@media (max-width: 520px) { .fstep { grid-template-columns: 1fr; } .fnum { margin-bottom: 8px; } }
 .install { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 20px; }
 .card ol { margin: 10px 0 0; padding-left: 20px; color: var(--text2); }
@@ -201,7 +211,7 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
   <div class="wrap">
     <a class="short" href="#" style="--c:#4fb06d"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="none" stroke="#4fb06d" stroke-width="3"/><path d="M16 2v8M16 22v8M2 16h8M22 16h8" stroke="#4fb06d" stroke-width="3"/></svg><span><b>ARM</b><small>Astro Rig Monitor</small></span></a>
     <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-nav"><svg class="bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
-    <nav id="site-nav"><a href="#why">Why</a><a href="#iphone">iPhone app</a><a href="#install">Install</a><a href="#start">Getting started</a><a href="https://astroimagingtools.com/">More tools</a></nav>
+    <nav id="site-nav"><a href="#why">Why</a><a href="#iphone">iPhone app</a><a href="#install">Get started</a><a href="https://astroimagingtools.com/">More tools</a></nav>
   </div>
 </header>
 
@@ -241,22 +251,33 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
 <section id="iphone">
   <div class="wrap">
     <h2>On your phone: the iPhone app</h2>
-    <p class="muted">Every armed rig on your Lock Screen, a card for each rig in the app, and an alert when one needs you. <b>Android app coming soon.</b></p>
+    <p class="muted">Your armed rigs on the Lock Screen, a card for each rig, and an alert when one needs you.</p>
     <div class="grid4">
-      <div><div class="handset"><div class="screen"><img src="img/iphone-lock.jpg" width="600" height="1304" alt="iPhone Lock Screen with a Live Activity listing four example rigs and their total RMS" loading="lazy"></div></div><p class="cap">On the Lock Screen</p></div>
-      <div><div class="handset"><div class="screen"><img src="img/iphone-overview.jpg" width="600" height="1304" alt="The app's main screen: a card per rig with total RMS, RA/Dec, SNR and a trend line" loading="lazy"></div></div><p class="cap">All rigs</p></div>
-      <div><div class="handset"><div class="screen"><img src="img/iphone-detail.jpg" width="600" height="1304" alt="A rig's screen: the last 100 frames, its figures, target, sub count and filter" loading="lazy"></div></div><p class="cap">A rig's guide graph and figures</p></div>
-      <div><div class="handset"><div class="screen"><img src="img/iphone-alert.jpg" width="600" height="1304" alt="A rig in ALERT after losing its star" loading="lazy"></div></div><p class="cap">A rig in alert</p></div>
+      <figure><div class="handset"><div class="screen"><img src="img/iphone-lock.jpg" width="600" height="1304" alt="iPhone Lock Screen with a Live Activity listing four example rigs and their total RMS" loading="lazy"></div></div><figcaption class="cap">Lock Screen</figcaption></figure>
+      <figure><div class="handset"><div class="screen"><img src="img/iphone-overview.jpg" width="600" height="1304" alt="The app's main screen: a card per rig with total RMS, RA/Dec, SNR and a trend line" loading="lazy"></div></div><figcaption class="cap">All rigs</figcaption></figure>
+      <figure><div class="handset"><div class="screen"><img src="img/iphone-detail.jpg" width="600" height="1304" alt="A rig's screen: the last 100 frames, its figures, target, sub count and filter" loading="lazy"></div></div><figcaption class="cap">Guide graph</figcaption></figure>
+      <figure><div class="handset"><div class="screen"><img src="img/iphone-alert.jpg" width="600" height="1304" alt="A rig in ALERT after losing its star" loading="lazy"></div></div><figcaption class="cap">Alert</figcaption></figure>
     </div>
-    <ul class="small" style="margin-top:18px;padding-left:20px">
-      <li>The Live Activity starts when you arm the first rig, stays up to date, and ends when every rig has finished. On iPhones with a Dynamic Island it shows there too.</li>
-      <li>The phone lights up on a WARN or ALERT, with a sound on ALERT. Optional lasting alerts stay in Notification Centre in case you weren't looking.</li>
-      <li>Updates reach your phone through Apple's push service, by way of the project's small push relay, which only passes them on and keeps nothing. The app collects no data.</li>
-      <li>A demo mode lets you try it without a rig.</li>
-    </ul>
-    <p class="small" style="margin-top:12px"><b>Coming to the App Store, for iOS 18 or later:</b> the iPhone app is in testing now. Can't wait? You can build it yourself with Xcode on a Mac, using a paid Apple Developer account for your own push key: <a href="https://github.com/dgsgc/astro-rig-monitor/blob/main/ios/README.md">how to set it up</a>.</p>
-    <p class="small" style="margin-top:8px"><b>Android and other phones:</b> the monitor's web page works in any phone's browser. Add it to your Home Screen and it opens like an app, with alerts through the free ntfy app. Android app coming soon.</p>
-    <p class="small" style="margin-top:8px"><a href="support/">iPhone app help</a> · <a href="privacy/">Privacy</a></p>
+    <div class="points" style="margin-top:34px">
+      <div class="point"><h3>Live on the Lock Screen</h3><p>Starts when you arm the first rig and ends when every rig has finished. In the Dynamic Island too, on iPhones that have one.</p></div>
+      <div class="point"><h3>Wakes you only when it matters</h3><p>The phone lights up on a WARN or ALERT, with a sound on ALERT. Lasting alerts can stay in Notification Centre.</p></div>
+      <div class="point"><h3>Private</h3><p>No account and no data collected. Updates go from your monitor through Apple's push service, by way of a small relay that keeps nothing.</p></div>
+      <div class="point"><h3>Try it first</h3><p>A demo mode shows example rigs, so you can look round before setting anything up.</p></div>
+    </div>
+    <div class="install two" style="margin-top:30px">
+      <div class="card">
+        <h3>iPhone</h3>
+        <span class="small">iOS 18 or later</span>
+        <p class="muted" style="margin:10px 0 0">Coming to the App Store. It's in testing now.</p>
+        <p class="small" style="margin:10px 0 0">Can't wait? Build it yourself with Xcode, using a paid Apple Developer account: <a href="https://github.com/dgsgc/astro-rig-monitor/blob/main/ios/README.md">how to set it up</a>. <a href="support/">App help</a> · <a href="privacy/">Privacy</a></p>
+      </div>
+      <div class="card">
+        <h3>Android and other phones</h3>
+        <span class="small">Any phone's browser</span>
+        <p class="muted" style="margin:10px 0 0">Open the monitor's web page and add it to your Home Screen, with alerts through the free ntfy app.</p>
+        <p class="small" style="margin:10px 0 0">Android app coming soon.</p>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -290,61 +311,79 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
 
 <section id="install">
   <div class="wrap">
-    <h2>Install</h2>
-    <p class="muted">Run it on a computer that stays on through the night, on the same network as your rigs.</p>
-    <div class="install">
-      <div class="card" id="mac">
-        <h3>Mac</h3>
-        <span class="small">macOS 13 or later</span>
-        <ol>
-          <li>Download, unzip, and drag it into Applications.</li>
-          <li>The first time, macOS asks whether to open an app downloaded from the internet: press <b>Open</b>. It's signed and notarised by Apple.</li>
-          <li>Add your rigs in the setup window and press <b>Save and start</b>.</li>
-        </ol>
-        <div class="btns">
-        <a class="btn primary" data-asset="mac-arm" href="https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v0.1.11/Astro-Rig-Monitor-Apple-Silicon.zip">Apple Silicon <span class="sub">M1 and later</span></a>
-        <a class="btn" data-asset="mac-intel" href="https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v0.1.11/Astro-Rig-Monitor-Intel.zip">Intel</a>
+    <h2>Get started</h2>
+    <p class="muted">Three steps. Best done on a night when your rigs are guiding.</p>
+
+    <div class="flow">
+      <div class="fstep">
+        <div class="fnum">1</div>
+        <div class="fbody">
+          <h3>Install the monitor at home</h3>
+          <p class="muted">On a computer that stays on through the night, on the same network as your rigs. Its setup window opens when it's installed.</p>
+          <div class="install">
+            <div class="card" id="mac">
+              <h3>Mac</h3>
+              <span class="small">macOS 13 or later</span>
+              <ol>
+                <li>Download, unzip, and drag it into Applications.</li>
+                <li>Open it. The first time, macOS asks whether to open an app downloaded from the internet: press <b>Open</b>. It's signed and notarised by Apple.</li>
+              </ol>
+              <div class="btns">
+              <a class="btn primary" data-asset="mac-arm" href="https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v0.1.11/Astro-Rig-Monitor-Apple-Silicon.zip">Apple Silicon <span class="sub">M1 and later</span></a>
+              <a class="btn" data-asset="mac-intel" href="https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v0.1.11/Astro-Rig-Monitor-Intel.zip">Intel</a>
+              </div>
+              <p class="small" style="margin-top:10px">Which Mac? Apple menu → About This Mac. It lives in the menu bar, showing each rig's total RMS in its alert colour.</p>
+            </div>
+            <div class="card" id="win">
+              <h3>Windows</h3>
+              <span class="small">Windows 10 or 11, 64-bit</span>
+              <ol>
+                <li>Download and run the installer. If Windows warns you, click <b>More info</b> → <b>Run anyway</b>.</li>
+                <li>Allow it through the firewall on private networks.</li>
+              </ol>
+              <div class="btns"><a class="btn primary" data-asset="win" href="https://github.com/dgsgc/astro-rig-monitor/releases/download/win-v0.1.7/Astro-Rig-Monitor-Setup.exe">Download installer</a></div>
+              <p class="small" style="margin-top:10px">It lives in the system tray, its icon showing the worst rig's colour.</p>
+            </div>
+            <div class="card" id="pi">
+              <h3>Raspberry Pi or Linux</h3>
+              <span class="small">Raspberry Pi OS, Debian 12+, Ubuntu 24.04+</span>
+              <ol>
+                <li>Paste this into a terminal on the Pi:
+                  <pre><code id="cmd">curl -fsSL https://raw.githubusercontent.com/dgsgc/astro-rig-monitor/main/tools/install.sh | bash</code></pre>
+                  <button class="copy" type="button" id="copy">Copy</button></li>
+                <li>Open the address it prints in a browser for the setup page.</li>
+              </ol>
+            </div>
+          </div>
+          <p class="small" style="margin-top:12px"><span id="ver"></span></p>
         </div>
-        <p class="small" style="margin-top:10px">Which Mac? Apple menu → About This Mac. It lives in the menu bar, showing each rig’s total RMS in its alert colour (or just a coloured dot, if you prefer).</p>
       </div>
-      <div class="card" id="win">
-        <h3>Windows</h3>
-        <span class="small">Windows 10 or 11, 64-bit</span>
-        <ol>
-          <li>Download and run the installer. If Windows warns you, click <b>More info</b> → <b>Run anyway</b>.</li>
-          <li>Add your rigs in the setup window and press <b>Save and start</b>.</li>
-          <li>Allow it through the firewall on private networks.</li>
-        </ol>
-        <div class="btns"><a class="btn primary" data-asset="win" href="https://github.com/dgsgc/astro-rig-monitor/releases/download/win-v0.1.7/Astro-Rig-Monitor-Setup.exe">Download installer</a></div>
-        <p class="small" style="margin-top:10px">It lives in the system tray, its icon showing the worst rig's colour.</p>
+
+      <div class="fstep" id="start">
+        <div class="fnum">2</div>
+        <div class="fbody">
+          <h3>Add your rigs</h3>
+          <ul class="ticks">
+            <li>Pick <b>ASIAIR</b> or <b>PHD2</b> (for N.I.N.A. rigs), type its address, and press <b>Listen to detect its settings</b> while it's guiding. It fills in the rest.</li>
+            <li>Set its WARN and ALERT levels, in total RMS. A good start is WARN at about half your imaging pixel scale; adjust after the first night's report.</li>
+            <li>Press <b>Save and start</b>.</li>
+          </ul>
+          <p class="small" style="margin-top:10px">Optional: your location, so rigs disarm themselves at dawn; an all-sky camera, to see if it's cloud; and the ASIAIR app port, for target, sub count and autofocus. All of it is in the <a href="https://github.com/dgsgc/astro-rig-monitor/blob/main/docs/configuration.md" id="openSettings">settings guide</a>.</p>
+        </div>
       </div>
-      <div class="card" id="pi">
-        <h3>Raspberry Pi or Linux</h3>
-        <span class="small">Raspberry Pi OS, Debian 12+, Ubuntu 24.04+</span>
-        <ol>
-          <li>Paste this into a terminal on the Pi:
-            <pre><code id="cmd">curl -fsSL https://raw.githubusercontent.com/dgsgc/astro-rig-monitor/main/tools/install.sh | bash</code></pre>
-            <button class="copy" type="button" id="copy">Copy</button></li>
-          <li>Open the address it prints on your phone, add your rigs and press <b>Save and start</b>.</li>
-        </ol>
+
+      <div class="fstep" id="phone">
+        <div class="fnum">3</div>
+        <div class="fbody">
+          <h3>Put it on your phone</h3>
+          <ul class="ticks">
+            <li><b>iPhone:</b> tick <b>Use the Astro Rig Monitor iPhone app</b> on the setup page. The <a href="#iphone">app</a> finds the monitor on your home Wi-Fi, or scan the QR code from <b>Open on Your Phone…</b> in the menu. After that it works away from home too, and alerts you by itself.</li>
+            <li><b>Android and other phones:</b> scan that QR code and choose <b>Add to Home Screen</b>. For alerts, install the free <a href="https://ntfy.sh">ntfy</a> app and subscribe to the topic the setup page gives you, or use Discord.</li>
+          </ul>
+          <p class="small" style="margin-top:10px"><b>Send Test Notification</b> in the menu checks alerts reach you.</p>
+        </div>
       </div>
     </div>
-    <p style="margin-top:20px"><b>Next:</b> <a href="#start">put it on your phone</a>.</p>
-    <p class="small" style="margin-top:8px"><span id="ver"></span></p>
-  </div>
-</section>
-
-<section id="start">
-  <div class="wrap">
-    <h2>Getting started</h2>
-    <p class="muted">The setup window walks you through it. Best done on a night when your rigs are guiding.</p>
-    <ol class="steps">
-      <li><h3>Add each rig</h3><p>Pick <b>ASIAIR</b> or <b>PHD2</b> (for N.I.N.A. rigs), type its address, and press <b>Listen to detect its settings</b> while it's guiding. It fills in the rest.</p></li>
-      <li><h3>Set its levels</h3><p>WARN and ALERT, in total RMS. A good start is WARN at about half your imaging pixel scale. Adjust after the first night's report.</p></li>
-      <li><h3>Put it on your phone</h3><p><b>iPhone:</b> tick <b>Use the Astro Rig Monitor iPhone app</b> on the setup page. The app finds the monitor on your home Wi-Fi, or scan the QR code from <b>Open on Your Phone…</b> in the menu. After that it works away from home too. <b>Any other phone:</b> scan that QR code and choose <b>Add to Home Screen</b>.</p></li>
-      <li><h3>Get alerts</h3><p>The iPhone app alerts you by itself. On other phones, install the free <a href="https://ntfy.sh">ntfy</a> app and subscribe to the topic the setup page gives you, or use Discord. <b>Send Test Notification</b> in the menu checks it works.</p></li>
-    </ol>
-    <p class="small" style="margin-top:22px">Optional: add your location so rigs disarm themselves at dawn, an all-sky camera to see if it's cloud, and the ASIAIR app port for target, sub count and autofocus. All the settings are in the <a href="https://github.com/dgsgc/astro-rig-monitor/blob/main/docs/configuration.md" id="openSettings">settings guide</a>.</p>
   </div>
 </section>
 </main>
