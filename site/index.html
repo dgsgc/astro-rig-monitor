@@ -287,7 +287,7 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
     <h2>Features</h2>
     <div class="points">
       <div class="point"><h3>All rigs at a glance</h3><p>Total RMS, RA/Dec, guide-star SNR and a 10-minute trend for every rig, on your phone, tablet or computer. ASIAIR and N.I.N.A. rigs side by side, with no switching between apps or devices.</p></div>
-      <div class="point"><h3>Alerts only when it matters</h3><p>RMS too high, star lost, guiding stopped and not back, settling failing again and again, a rig gone offline. One bad frame never alerts. On your Lock Screen with the iPhone app, or free phone alerts through ntfy, or Discord.</p></div>
+      <div class="point"><h3>Alerts only when it matters</h3><p>RMS too high, star lost, guiding stopped and not back, the mount not moving, settling failing again and again, a rig gone offline. One bad frame never alerts. On your Lock Screen with the iPhone app, or free phone alerts through ntfy, or Discord.</p></div>
       <div class="point"><h3>Knows a routine pause from a problem</h3><p>Dithers, autofocus, filter changes, gotos and meridian flips don't set it off. An autofocus or flip that never finishes does.</p></div>
       <div class="point"><h3>Quiet when the night's done</h3><p>A rig disarms itself when its plan finishes or the sun comes up, so you're not woken by a rig that's simply parked.</p></div>
       <div class="point"><h3>Is it cloud?</h3><p>Add your all-sky camera and its latest picture sits with the rig, refreshed the moment an alert fires, so you can see at once whether it's cloud or the rig.</p></div>
@@ -311,7 +311,7 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
       <table class="levels">
       <tr><td><span class="tag ok">OK</span></td><td>Guiding, with total RMS below your warning level.</td></tr>
       <tr><td><span class="tag warn">WARN</span></td><td>Total RMS above your warning level for about 20 seconds.</td></tr>
-      <tr><td><span class="tag alert">ALERT</span></td><td>RMS above your alert level; star lost or guiding stopped and not back; a task that's taking too long; settling failing again and again; the rig gone offline.</td></tr>
+      <tr><td><span class="tag alert">ALERT</span></td><td>RMS above your alert level; star lost or guiding stopped and not back; the mount not moving; a task that's taking too long; settling failing again and again; the rig gone offline.</td></tr>
       </table>
       <p class="small" style="margin-top:12px">You set the levels for each rig. A good start is WARN at about half your imaging pixel scale.</p>
     </div>
@@ -370,8 +370,8 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
                 <li>Open it. The first time, macOS asks whether to open an app downloaded from the internet: press <b>Open</b>. It's signed and notarised by Apple.</li>
               </ol>
               <div class="btns">
-              <a class="btn primary" data-asset="mac-arm" href="https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v0.1.11/Astro-Rig-Monitor-Apple-Silicon.zip">Apple Silicon <span class="sub">M1 and later</span></a>
-              <a class="btn" data-asset="mac-intel" href="https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v0.1.11/Astro-Rig-Monitor-Intel.zip">Intel</a>
+              <a class="btn primary" data-asset="mac-arm" href="https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v0.1.12/Astro-Rig-Monitor-Apple-Silicon.zip">Apple Silicon <span class="sub">M1 and later</span></a>
+              <a class="btn" data-asset="mac-intel" href="https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v0.1.12/Astro-Rig-Monitor-Intel.zip">Intel</a>
               </div>
               <p class="small" style="margin-top:10px">Which Mac? Apple menu → About This Mac. It lives in the menu bar, showing each rig's total RMS in its level colour.</p>
             </div>
@@ -382,7 +382,7 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
                 <li>Download and run the installer. If Windows warns you, click <b>More info</b> → <b>Run anyway</b>.</li>
                 <li>Allow it through the firewall on private networks.</li>
               </ol>
-              <div class="btns"><a class="btn primary" data-asset="win" href="https://github.com/dgsgc/astro-rig-monitor/releases/download/win-v0.1.7/Astro-Rig-Monitor-Setup.exe">Download installer</a></div>
+              <div class="btns"><a class="btn primary" data-asset="win" href="https://github.com/dgsgc/astro-rig-monitor/releases/download/win-v0.1.8/Astro-Rig-Monitor-Setup.exe">Download installer</a></div>
               <p class="small" style="margin-top:10px">It lives in the system tray, its icon showing the worst rig's colour.</p>
             </div>
             <div class="card" id="pi">
@@ -457,9 +457,10 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
 
     <h3>When it alerts</h3>
     <dl>
-      <dt>Star lost, guiding stopped</dt><dd>After 20 s, unless the plan or sequencer stopped it on purpose.</dd>
+      <dt>Star lost, guiding stopped</dt><dd>After 20 s, unless the plan or sequencer stopped it on purpose. A star that's lost most of the time alerts too, even if a far-off star is found now and then.</dd>
       <dt>Planned pauses</dt><dd>Gotos, autofocus and flips show as “Paused by plan” and alert only if guiding isn't back in time: 10 min for an ASIAIR, 5 min for N.I.N.A.</dd>
       <dt>Stuck tasks</dt><dd>Calibration, or an autofocus or filter change that runs longer than 10 min.</dd>
+      <dt>Mount not moving</dt><dd>Guide pulses that keep failing, so the mount isn't following the guiding.</dd>
       <dt>Settle failures</dt><dd>3 dithers in a row that fail to settle.</dd>
       <dt>Offline</dt><dd>A rig that can't be reached for 30 s while it's armed.</dd>
     </dl>
@@ -511,7 +512,7 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
     const r = await fetch("https://api.github.com/repos/dgsgc/astro-rig-monitor/releases?per_page=30");
     if (!r.ok) return;
     const rels = (await r.json()).filter(x => !x.draft && !x.prerelease);
-    // Newest by version number: GitHub's list isn't in version order (mac-v0.1.9 can come before mac-v0.1.11).
+    // Newest by version number: GitHub's list isn't in version order (mac-v0.1.9 can come before mac-v0.1.12).
     const ver = t => (t.match(/(\d+)\.(\d+)\.(\d+)$/) || [0, 0, 0, 0]).slice(1).map(Number);
     const newer = (a, b) => { const x = ver(a.tag_name), y = ver(b.tag_name); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
     const newest = p => rels.filter(x => p === "v" ? /^v\d/.test(x.tag_name) : x.tag_name.startsWith(p)).reduce((best, x) => !best || newer(x, best) ? x : best, null);
