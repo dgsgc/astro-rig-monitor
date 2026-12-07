@@ -1,5 +1,15 @@
 # Changes
 
+## 0.3.11 (7 December 2026)
+
+With Mac app `mac-v0.1.12` and Windows app `win-v0.1.8`.
+
+**Fixed**
+- **A star found now and then no longer hides a lost star.** Under cloud, or with the roof closed and the mount parked while PHD2 keeps guiding on noise, the star is lost for a few frames, then one far-off frame is "found", over and over. Each find reset the star-lost timer and the RMS wait, so the rig stayed OK. Now the rig goes to ALERT **Star lost** when at least half the frames of the last minute were lost, and a lost star no longer restarts the wait before a high RMS counts. Checked against the last 12 recorded nights: no other night alerts differently.
+
+**Added**
+- **ALERT Mount not moving** (`mount_failed`): PHD2 reports that its guide pulses failed 5 times within a minute while guiding (mount parked, disconnected or stopped by the plan).
+
 ## 0.3.10 (7 December 2026)
 
 With Mac app `mac-v0.1.11` and Windows app `win-v0.1.7`.

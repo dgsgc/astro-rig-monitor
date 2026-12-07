@@ -29,6 +29,7 @@ REASON_TEXT = {
     "star_lost": "Star lost",
     "stopped": "Guiding stopped",
     "settle_failed": "Settle failing",
+    "mount_failed": "Mount not moving",
     "task_too_long": "Task too long",
     "rig_offline": "Rig offline",
     "data_stale": "No guide frames",
@@ -36,7 +37,7 @@ REASON_TEXT = {
     "dew": "Dew strap at max",
 }
 # When two conditions have the same severity, the earlier reason wins.
-REASON_PRIORITY = ["rig_offline", "data_stale", "star_lost", "stopped",
+REASON_PRIORITY = ["rig_offline", "data_stale", "mount_failed", "star_lost", "stopped",
                    "task_too_long", "settle_failed", "asiair_health", "dew", "rms_high"]
 
 APP_LINK_STALE_S = 60    # app port (4700) silent this long: forget what it said was running
@@ -51,6 +52,18 @@ APPSTATE_MAP = {
 PLANNED_STOP_TASK = {"phd2": "Paused by NINA", "asiair": "Paused by plan"}   # shown as-is (max 15 chars)
 
 HISTORY_FRAMES = 100
+
+# A star found now and then between losses (cloud, or a closed roof with PHD2 still guiding on
+# noise) is still a lost star: ALERT when at least this share of the frames in the last
+# STAR_WINDOW_S was lost (and there were STAR_MIN_FRAMES frames to judge by).
+STAR_WINDOW_S = 60.0
+STAR_LOST_SHARE = 0.5
+STAR_MIN_FRAMES = 5
+# PHD2's "PulseGuide command to mount has failed" alert this many times in MOUNT_FAIL_WINDOW_S
+# while guiding: the mount isn't taking corrections (parked, disconnected, stopped by the plan).
+MOUNT_FAIL_TEXT = "PulseGuide command to mount has failed"
+MOUNT_FAIL_WINDOW_S = 60.0
+MOUNT_FAIL_COUNT = 5
 TREND_STEP_S = 20
 TREND_POINTS = 30
 
@@ -157,6 +170,8 @@ class RigMonitor:
         self.task: Optional[str] = None
         self.planned = False             # the current "busy" is a planned pause (has its own grace)
         self.star_lost_since: Optional[float] = None
+        self.star_seen = deque()          # (t, lost?) per frame, last STAR_WINDOW_S
+        self.mount_fails = deque()        # times of PHD2's pulse-guide failures, last MOUNT_FAIL_WINDOW_S
         self.settling = False
         self.settling_since: Optional[float] = None
         self.dithering = False
@@ -314,8 +329,10 @@ class RigMonitor:
             self.state, self.state_since = state, now
         self.task = task if state == "busy" else None
         self.planned = planned and state == "busy"
-        if state != "guiding":
-            self._cand_dir, self._cand_since = 0, None   # pause RMS persistence
+        if state not in ("guiding", "star_lost"):
+            # pause RMS persistence (a lost star doesn't restart the wait: under cloud the star
+            # comes and goes, and every frame it's found in is far off)
+            self._cand_dir, self._cand_since = 0, None
 
     def _guiding_started(self, now: float):
         self.alert_frames.clear()
@@ -323,6 +340,8 @@ class RigMonitor:
         self._cand_dir, self._cand_since = 0, None
         self.guiding_since = now
         self.star_lost_since = None
+        self.star_seen.clear()
+        self.mount_fails.clear()
         self.settle_fail_streak = 0     # a fresh start: earlier failures (e.g. last night's end) don't count
         self._settle_open = self._settle_open_failed = False
         self._settle_ok_since = None
@@ -367,6 +386,7 @@ class RigMonitor:
                 return
             if self.state != "star_lost":
                 self.star_lost_since = now
+            self._star_seen(now, lost=True)
             self._set_state("star_lost", now)
             self.snr = p.get("SNR", self.snr)
             self.star_mass = p.get("StarMass", self.star_mass)
@@ -435,7 +455,10 @@ class RigMonitor:
                 mapped = None   # still the planned pause
             if mapped:
                 self._set_state(mapped, now, task="calibration" if mapped == "busy" else None)
-        # Version, Alert, LockPositionSet, StarSelected, ConfigurationChange... need nothing.
+        elif event == "Alert":
+            if MOUNT_FAIL_TEXT.lower() in str(p.get("Msg", "")).lower():
+                self.mount_fails.append(now)
+        # Version, LockPositionSet, StarSelected, ConfigurationChange... need nothing.
 
     # ------------------------------------------------------ ASIAIR app port
 
@@ -531,6 +554,7 @@ class RigMonitor:
         excluded = state != "guiding"
 
         self.star_lost_since = None
+        self._star_seen(now, lost=False)
         self._set_state(state, now)
 
         self.frame_counter += 1
@@ -554,6 +578,22 @@ class RigMonitor:
             self.alert_frames.append((ra, dec))
             self._update_rms_level(now)
         self._last_frame_counted = not excluded
+
+    def _star_seen(self, now: float, lost: bool):
+        self.star_seen.append((now, lost))
+        while self.star_seen and now - self.star_seen[0][0] > STAR_WINDOW_S:
+            self.star_seen.popleft()
+
+    def _star_mostly_lost(self, now: float) -> bool:
+        recent = [(t, lost) for t, lost in self.star_seen if now - t <= STAR_WINDOW_S]
+        if len(recent) < STAR_MIN_FRAMES or now - recent[0][0] < self.s.stopped_grace_s:
+            return False                  # too little to judge by yet (same grace as a plain star loss)
+        return sum(lost for _, lost in recent) >= STAR_LOST_SHARE * len(recent)
+
+    def _mount_failing(self, now: float) -> bool:
+        while self.mount_fails and now - self.mount_fails[0] > MOUNT_FAIL_WINDOW_S:
+            self.mount_fails.popleft()
+        return len(self.mount_fails) >= MOUNT_FAIL_COUNT
 
     def _take_back_last_frame(self, now: float):
         """Turn the last frame into a settle frame after the fact (see Settling)."""
@@ -634,6 +674,10 @@ class RigMonitor:
         if self.state == "star_lost" and self.star_lost_since is not None \
                 and now - self.star_lost_since > s.stopped_grace_s:
             conds.append(("alert", "star_lost"))
+        elif self.state in FRAMES_EXPECTED | {"star_lost"} and self._star_mostly_lost(now):
+            conds.append(("alert", "star_lost"))          # found now and then, lost most of the time
+        if self.state in FRAMES_EXPECTED | {"star_lost"} and self._mount_failing(now):
+            conds.append(("alert", "mount_failed"))
         if self.activity_running and self.activity_since is not None \
                 and now - self.activity_since > s.task_limit_s:
             conds.append(("alert", "task_too_long"))         # autofocus or filter change stuck

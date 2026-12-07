@@ -258,6 +258,42 @@ class Levels(unittest.TestCase):
         run(m, s.dither().guide(10, 0.5))
         self.assertEqual(m.level, "ok")
 
+    def test_star_found_now_and_then_still_alerts(self):
+        # Cloud, or a closed roof with PHD2 left guiding (KKRO, 7 Dec 2026): lost for a few
+        # frames, then one far-off frame "found", again and again. Each find used to reset the
+        # star-lost timer and the RMS wait, so the rig stayed OK.
+        m, s = new(dialect="phd2")
+        run(m, s.guide(60, 0.5))
+        for _ in range(8):
+            s.star_lost(8).guide(2, 5.0, offset=30.0)
+        run(m, s)
+        self.assertEqual((m.level, m.reason), ("alert", "star_lost"))
+
+    def test_short_star_loss_does_not_alert(self):
+        m, s = new(dialect="phd2")
+        run(m, s.guide(60, 0.5).star_lost(6).guide(60, 0.5))
+        self.assertEqual(m.level, "ok")
+
+    def test_rms_wait_runs_through_star_losses(self):
+        m, s = new(dialect="phd2")
+        run(m, s.guide(60, 0.5))
+        for _ in range(10):
+            s.guide(4, 4.0).star_lost(2)       # bad but mostly found: RMS, not star lost
+        run(m, s)
+        self.assertEqual((m.level, m.reason), ("alert", "rms_high"))
+
+    def test_mount_not_moving(self):
+        m, s = new(dialect="phd2")
+        run(m, s.guide(60, 0.5))
+        for _ in range(6):
+            s._emit("Alert", Msg="PulseGuide command to mount has failed - guiding is likely to be ineffective.",
+                    Type="warning")
+            s.guide(4, 0.5)
+        run(m, s)
+        self.assertEqual((m.level, m.reason), ("alert", "mount_failed"))
+        run(m, s.guide(70, 0.5))
+        self.assertEqual(m.level, "ok")
+
     # These feed each step's lines once (run() replays a Sim's whole timeline), so counts are exact.
     @staticmethod
     def _step(m, s):

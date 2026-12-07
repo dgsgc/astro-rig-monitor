@@ -32,7 +32,7 @@ SHORT_CAUSE = {"Filter change": "F+AF", "Autofocus (timer)": "AF", "Autofocus (t
                "Centring on the target": "Centre", "Calibration": "Cal", "Star lost (cloud?)": "Cloud",
                "Paused by NINA": "NINA"}
 REASON = {"rms_high": "RMS above the alert level", "stopped": "guiding stopped", "task_too_long": "pause too long",
-          "settle_failed": "settles failing", "star_lost": "star lost", "rig_offline": "rig offline", "data_stale": "no data"}
+          "settle_failed": "settles failing", "mount_failed": "mount not moving", "star_lost": "star lost", "rig_offline": "rig offline", "data_stale": "no data"}
 
 
 def hm(t):
