@@ -1,0 +1,26 @@
+# The push relay for the App Store build of the iPhone app (Astro Rig Monitor).
+# Monitors whose [ios] settings use `relay` send their Live Activity and alert pushes here;
+# this Worker signs them with the app's APNs key and passes them to Apple.
+# Deploy: npx wrangler deploy (from this folder).
+# The key itself is a secret, never in the repo: npx wrangler secret put APNS_KEY < AuthKey_XXXX.p8
+name = "astro-rig-monitor-push"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[vars]
+KEY_ID = "35P4J9C9F7"
+TEAM_ID = "5ULQG6M8D7"
+BUNDLE_ID = "io.github.astro-rig-monitor.ios"
+
+# Per device token: a phone gets at most one routine push a minute, so this is generous.
+[[ratelimits]]
+name = "PER_TOKEN"
+namespace_id = "7101"
+simple = { limit = 20, period = 60 }
+
+# Per monitor (its internet address): several phones and rigs, still far below this.
+[[ratelimits]]
+name = "PER_IP"
+namespace_id = "7102"
+simple = { limit = 120, period = 60 }

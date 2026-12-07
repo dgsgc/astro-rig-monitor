@@ -87,15 +87,19 @@ def main(argv=None):
         log.info("night reports: recording to %s, report each morning after %s", rep.nights_dir, rep.at)
     live = None
     if cfg.ios.enabled:
-        from .apns import Apns
+        from .apns import Apns, RelayApns
         from .live import LiveActivities
         io = cfg.ios
         try:
-            apns = Apns(io.key_file, io.key_id, io.team_id, io.bundle_id)
+            if io.key_file:
+                apns, how = Apns(io.key_file, io.key_id, io.team_id, io.bundle_id), "own key"
+            else:
+                apns = RelayApns(io.relay)
+                how = "push relay " + apns.url
             apns.check()
             live = LiveActivities(io, apns, {r.id: r.name or r.id for r in cfg.rigs}, stop)
             listeners.append(live)
-            log.info("iPhone Live Activity: on (%d phone(s) registered)", len(live.devices))
+            log.info("iPhone Live Activity: on, %s (%d phone(s) registered)", how, len(live.devices))
         except Exception as e:      # a bad key mustn't stop the alerting
             log.error("iPhone Live Activity not started: %s", e)
         if not cfg.web.enabled:

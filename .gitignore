@@ -18,3 +18,6 @@ esp32/arm_display/secrets.h
 esp32/arm_display/config_local.h
 esp32/build/
 mac/build/
+
+# Wrangler (Cloudflare) local state for the relay: has the account name
+relay/.wrangler/

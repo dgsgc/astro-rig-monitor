@@ -6,6 +6,10 @@ APNs requires, so the request goes through the `curl` command (macOS and most Li
 HTTP/2), and the ES256 signature through the `openssl` command. No extra Python packages.
 
 Keep the .p8 file out of any repository: anyone with it can push to your app.
+
+The App Store app can't work that way (its key is the publisher's), so `RelayApns` sends the
+same pushes to the project's push relay (`relay/` in this repository, a Cloudflare Worker),
+which signs them and passes them on. It has the same `send()`, so arm/live.py doesn't care.
 """
 
 import base64
@@ -15,7 +19,11 @@ import os
 import subprocess
 import threading
 import time
+import urllib.error
+import urllib.request
 from typing import Optional, Tuple
+
+from . import __version__
 
 log = logging.getLogger(__name__)
 
@@ -120,3 +128,49 @@ class Apns:
             with self._lock:
                 self._token = None
         return status, reason
+
+
+DEFAULT_RELAY = "https://astro-rig-monitor-push.dgsgc.workers.dev"
+
+
+class RelayApns:
+    """Sends pushes through the push relay instead of straight to Apple (for the App Store app)."""
+
+    def __init__(self, url: str = "", timeout: float = TIMEOUT_S):
+        self.url = (url or DEFAULT_RELAY).rstrip("/")
+        self.timeout = timeout
+        self._tls = None
+
+    def _call(self, path: str, body: Optional[dict] = None) -> Tuple[int, dict]:
+        data = json.dumps(body, separators=(",", ":")).encode() if body is not None else None
+        req = urllib.request.Request(self.url + path, data=data, method="POST" if data else "GET",
+                                     headers={"content-type": "application/json",
+                                              "user-agent": f"astro-rig-monitor/{__version__}"})
+        if self._tls is None:
+            from .sky import _tls_context      # certifi where there is one (python.org's Python has no roots)
+            self._tls = _tls_context()
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout, context=self._tls) as r:
+                return r.status, json.loads(r.read() or b"{}")
+        except urllib.error.HTTPError as e:
+            try:
+                return e.code, json.loads(e.read() or b"{}")
+            except ValueError:
+                return e.code, {}
+        except (OSError, ValueError) as e:
+            return 0, {"error": str(e)}
+
+    def check(self):
+        status, body = self._call("/")
+        if status != 200 or not body.get("ok"):
+            raise ValueError(f"push relay {self.url} didn't answer ({status} {body.get('error', '')})".strip())
+
+    def send(self, device_token: str, payload: dict, env: str = "production", priority: int = 5,
+             push_type: str = "liveactivity") -> Tuple[int, str]:
+        """Same answers as Apns.send: Apple's status and reason, passed back by the relay.
+        If the relay itself refuses (bad request, too many), the status is the relay's."""
+        status, body = self._call("/v1/push", {"token": device_token, "env": env, "priority": priority,
+                                               "push_type": push_type, "payload": payload})
+        if status == 200 and "status" in body:
+            return int(body["status"]), body.get("reason", "")
+        return status, "relay: " + str(body.get("error", "no answer"))[:200]

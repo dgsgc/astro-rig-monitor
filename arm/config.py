@@ -62,9 +62,11 @@ class NotifySettings:
 
 @dataclass
 class IosSettings:
-    """iPhone Live Activity (arm/live.py), pushed through Apple's push service with your own key."""
+    """iPhone Live Activity (arm/live.py). For the App Store app, pushes go through the project's push
+    relay (nothing to set). For an app you built yourself, give your own APNs key instead."""
     enabled: bool = False
-    key_file: str = ""                    # the APNs key (.p8) from your Apple developer account
+    relay: str = ""                       # push relay address; empty = the project's own (DEFAULT_RELAY)
+    key_file: str = ""                    # your own APNs key (.p8), only for an app you built yourself
     key_id: str = ""                      # its 10-character Key ID
     team_id: str = ""                     # your developer Team ID
     bundle_id: str = ""                   # the iPhone app's bundle ID, as you built it
@@ -76,10 +78,10 @@ class IosSettings:
     def __post_init__(self):
         if self.sound not in ("alert", "warn"):
             raise ValueError("[ios] sound must be 'alert' or 'warn'")
-        if self.enabled:
-            missing = [k for k in ("key_file", "key_id", "team_id", "bundle_id") if not getattr(self, k)]
+        if self.enabled and self.key_file:
+            missing = [k for k in ("key_id", "team_id", "bundle_id") if not getattr(self, k)]
             if missing:
-                raise ValueError("[ios] needs " + ", ".join(missing))
+                raise ValueError("[ios] key_file also needs " + ", ".join(missing))
         self.rows = max(1, min(int(self.rows), 6))
 
 

@@ -34,7 +34,7 @@ keep_days = 30                # recordings and reports older than this are delet
 # discord_webhook = "https://discord.com/api/webhooks/..."
 
 # iPhone Live Activity (docs/configuration.md "iPhone Live Activity"; you build the app in ios/).
-# [ios]
+# [ios]                    # with nothing below: pushes go through the project's push relay (App Store app)
 # key_file = "~/.arm-apns/AuthKey_ABC123DEFG.p8"
 # key_id = "ABC123DEFG"
 # team_id = "ABCDE12345"

@@ -3,6 +3,7 @@
 ## Unreleased
 
 **Added**
+- **Push relay** (`relay/`, a Cloudflare Worker) for the coming App Store version of the iPhone app. With no `key_file` in `[ios]`, the monitor sends its pushes there and the relay signs them with the app's key. The own-key set-up is unchanged.
 - **iPhone app: Apple Watch layout.** The Live Activity has its own compact layout in the Watch's Smart Stack (the app's badge, then a row per rig: dot, name, total RMS). The app now needs iOS 18.
 
 ## 0.3.9 (7 December 2026)
