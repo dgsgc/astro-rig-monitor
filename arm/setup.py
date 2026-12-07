@@ -331,7 +331,8 @@ def fmt(v) -> str:
 
 
 def render(rigs: List[dict], site: Optional[tuple], web_port: Optional[int], report: bool,
-           notify: Optional[dict], mqtt: Optional[dict], setup_from_lan: bool = False) -> str:
+           notify: Optional[dict], mqtt: Optional[dict], setup_from_lan: bool = False,
+           iphone: bool = False) -> str:
     out = ["# Astro Rig Monitor settings, written by `python -m arm setup`.",
            "# Every setting is explained in config.example.toml and docs/configuration.md.",
            "", 'bridge_id = "main"', 'log_file = "arm.log"', ""]
@@ -348,6 +349,9 @@ def render(rigs: List[dict], site: Optional[tuple], web_port: Optional[int], rep
             if notify.get(k):
                 out.append(f"{k} = {fmt(notify[k])}")
         out.append("")
+    if iphone:
+        out += ["[ios]", "# the Astro Rig Monitor iPhone app: its Live Activity, through the project's push relay",
+                "enabled = true", ""]
     if mqtt:
         out += ["[mqtt]", f'host = {fmt(mqtt["host"])}', f'port = {mqtt["port"]}', ""]
     if site:
@@ -400,11 +404,14 @@ def main(argv=None, ask: Callable[[str], str] = input, say: Callable[[str], None
         if not (notify.get("ntfy_url") or notify.get("discord_webhook")):
             notify = None
 
+    iphone = bool(web_port) and a.yes(
+        "\nUse the Astro Rig Monitor iPhone app (rigs on the Lock Screen as a Live Activity)?", False)
+
     mqtt = None
     if a.yes("\nPublish to an MQTT broker (for an ESP32 display or Home Assistant)?", False):
         mqtt = {"host": a.text("Broker host", "127.0.0.1"), "port": int(a.number("Broker port", 1883))}
 
-    text = render(rigs, site, web_port, report, notify, mqtt)
+    text = render(rigs, site, web_port, report, notify, mqtt, iphone=iphone)
     with open(args.config, "w", encoding="utf-8") as f:
         f.write(text)
     try:

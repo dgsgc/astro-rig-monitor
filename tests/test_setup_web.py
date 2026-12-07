@@ -87,7 +87,7 @@ class SetupPage(unittest.TestCase):
                                                   units="pixels", guide_scale="2.4", nina=True)],
                 "site": {"lat": "51.481", "lon": "-0.0077"}, "web_port": "8080", "report": True,
                 "notify": {"ntfy_url": "https://ntfy.sh/arm-test-topic", "level": "alert"},
-                "mqtt": {"host": "127.0.0.1", "port": "1883"}}
+                "mqtt": {"host": "127.0.0.1", "port": "1883"}, "iphone": True}
         code, r = self.call("/setup/api/save", body)
         self.assertEqual(code, 200, r)
         self.assertTrue(self.saved.wait(3))
@@ -97,6 +97,7 @@ class SetupPage(unittest.TestCase):
         self.assertEqual((a.units, a.warn, a.alert, a.filter_wheel, a.lat), ("arcsec", 0.8, 1.2, True, 51.48))
         self.assertEqual((b.dialect, b.guide_scale, b.planned_stop_grace_s, b.screen_dithers), ("phd2", 2.4, 300, False))
         self.assertTrue(cfg.web.enabled and cfg.report.enabled and cfg.notify.enabled and cfg.mqtt.enabled)
+        self.assertTrue(cfg.ios.enabled)
         if os.name == "posix":              # Windows has no Unix permissions
             self.assertEqual(oct(os.stat(self.path).st_mode & 0o777), "0o600")
 

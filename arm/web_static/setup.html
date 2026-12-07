@@ -123,6 +123,10 @@ a { color: var(--accent); }
         </div>
         <p class="row" style="margin-top:10px"><button type="button" id="testNotify">Send a test alert</button>
           <span id="testMsg" class="hint"></span></p>
+        <label class="check" style="margin-top:12px"><input type="checkbox" id="iphone">
+          <span>Use the Astro Rig Monitor iPhone app</span></label>
+        <p class="hint">Your rigs on the iPhone's Lock Screen as a Live Activity, updated even when you're away
+          from home. In the app, open Settings: it finds this monitor on your WiFi. Needs the web page (port below).</p>
       </section>
 
       <section>
@@ -388,6 +392,7 @@ async function save() {
       web_port: $("webPort").value,
       report: $("report").checked,
       notify: notifyAnswers(),
+      iphone: $("iphone").checked,
       mqtt: $("useMqtt").checked ? {host: $("mqttHost").value.trim(), port: $("mqttPort").value} : null,
     });
   }

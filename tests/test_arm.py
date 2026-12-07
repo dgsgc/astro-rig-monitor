@@ -1473,6 +1473,7 @@ class Setup(unittest.TestCase):
             "51.5", "-0.1",                            # site
             "", "y",                                   # web port, reports
             "y", "n", "y", "", "",                     # notify: alert only, ntfy with default topic, no Discord
+            "y",                                       # the iPhone app
             "n",                                       # no MQTT
         ])
         probe = lambda host, port, say: {"dialect": "asiair", "version": "ASIAIR", "frames": 12,
@@ -1495,6 +1496,8 @@ class Setup(unittest.TestCase):
         self.assertTrue(cfg.notify.ntfy_url.startswith("https://ntfy.sh/arm-"))
         self.assertGreater(len(cfg.notify.ntfy_url), 35)
         self.assertFalse(cfg.mqtt.enabled)
+        self.assertTrue(cfg.ios.enabled)
+        self.assertEqual((cfg.ios.key_file, cfg.ios.relay), ("", ""))     # the project's relay
 
     def test_rig_ids(self):
         from arm.setup import rig_id

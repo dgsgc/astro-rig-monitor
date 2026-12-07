@@ -96,7 +96,13 @@ def main(argv=None):
             else:
                 apns = RelayApns(io.relay)
                 how = "push relay " + apns.url
-            apns.check()
+            if io.key_file:
+                apns.check()
+            else:
+                try:
+                    apns.check()
+                except ValueError as e:     # no internet yet (just after a boot): pushes try again each time
+                    log.warning("%s; the Live Activity stays on and tries again with each push", e)
             live = LiveActivities(io, apns, {r.id: r.name or r.id for r in cfg.rigs}, stop)
             listeners.append(live)
             log.info("iPhone Live Activity: on, %s (%d phone(s) registered)", how, len(live.devices))
