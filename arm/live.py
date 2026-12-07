@@ -38,7 +38,7 @@ STEP_S = 5
 MIN_GAP_S = 60          # routine updates at most this often
 REFRESH_S = 300         # quiet refresh, so the stale time keeps moving on
 STALE_AFTER_S = 900     # the phone greys the figures if nothing arrives for this long
-START_WAIT_S = 120      # a push-to-start that hasn't reported its token by then is tried again
+START_WAIT_S = 900      # a push-to-start that hasn't reported its token by then is tried again
 DISMISS_S = 1800        # an ended activity stays on the Lock Screen this long
 ATTRIBUTES_TYPE = "RigActivityAttributes"    # the Swift type name in the app; must match
 
@@ -212,6 +212,7 @@ class LiveActivities:
         payload = {"aps": {"timestamp": int(now), "event": "start", "attributes-type": ATTRIBUTES_TYPE,
                            "attributes": {"title": "Astro Rig Monitor"},
                            "content-state": self._content(rows, now), "stale-date": int(now + STALE_AFTER_S),
+                           "input-push-token": 1,     # iOS 18+: hand the new activity's token to the app
                            "alert": alert}}
         status, reason = self.apns.send(d["start_token"], payload, d["env"], priority=10)
         d["pending_start"] = now

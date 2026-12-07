@@ -157,7 +157,7 @@ class LiveTest(unittest.TestCase):
         self.step()
         self.assertEqual(self.apns.sent[-1][1]["alert"]["sound"], "default")
         self.apns.reply = (410, "Unregistered")
-        self.step(200)
+        self.step(1000)
         self.assertIsNone(self.live.devices["phone1"]["start_token"])
 
     def test_restart_before_eight_hours(self):
