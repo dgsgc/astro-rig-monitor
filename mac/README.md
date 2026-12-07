@@ -10,13 +10,13 @@ Needs macOS 13 Ventura or later.
 
 | Your Mac | Download |
 |---|---|
-| Apple Silicon (M1 and later) | [Astro-Rig-Monitor-Apple-Silicon.zip](https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v0.1.6/Astro-Rig-Monitor-Apple-Silicon.zip) |
-| Intel | [Astro-Rig-Monitor-Intel.zip](https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v0.1.6/Astro-Rig-Monitor-Intel.zip) |
+| Apple Silicon (M1 and later) | [Astro-Rig-Monitor-Apple-Silicon.zip](https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v0.1.7/Astro-Rig-Monitor-Apple-Silicon.zip) |
+| Intel | [Astro-Rig-Monitor-Intel.zip](https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v0.1.7/Astro-Rig-Monitor-Intel.zip) |
 
 Not sure which? Apple menu → About This Mac: "Chip: Apple M…" is Apple Silicon, "Processor: … Intel" is Intel.
 
 1. **Download** the zip for your Mac.
-2. **Unzip it and drag Astro Rig Monitor into Applications.** The first time, macOS says it can't check it (it isn't notarised by Apple yet): press **Done**, then in System Settings → Privacy & Security scroll down, press **Open Anyway** and confirm. On macOS 13 or 14, right-clicking it and choosing **Open** also works.
+2. **Unzip it and drag Astro Rig Monitor into Applications.** The first time, macOS asks whether to open an app downloaded from the internet: press **Open**. (The app is signed with a Developer ID and notarised by Apple.)
 3. **Set up:** the setup window opens by itself. Add your rigs (use **Listen to detect its settings** while a rig is guiding), choose your phone alerts, and press **Save and start**.
 
 When macOS asks, allow it:
@@ -85,7 +85,7 @@ mac/build.sh x86_64       # Intel only (on Apple Silicon, pip runs through Roset
 
 You need Apple's command line tools (`xcode-select --install`). The first build downloads a standalone Python ([python-build-standalone](https://github.com/astral-sh/python-build-standalone), pinned by version and checksum in `build.sh`) and the packages in `requirements.txt`, and caches them in `~/Library/Caches/astro-rig-monitor-build`.
 
-**Signing:** without `SIGN_IDENTITY` the app gets an ad-hoc signature, which is fine on your own Mac. With a code-signing certificate (`SIGN_IDENTITY="Name of certificate" mac/build.sh`), it's signed with the hardened runtime too, which is what notarisation needs.
+**Signing:** without `SIGN_IDENTITY` the app gets an ad-hoc signature, which is fine on your own Mac. With a code-signing certificate (`SIGN_IDENTITY="Name of certificate" mac/build.sh`), it's signed with the hardened runtime and a secure timestamp. With a Developer ID certificate, add `NOTARY_PROFILE=<notarytool keychain profile>` to have each zip notarised by Apple and the ticket stapled to the app (the released apps are built this way).
 
 **Trying the setup window:** `"…/Astro Rig Monitor.app/Contents/MacOS/Astro Rig Monitor" --setup-window http://localhost:8091/setup` shows only the window for that address and leaves the background service alone (for example, against a throwaway `python -m arm --config /tmp/test/config.toml --setup-port 8091`).
 

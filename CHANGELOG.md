@@ -1,5 +1,13 @@
 # Changes
 
+## Mac app 0.1.7 (7 December 2026)
+
+Mac app `mac-v0.1.7`, still with monitor 0.3.6 (nothing else changed).
+
+**Changed**
+- **Signed with a Developer ID and notarised by Apple.** The first time, macOS only asks whether to open an app downloaded from the internet: press **Open**. No more Open Anyway in System Settings.
+- Because the signature is new, macOS treats this version as a new app once: when updating from 0.1.6 or earlier, it may ask again to allow the background item and local network access. Later updates keep them.
+
 ## 0.3.6 (3 December 2026)
 
 With Mac app `mac-v0.1.6` and Windows app `win-v0.1.5`.
