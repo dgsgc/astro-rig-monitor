@@ -9,7 +9,7 @@ for now, you build the app yourself: pushes have to come from the same developer
 ## What you need
 
 - A Mac with Xcode 16 or later, and a paid Apple developer account.
-- An iPhone with iOS 17.2 or later (iOS 16.1 can't be started remotely).
+- An iPhone with iOS 18 or later. With an Apple Watch (watchOS 11 or later), the Live Activity also shows in the Watch's Smart Stack with its own compact layout, and ALERT notifications tap your wrist.
 - The monitor 0.3.8 or later, running on a computer with `curl` (HTTP/2) and `openssl`; macOS has both.
 
 ## Steps

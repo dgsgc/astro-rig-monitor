@@ -12,7 +12,7 @@ struct RigWidgets: WidgetBundle {
 struct RigLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: RigActivityAttributes.self) { context in
-            LockScreenView(state: context.state, stale: context.isStale)
+            FamilyView(state: context.state, stale: context.isStale)
                 .activityBackgroundTint(Color.black.opacity(0.55))
                 .activitySystemActionForegroundColor(.white)
                 .widgetURL(URL(string: "astrorigmonitor://open"))
@@ -39,6 +39,49 @@ struct RigLiveActivity: Widget {
             .widgetURL(URL(string: "astrorigmonitor://open"))
             .keylineTint(Look.color(st.worst))
         }
+        .supplementalActivityFamilies([.small])     // its own layout on the Apple Watch Smart Stack
+    }
+}
+
+/// The Lock Screen layout on the iPhone; a compact one on the Apple Watch (activity family .small).
+struct FamilyView: View {
+    @Environment(\.activityFamily) private var family
+    var state: RigActivityAttributes.ContentState
+    var stale: Bool
+    var body: some View {
+        if family == .small {
+            WatchView(state: state, stale: stale)
+        } else {
+            LockScreenView(state: state, stale: stale)
+        }
+    }
+}
+
+/// Apple Watch: a short row per rig (dot, name, figure), the worst rig first when space runs out.
+struct WatchView: View {
+    var state: RigActivityAttributes.ContentState
+    var stale: Bool
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if state.rigs.isEmpty {
+                Label("No rigs armed", systemImage: "scope").font(.caption2).foregroundStyle(.secondary)
+            }
+            ForEach(state.rigs) { r in
+                HStack(spacing: 5) {
+                    LookDot(look: stale ? "idle" : r.look, size: 8)
+                    Text(r.name).font(.caption2.weight(.semibold)).lineLimit(1)
+                    Spacer(minLength: 2)
+                    Text(stale ? "–" : (r.figureText ?? r.text))
+                        .font(.caption2.monospacedDigit().weight(.semibold)).lineLimit(1)
+                        .foregroundStyle(stale ? .gray : r.color)
+                }
+            }
+            if stale {
+                Text("Not updating").font(.system(size: 10)).foregroundStyle(.orange)
+            }
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 2)
     }
 }
 

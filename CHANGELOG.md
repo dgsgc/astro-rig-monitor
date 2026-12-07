@@ -1,5 +1,10 @@
 # Changes
 
+## Unreleased
+
+**Added**
+- **iPhone app: Apple Watch layout.** The Live Activity has its own compact layout in the Watch's Smart Stack (a row per rig: dot, name, total RMS). The app now needs iOS 18.
+
 ## 0.3.9 (7 December 2026)
 
 With Mac app `mac-v0.1.10`. The Windows app stays at `win-v0.1.6`.
