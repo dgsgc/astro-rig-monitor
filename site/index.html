@@ -272,6 +272,21 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
   </div>
 </section>
 
+<section id="iphone">
+  <div class="wrap">
+    <h2>Optional: your rigs on the iPhone Lock Screen</h2>
+    <p class="muted">A Live Activity shows every armed rig on your Lock Screen, and in the Dynamic Island on iPhones that have one: a dot in its level colour, what it's doing, and its total RMS, or frames done for a tracker.</p>
+    <div class="shot" style="margin-top:22px;max-width:640px"><img src="img/iphone-live-activity.jpg" width="1000" height="630" alt="iPhone Lock Screen with four example rigs: one guiding well, one with RMS high, one that has lost its star, and a tracker 12 frames into 40" loading="lazy"></div>
+    <p class="cap">Example rigs on the Lock Screen.</p>
+    <ul class="small" style="margin-top:14px;padding-left:20px">
+      <li>The monitor starts it when you arm the first rig, keeps it up to date and ends it when every rig has finished.</li>
+      <li>The phone lights up on a WARN or ALERT, with a sound on ALERT. Optional lasting alerts stay in Notification Centre in case you weren't looking.</li>
+      <li>Updates go straight from your own monitor to your phone through Apple's push service. No other server sits in between.</li>
+    </ul>
+    <p class="small" style="margin-top:12px"><b>Build it yourself:</b> the iPhone app isn't on the App Store. You build it onto your own iPhone with Xcode on a Mac, and need a paid Apple Developer account for the push key. It needs iOS 18. A build lasts a year, then you build it again. <a href="https://github.com/dgsgc/astro-rig-monitor/blob/main/ios/README.md">How to set it up</a>.</p>
+  </div>
+</section>
+
 <section id="install">
   <div class="wrap">
     <h2>Install</h2>
@@ -370,6 +385,7 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
     <h3>Alerts and reports</h3>
     <dl>
       <dt>Phone alerts</dt><dd>ntfy (free app) or a Discord webhook. ALERT only, or WARN too. Optional reminders while a rig stays in ALERT, and a note when it's clear.</dd>
+      <dt>iPhone Live Activity</dt><dd>Optional, for an iPhone app you build yourself: your armed rigs on the Lock Screen, pushed through Apple with your own key.</dd>
       <dt>Morning report</dt><dd>At 08:00, one page per night with each rig's guiding, every alert and why each pause happened. Nights are kept 30 days.</dd>
       <dt>Web page</dt><dd>Port 8080 on your home network. It can't change anything. From outside, use a VPN, never an open router port.</dd>
     </dl>
