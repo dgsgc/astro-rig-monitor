@@ -125,7 +125,7 @@ a { color: var(--accent); }
           <span id="testMsg" class="hint"></span></p>
         <label class="check" style="margin-top:12px"><input type="checkbox" id="iphone">
           <span>Use the Astro Rig Monitor iPhone app</span></label>
-        <p class="hint">Your rigs on the iPhone's Lock Screen as a Live Activity, updated even when you're away
+        <p class="hint" id="iphoneHint">Your rigs on the iPhone's Lock Screen as a Live Activity, updated even when you're away
           from home. In the app, open Settings: it finds this monitor on your WiFi. Needs the web page (port below).</p>
       </section>
 
@@ -133,7 +133,7 @@ a { color: var(--accent); }
         <h2>More</h2>
         <div class="grid">
           <label>Web page port<input type="number" id="webPort" value="8080" min="0" max="65535"></label>
-          <div></div>
+          <div class="hint" id="webPortHint"></div>
           <label class="check full"><input type="checkbox" id="report" checked>
             <span>Record each night and make a report page every morning</span></label>
           <label class="check full"><input type="checkbox" id="useMqtt">
@@ -417,7 +417,7 @@ async function waitForMonitor(port) {
     link.textContent = "The monitor is starting. You chose no web page, so alerts go to your phone or display.";
     return;
   }
-  const here = String(port) === (location.port || "80");
+  const here = state.container || String(port) === (location.port || "80");   // container: same page, mapped port
   const url = location.protocol + "//" + location.hostname + ":" + port + "/";
   if (!here) {
     link.innerHTML = "";
@@ -470,6 +470,15 @@ async function start() {
   }
   if (state.web_port) $("webPort").value = state.web_port;                  // starting again: keep its port
   else if (location.port) $("webPort").value = location.port;              // keep the port it's on now
+  if (state.container) {      // Docker: the port and the phone's search are the container's business
+    $("webPort").readOnly = true;
+    $("webPortHint").textContent = "In Docker, choose the port in compose.yaml (ports:) instead.";
+    $("mqttHost").value = "";
+    $("mqttHost").placeholder = "e.g. 192.168.1.10, or mosquitto";
+    $("iphoneHint").textContent = "Your rigs on the iPhone's Lock Screen as a Live Activity, updated even when "
+      + "you're away from home. In Docker the app can't find the monitor by itself: in the app's Settings, "
+      + "type this page's address (" + location.host + ").";
+  }
   $("ntfyUrl").value = "https://ntfy.sh/" + randomTopic();
   setNtfyHint();
   $("ntfyUrl").addEventListener("input", setNtfyHint);

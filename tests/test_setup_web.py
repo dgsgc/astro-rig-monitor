@@ -184,6 +184,29 @@ class FromAnotherComputer(unittest.TestCase):
             self.assertFalse(load(path2).web.setup_from_lan)
 
 
+class InAContainer(unittest.TestCase):
+    """Docker: the browser's address carries the mapped port; the monitor must keep its own."""
+    def test_page_gets_the_port_the_server_listens_on(self):
+        with tempfile.TemporaryDirectory() as d:
+            os.environ["ARM_CONTAINER"] = "1"
+            try:
+                svc = SetupService(os.path.join(d, "config.toml"), allow_lan=True, probe=fake_probe,
+                                   sky_check=fake_sky)
+            finally:
+                del os.environ["ARM_CONTAINER"]
+            stop = threading.Event()
+            web = WebServer(WebHub({}), "127.0.0.1", 0, stop, setup=svc, setup_only=True)
+            try:
+                state = svc.state()
+                self.assertTrue(state["container"])
+                self.assertEqual(state["web_port"], web.port)
+            finally:
+                web.httpd.server_close()
+            plain = SetupService(os.path.join(d, "other.toml"), probe=fake_probe, sky_check=fake_sky).state()
+            self.assertFalse(plain["container"])
+            self.assertNotIn("web_port", plain)
+
+
 class NetworkHint(unittest.TestCase):
     def test_hint_only_for_a_refused_local_network_on_a_mac(self):
         from arm import setup_web

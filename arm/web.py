@@ -334,6 +334,8 @@ class WebServer(threading.Thread):
                                                                    setup, setup_only, tuple(progress_dirs), ios))
         self.httpd.daemon_threads = True
         self.host, self.port = host, self.httpd.server_address[1]
+        if setup is not None:
+            setup.listen_port = self.port
 
     def run(self):
         log.info("web page on http://%s:%d/", self.host if self.host not in ("", "0.0.0.0") else "<this computer>",

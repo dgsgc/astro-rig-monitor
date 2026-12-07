@@ -95,6 +95,7 @@ def serve_client(conn: socket.socket, args):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--host", default="127.0.0.1", help="address to listen on (0.0.0.0: other machines or containers)")
     ap.add_argument("--port", type=int, default=4401)
     ap.add_argument("--scenario", default="mixed")
     ap.add_argument("--exposure", type=float, default=2.0)
@@ -104,8 +105,8 @@ def main():
     ap.add_argument("--loop", action="store_true", help="repeat the scenario forever")
     args = ap.parse_args()
 
-    srv = socket.create_server(("127.0.0.1", args.port))
-    print(f"fake rig '{args.scenario}' on 127.0.0.1:{args.port} (Ctrl+C to stop)")
+    srv = socket.create_server((args.host, args.port))
+    print(f"fake rig '{args.scenario}' on {args.host}:{args.port} (Ctrl+C to stop)")
     try:
         while True:
             conn, addr = srv.accept()

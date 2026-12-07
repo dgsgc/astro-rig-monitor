@@ -27,6 +27,7 @@ Run it on a computer that stays on through the night, on the same network as you
 | **Mac** (macOS 13+) | [Apple Silicon](https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v0.1.12/Astro-Rig-Monitor-Apple-Silicon.zip) · [Intel](https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v0.1.12/Astro-Rig-Monitor-Intel.zip) | [Mac guide](mac/README.md) |
 | **Windows** 10 or 11 | [Installer](https://github.com/dgsgc/astro-rig-monitor/releases/download/win-v0.1.8/Astro-Rig-Monitor-Setup.exe) | [Windows guide](windows/README.md) |
 | **Raspberry Pi** or Linux | `curl -fsSL https://raw.githubusercontent.com/dgsgc/astro-rig-monitor/main/tools/install.sh \| bash` | [Raspberry Pi guide](docs/raspberry-pi.md) |
+| **NAS** with Docker (Synology, QNAP, Unraid…) | Docker image (published with the next release; build it yourself until then) | [NAS guide](docs/docker.md) |
 
 Then the setup page opens: **[Getting started](docs/getting-started.md)** walks you through it with pictures. In short:
 
@@ -80,7 +81,7 @@ explains the settings that make them match.
 ## Documentation
 
 - [Getting started](docs/getting-started.md): the setup page step by step, with pictures.
-- Install guides: [Mac](mac/README.md), [Windows](windows/README.md), [Raspberry Pi or Linux](docs/raspberry-pi.md).
+- Install guides: [Mac](mac/README.md), [Windows](windows/README.md), [Raspberry Pi or Linux](docs/raspberry-pi.md), [NAS (Docker)](docs/docker.md).
 - [Configuration](docs/configuration.md): every setting, ASIAIR / PHD2 / NINA notes, alerts, night reports, the web page.
 - [Build your own display](docs/build-a-display.md): kiosk screens, your own web page, a desktop window, ESP32 over MQTT, Home Assistant.
 - [MQTT message spec](docs/mqtt-spec.md): every message and field, for displays and integrations.

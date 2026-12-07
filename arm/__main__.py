@@ -51,8 +51,9 @@ def main(argv=None):
             return 1
     cfg = load(args.config)
     console = logging.StreamHandler()
-    if cfg.log_file and not sys.stderr.isatty():
+    if cfg.log_file and not sys.stderr.isatty() and not os.environ.get("ARM_CONSOLE_LOG"):
         console.setLevel(logging.ERROR)     # running as a service: the log file has the rest
+                                            # (ARM_CONSOLE_LOG: a container, whose console is its log)
     handlers = [console]
     if cfg.log_file:
         handlers.append(logging.handlers.RotatingFileHandler(cfg.log_file, maxBytes=2_000_000, backupCount=3))

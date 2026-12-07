@@ -1,5 +1,12 @@
 # Changes
 
+## Unreleased
+
+**Added**
+- **Docker image, for a NAS** (Synology, QNAP, Unraid, TrueNAS SCALE) or any always-on Linux box with Docker: `Dockerfile`, `docker/compose.yaml` (with an optional MQTT broker for the ESP32 display) and the [NAS guide](docs/docker.md). Built for Intel/AMD and 64-bit ARM, and published to `ghcr.io/dgsgc/astro-rig-monitor` with each release from the next one. In a container the setup page keeps the port the monitor listens on (the port people use is set in `compose.yaml`) and says the iPhone app needs the address typed in.
+- `ARM_CONSOLE_LOG=1` keeps the full log on the console even with a `log_file` (set in the image, so the NAS's Docker app shows it).
+- `tools/fake_rig.py --host 0.0.0.0` serves the fake rig to other machines or containers.
+
 ## 0.3.11 (7 December 2026)
 
 With Mac app `mac-v0.1.12` and Windows app `win-v0.1.8`.

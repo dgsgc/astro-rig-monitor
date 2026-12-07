@@ -58,6 +58,10 @@ class SetupService:
         self.allow_lan = allow_lan
         self.probe = probe
         self.on_saved = on_saved
+        # In a container the page's port is set by the port mapping (compose.yaml), and the address in
+        # the browser can carry another port: the monitor must keep listening where it does now.
+        self.container = bool(os.environ.get("ARM_CONTAINER"))
+        self.listen_port: Optional[int] = None      # set by the web server once it's listening
         self.token = secrets.token_urlsafe(24)
         self.lock = threading.Lock()
         self.jobs: Dict[str, dict] = {}
@@ -155,7 +159,9 @@ class SetupService:
     def state(self) -> dict:
         """Is there a config already, and which rigs are in it (names only, no secrets)."""
         out = {"exists": os.path.exists(self.path), "path": os.path.abspath(self.path), "rigs": [],
-               "error": None}
+               "error": None, "container": self.container}
+        if self.container and self.listen_port:
+            out["web_port"] = self.listen_port
         if out["exists"]:
             try:
                 from .config import load

@@ -1,0 +1,58 @@
+name: docker image
+# Builds the container image (docs/docker.md) for Intel/AMD and 64-bit ARM.
+# Every change to the program checks that it builds and starts; a monitor release tag (v0.3.12 …) also
+# publishes it to ghcr.io/dgsgc/astro-rig-monitor as that version and as "latest".
+on:
+  push:
+    branches: [main]
+    paths: ["arm/**", "requirements.txt", "Dockerfile", ".dockerignore", ".github/workflows/docker.yml"]
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - name: Build for this runner and check it starts
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: arm-check
+      - name: First run serves the setup page
+        run: |
+          mkdir cfg && chmod 777 cfg
+          docker run -d --name check --user 1000:1000 -v "$PWD/cfg:/config" -p 8080:8080 arm-check
+          for i in $(seq 30); do curl -fsS http://127.0.0.1:8080/setup >/dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8080/setup | grep -q "Astro Rig Monitor setup"
+          docker logs check
+          docker rm -f check
+      - name: Version tags
+        if: startsWith(github.ref, 'refs/tags/v')
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/astro-rig-monitor
+          tags: |
+            type=semver,pattern={{version}}
+            type=raw,value=latest
+      - uses: docker/login-action@v3
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish for Intel/AMD and ARM
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}

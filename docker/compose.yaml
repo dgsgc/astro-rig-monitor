@@ -1,0 +1,30 @@
+# Astro Rig Monitor with Docker Compose (Synology Container Manager "Project", QNAP Container
+# Station "Application", Portainer "Stack", or `docker compose up -d`). Change the marked lines,
+# then open http://<your NAS>:8080/setup to set it up. See docs/docker.md.
+services:
+  astro-rig-monitor:
+    image: ghcr.io/dgsgc/astro-rig-monitor:latest
+    container_name: astro-rig-monitor
+    restart: unless-stopped
+    environment:
+      TZ: Europe/London                       # <- your time zone
+    # Run as the user that owns the settings folder (Synology: often 1026:100; find yours with
+    # `id` over SSH). Leave out to run as root.
+    user: "1000:1000"                         # <- your user and group id
+    volumes:
+      - ./config:/config                      # <- settings, log, recordings and reports
+    ports:
+      - "8080:8080"                           # <- QNAP's own admin page uses 8080: use "8085:8080"
+
+  # Only for the ESP32 display (or anything else that reads MQTT): a broker next to the monitor.
+  # Start it with `docker compose --profile display up -d`, and on the setup page give the MQTT
+  # broker as  mosquitto  port 1883.
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: astro-rig-monitor-mqtt
+    restart: unless-stopped
+    profiles: ["display"]
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    ports:
+      - "1883:1883"

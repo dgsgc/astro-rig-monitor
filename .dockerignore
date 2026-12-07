@@ -1,0 +1,6 @@
+# Only the program goes into the image: never your settings, logs or recordings.
+*
+!arm/
+!requirements.txt
+arm/__pycache__/
+arm/**/__pycache__/
