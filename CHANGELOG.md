@@ -1,5 +1,15 @@
 # Changes
 
+## 0.3.7 (7 December 2026)
+
+With Mac app `mac-v0.1.8` and Windows app `win-v0.1.6`.
+
+**Added**
+- **Rig status in the menu bar (Mac):** a coloured dot for each rig after the crosshair icon: green OK, amber WARN, red flashing ALERT, a red ring when an armed rig can't be seen, grey when idle. **Show Guiding Figures in the Menu Bar** shows each rig's total RMS in its colour instead.
+- **Rig status in the tray (Windows):** a dot on the tray icon for the worst rig, and every rig in the icon's hover text.
+- **A line per rig at the top of the Mac menu and the Windows tray menu**, with what it's doing and its total RMS; click one to open that rig's page.
+- **Desktop web page:** on wide screens each rig's card also shows its all-sky picture and one more line: target and sub count, filter and exposure, last autofocus HFR, peak and dithers. Phones and tablets are unchanged, and don't download the pictures.
+
 ## Mac app 0.1.7 (7 December 2026)
 
 Mac app `mac-v0.1.7`, still with monitor 0.3.6 (nothing else changed).

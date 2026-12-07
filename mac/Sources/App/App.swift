@@ -22,7 +22,9 @@ struct MonitorApp: App {
         MenuBarExtra {
             MenuContent().environmentObject(model)
         } label: {
-            Image(systemName: "scope")
+            // The scope, then one dot per rig (or its total RMS, if chosen): see RigStatus.
+            // (one picture: the menu bar shows only one image)
+            if let img = model.menuBarImage { Image(nsImage: img) } else { Image(systemName: "scope") }
         }
     }
 }
@@ -44,6 +46,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             SetupWindow.shared.show(url)
             return
         }
+        // --preview-port <port>: only watch the monitor on that port, for testing the menu against a
+        // throwaway monitor. Leaves the background service alone.
+        if let i = CommandLine.arguments.firstIndex(of: "--preview-port"), i + 1 < CommandLine.arguments.count,
+           let port = Int(CommandLine.arguments[i + 1]) {
+            Model.shared.preview(port)
+            return
+        }
         Model.shared.firstLaunch()
     }
 }
@@ -55,6 +64,16 @@ struct MenuContent: View {
 
     var body: some View {
         Text(model.statusLine)
+        if !model.rigs.isEmpty {
+            Divider()
+            ForEach(model.rigs) { r in
+                Button { model.openPage("/#rig=" + (r.id.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? r.id)) } label: {
+                    Image(nsImage: RigStatus.dot(r.look, flashOn: true))
+                    Text(r.menuLine)
+                }
+            }
+            Toggle("Show Guiding Figures in the Menu Bar", isOn: Binding(get: { model.showFigures }, set: { model.showFigures = $0 }))
+        }
         Divider()
         Button("Open in Browser on This Mac") { model.openPage("/") }
             .keyboardShortcut("o")
@@ -113,6 +132,13 @@ final class Model: ObservableObject {
     @Published var answering = false            // the monitor's web page answers
     @Published var rigCount = 0
     @Published var phoneAddress: String?
+    @Published var rigs: [RigStatus] = []
+    @Published var menuBarImage: NSImage?
+    @Published var showFigures = UserDefaults.standard.bool(forKey: "ShowFigures") {
+        didSet { UserDefaults.standard.set(showFigures, forKey: "ShowFigures"); drawMenuBar() }
+    }
+    private var flashOn = true
+    private var flashTimer: Timer?
 
     private var timer: Timer?
 
@@ -128,6 +154,7 @@ final class Model: ObservableObject {
 
     /// The web page's port from config.toml ([web] port), 8080 if not set, nil if there's no [web].
     var webPort: Int? {
+        if let p = previewPort { return p }
         guard let text = try? String(contentsOf: Paths.config, encoding: .utf8) else {   // the setup page
             UserDefaults.standard.synchronize()
             let p = UserDefaults.standard.integer(forKey: "SetupPort")
@@ -177,7 +204,17 @@ final class Model: ObservableObject {
         Task { await poll() }
     }
 
+    private var previewPort: Int?
+
+    func preview(_ port: Int) {
+        previewPort = port
+        refresh()
+        timer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { _ in Task { @MainActor in await self.poll() } }
+        Task { await poll() }
+    }
+
     func refresh() {
+        if previewPort != nil { running = true; hasConfig = true; return }
         running = Agent.installed
         menuAtLogin = SMAppService.mainApp.status == .enabled
         hasConfig = FileManager.default.fileExists(atPath: Paths.config.path)
@@ -193,11 +230,30 @@ final class Model: ObservableObject {
             let (data, resp) = try await URLSession.shared.data(for: req)
             answering = (resp as? HTTPURLResponse)?.statusCode == 200
             if hasConfig, let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-               let rigs = j["rigs"] as? [Any] {
-                rigCount = rigs.count
+               let list = j["rigs"] as? [[String: Any]] {
+                rigCount = list.count
+                let beat = (j["heartbeat"] as? [String: Any])?["ts"] as? Double ?? 0
+                rigs = list.map { RigStatus($0, bridgeTs: beat) }
+            } else {
+                rigs = []
             }
         } catch {
             answering = false
+            rigs = []    // the monitor isn't answering: the menu says so instead
+        }
+        drawMenuBar()
+    }
+
+    /// Redraws the dots; while a rig is in ALERT its dot flashes, like the LED on the desk display.
+    func drawMenuBar() {
+        menuBarImage = rigs.isEmpty ? nil : RigStatus.menuBar(rigs, figures: showFigures, flashOn: flashOn)
+        let flashing = rigs.contains { $0.look == .alert }
+        if flashing && flashTimer == nil {
+            flashTimer = Timer.scheduledTimer(withTimeInterval: 0.6, repeats: true) { _ in
+                Task { @MainActor in self.flashOn.toggle(); self.drawMenuBar() }
+            }
+        } else if !flashing, let t = flashTimer {
+            t.invalidate(); flashTimer = nil; flashOn = true
         }
     }
 

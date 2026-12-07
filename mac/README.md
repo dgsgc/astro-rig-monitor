@@ -2,7 +2,7 @@
 
 The monitor as an ordinary Mac app: download it, open it, and set up your rigs in its own window. You don't need Terminal or Python. It runs the same monitor as every other way of installing it, with the same settings file, web page, alerts, reports and MQTT.
 
-It sits in the menu bar (the crosshair icon). The monitor runs in the background on its own: it starts when you log in, restarts if it stops, and keeps the Mac from sleeping while it runs (the screen can still sleep). Quitting the menu doesn't stop it.
+It sits in the menu bar: the crosshair icon, then a dot for each rig (green OK, amber WARN, red flashing ALERT, a red ring when an armed rig can't be seen, grey when idle). The monitor runs in the background on its own: it starts when you log in, restarts if it stops, and keeps the Mac from sleeping while it runs (the screen can still sleep). Quitting the menu doesn't stop it.
 
 Needs macOS 13 Ventura or later.
 
@@ -10,8 +10,8 @@ Needs macOS 13 Ventura or later.
 
 | Your Mac | Download |
 |---|---|
-| Apple Silicon (M1 and later) | [Astro-Rig-Monitor-Apple-Silicon.zip](https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v0.1.7/Astro-Rig-Monitor-Apple-Silicon.zip) |
-| Intel | [Astro-Rig-Monitor-Intel.zip](https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v0.1.7/Astro-Rig-Monitor-Intel.zip) |
+| Apple Silicon (M1 and later) | [Astro-Rig-Monitor-Apple-Silicon.zip](https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v0.1.8/Astro-Rig-Monitor-Apple-Silicon.zip) |
+| Intel | [Astro-Rig-Monitor-Intel.zip](https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v0.1.8/Astro-Rig-Monitor-Intel.zip) |
 
 Not sure which? Apple menu → About This Mac: "Chip: Apple M…" is Apple Silicon, "Processor: … Intel" is Intel.
 
@@ -31,6 +31,8 @@ Then choose **Open on Your Phone…** in the menu and scan the QR code.
 | | |
 |---|---|
 | Status | Running and how many rigs, not set up yet, or stopped |
+| A line per rig | What it's doing and its total RMS (frames for a tracker), with its colour. Click one to open that rig's page. |
+| Show Guiding Figures in the Menu Bar | Each rig's total RMS in its colour, instead of the dots |
 | Open in Browser on This Mac | The live web page |
 | Open on Your Phone… | A QR code to scan with your phone's camera, and the address to type or copy. The phone must be on the same WiFi. |
 | Add Rigs or Change Settings… | The setup page, in its own window: add rigs, or start again (the old settings are kept as a backup). After **Save and start** the window shows the monitor's page; close it when you're done. |
@@ -88,6 +90,8 @@ You need Apple's command line tools (`xcode-select --install`). The first build 
 **Signing:** without `SIGN_IDENTITY` the app gets an ad-hoc signature, which is fine on your own Mac. With a code-signing certificate (`SIGN_IDENTITY="Name of certificate" mac/build.sh`), it's signed with the hardened runtime and a secure timestamp. With a Developer ID certificate, add `NOTARY_PROFILE=<notarytool keychain profile>` to have each zip notarised by Apple and the ticket stapled to the app (the released apps are built this way).
 
 **Trying the setup window:** `"…/Astro Rig Monitor.app/Contents/MacOS/Astro Rig Monitor" --setup-window http://localhost:8091/setup` shows only the window for that address and leaves the background service alone (for example, against a throwaway `python -m arm --config /tmp/test/config.toml --setup-port 8091`).
+
+**Trying the menu-bar dots:** `"…/Astro Rig Monitor.app/Contents/MacOS/Astro Rig Monitor" --preview-port 8091` only watches the monitor on that port (a second crosshair appears) and leaves the background service alone. Quit it from its menu.
 
 ### How it works
 

@@ -14,6 +14,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.parse
 import urllib.request
 import webbrowser
 import winreg
@@ -94,6 +95,70 @@ def version_tuple(v: str):
     return tuple(int(x) if x.isdigit() else 0 for x in v.split("."))
 
 
+# --- each rig's status (same rules as the web page and the Mac menu) ----------------------------
+
+STATE_LABEL = {"guiding": "Guiding", "dithering": "Dithering", "settling": "Settling", "star_lost": "Star lost",
+               "stopped": "Stopped", "paused": "Paused", "looping": "Looping", "calibrating": "Calibrating",
+               "busy": "Busy", "idle": "Idle", "unknown": "No data", "imaging": "Imaging",
+               "focusing": "Refocusing", "done": "Done", "error": "Error"}
+COLOURS = {"ok": (0x4f, 0xb0, 0x6d), "warn": (0xf0, 0xa5, 0x30), "alert": (0xe5, 0x53, 0x4b),
+           "fault": (0xe5, 0x53, 0x4b), "idle": (0x8c, 0x8c, 0x8c)}
+SEV = {"idle": 0, "ok": 1, "warn": 2, "fault": 3, "alert": 3}
+
+
+def rig_status(d: dict, beat_ts: float, now: float) -> dict:
+    """One rig from /state.json: name, look (idle/ok/warn/alert, or fault for an armed rig that
+    can't be seen), figure (total RMS, or frames for a tracker) and what it's doing."""
+    s = d.get("state") or {}
+    armed = bool(s.get("armed"))
+    stale = not s or now - (s.get("ts") or 0) > 30 or now - beat_ts > 30
+    level = s.get("level") or "idle"
+    look = ("fault" if armed else "idle") if stale else (level if level in ("ok", "warn", "alert") else "idle")
+    figure = None
+    tr = s.get("tracker") or {}
+    if not stale and s.get("kind") == "tracker" and tr.get("frame") is not None and tr.get("total"):
+        figure = f"frame {tr['frame']}/{tr['total']}"
+    elif not stale and (s.get("screen") or {}).get("total") is not None:
+        figure = f"{s['screen']['total']:.2f}″"
+    state = s.get("state") or ""
+    if not s:
+        text = "Waiting for data"
+    elif stale:
+        text = "No data"
+    elif level in ("warn", "alert") and s.get("reason_text"):
+        text = s["reason_text"]
+    elif s.get("link") == "down":
+        text = "Rig offline"
+    elif state == "busy" and s.get("task"):
+        text = s["task"]
+    elif not armed and s.get("ended"):
+        text = "Finished" if s["ended"] == "plan" else "Finished at dawn"
+    else:
+        text = STATE_LABEL.get(state, state.capitalize())
+    name = s.get("name") or d.get("name") or d.get("id", "?")
+    line = f"{name} · {text}" + (f" · {figure}" if figure else "")
+    return {"id": d.get("id", "?"), "name": name, "look": look, "line": line}
+
+
+def badge_icon(base, look: str):
+    """The tray icon with a dot in the corner for the worst rig: green, amber, red; a red ring when
+    an armed rig can't be seen. No dot while every rig is idle."""
+    from PIL import ImageDraw
+    img = base.convert("RGBA").copy()
+    if look == "idle":
+        return img
+    w, h = img.size
+    r = int(w * 0.24)
+    box = (w - 2 * r - 1, h - 2 * r - 1, w - 1, h - 1)
+    dr = ImageDraw.Draw(img)
+    c = COLOURS[look]
+    if look == "fault":
+        dr.ellipse(box, fill=(20, 20, 20, 255), outline=c + (255,), width=max(2, r // 3))
+    else:
+        dr.ellipse(box, fill=c + (255,), outline=(20, 20, 20, 255), width=max(1, r // 6))
+    return img
+
+
 # --- the model ---------------------------------------------------------------------------------
 
 class Model:
@@ -101,6 +166,7 @@ class Model:
         self.running = False
         self.answering = False
         self.rigs = 0
+        self.rig_list = []
         self.has_config = paths.CONFIG.exists()
         self.port = paths.web_port()
         self.phone = None
@@ -128,9 +194,25 @@ class Model:
                 with urllib.request.urlopen(f"http://127.0.0.1:{self.port}{path}", timeout=3) as r:
                     self.answering = r.status == 200
                     if self.has_config:
-                        self.rigs = len(json.load(r).get("rigs", []))
+                        j = json.load(r)
+                        beat = (j.get("heartbeat") or {}).get("ts") or 0
+                        self.rig_list = [rig_status(d, beat, time.time()) for d in j.get("rigs", [])]
+                        self.rigs = len(self.rig_list)
             except Exception:
                 pass
+        if not self.answering:
+            self.rig_list = []
+
+    @property
+    def worst(self) -> str:
+        return max((r["look"] for r in self.rig_list), key=lambda l: SEV[l], default="idle")
+
+    @property
+    def tooltip(self) -> str:
+        """Hover text: one line per rig (Windows cuts tooltips at 127 characters)."""
+        if not self.rig_list:
+            return "Astro Rig Monitor: " + self.status_line
+        return "\n".join(r["line"] for r in self.rig_list)[:127]
 
 
 # --- actions ------------------------------------------------------------------------------------
@@ -270,9 +352,16 @@ def build_menu(model: Model, act: Actions):
     def do(fn, *a):
         return lambda icon, item: fn(*a)
 
-    return Menu(
+    def rig_items():
+        if not model.rig_list:
+            return []
+        return [Item(r["line"], do(act.open_page, "/#rig=" + urllib.parse.quote(r["id"]))) for r in model.rig_list] \
+            + [Menu.SEPARATOR]
+
+    return Menu(lambda: [
         Item(lambda _: model.status_line, None, enabled=False),
         Menu.SEPARATOR,
+        *rig_items(),
         Item("Open in Browser on This PC", do(act.open_page), default=True, enabled=lambda _: model.has_config),
         Item("Open on Your Phone…", do(act.show_phone), enabled=lambda _: model.phone is not None),
         Menu.SEPARATOR,
@@ -291,7 +380,7 @@ def build_menu(model: Model, act: Actions):
         Item("Check for Updates…", do(act.check_updates)),
         Item("About Astro Rig Monitor", do(act.about)),
         Item("Quit Icon (the Monitor Keeps Running)", lambda icon, item: icon.stop()),
-    )
+    ])
 
 
 def ensure_task() -> bool:
@@ -318,9 +407,12 @@ def main(argv=None):
     model = Model()
     act = Actions(model)
     if "--check" in argv:                     # tests: everything but the icon's message loop
-        build_menu(model, act)
+        menu = build_menu(model, act)
         model.refresh()
         print(model.status_line)
+        for item in menu.items:
+            print(" ", item.text)
+        print("worst:", model.worst)
         return 0
     if not single_instance():
         act.open_page() if model.has_config else act.open_setup()
@@ -333,14 +425,19 @@ def main(argv=None):
         fresh = ensure_task()
     except Exception as e:
         message("Couldn't start the monitor", str(e))
-    icon = pystray.Icon("Astro Rig Monitor", Image.open(paths.ICON), "Astro Rig Monitor", build_menu(model, act))
+    base = Image.open(paths.ICON)
+    icon = pystray.Icon("Astro Rig Monitor", base, "Astro Rig Monitor", build_menu(model, act))
 
     def poll(icon):
         icon.visible = True
         opened = False
+        shown = None
         while True:
             model.refresh()
-            icon.title = "Astro Rig Monitor: " + model.status_line
+            icon.title = model.tooltip
+            if model.worst != shown:
+                shown = model.worst
+                icon.icon = badge_icon(base, shown)
             icon.update_menu()
             if fresh and not opened and not model.has_config and model.answering:
                 act.open_setup()                # first run: straight to the setup page
