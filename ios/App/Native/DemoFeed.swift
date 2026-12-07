@@ -101,7 +101,7 @@ final class DemoFeed {
             d["level"] = r.level ?? "ok"
             d["reason"] = r.reason == nil ? NSNull() : (lost ? "star_lost" : "rms_high") as Any
             d["reason_text"] = r.reason ?? NSNull() as Any
-            d["since"] = began - (lost ? 40 : 190)
+            d["since"] = began - (lost ? 40 : 7400 + Double(k) * 1300)
             d["screen"] = screen
             d["alert_total"] = total
             d["last_good_total"] = total
@@ -110,7 +110,7 @@ final class DemoFeed {
             d["star_mass"] = 9100 - k * 400
             d["hfd"] = 2.3 + Double(k) * 0.2
             d["last_frame_ts"] = lost ? began - 40 : now - 1
-            d["guiding_since"] = began - 2700 - Double(k) * 600
+            d["guiding_since"] = began - 7600 - Double(k) * 1300
             d["dithers"] = 7 + k
             d["settle_fails"] = 0
             d["ended"] = NSNull()
