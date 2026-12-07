@@ -141,6 +141,11 @@ final class MonitorFeed: ObservableObject {
     private var task: Task<Void, Never>?
     private var demo: DemoFeed?
     var isDemo: Bool { demo != nil }
+    /// Demo rigs without the demo labels, for App Store and web page screenshots only. Never set by the app:
+    /// launch with `-ScreenshotMode YES` (or `defaults write … ScreenshotMode -bool YES`).
+    static var screenshotMode: Bool { UserDefaults.standard.bool(forKey: "ScreenshotMode") }
+    /// The demo hides as an ordinary monitor in screenshot mode.
+    var showsDemo: Bool { isDemo && !Self.screenshotMode }
 
     var now: Double { Date().timeIntervalSince1970 + offset }
 

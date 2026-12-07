@@ -95,5 +95,11 @@ extension RigActivityAttributes.ContentState {
         .init(id: "b", name: "Newtonian", look: "warn", figure: "1.21", text: "RMS high for 30 s"),
         .init(id: "c", name: "RC8", look: "alert", figure: "1.84", text: "Star lost"),
         .init(id: "d", name: "Tracker", look: "ok", figure: "12/40", text: "Imaging"),
-    ], worst: "alert", ts: Date().timeIntervalSince1970) }
+    ], worst: "alert", ts: sampleTime) }
+
+    /// Now, or for screenshots a fixed time (`-ScreenshotTime <seconds since 1970>`) to match the status bar.
+    private static var sampleTime: TimeInterval {
+        let t = UserDefaults.standard.double(forKey: "ScreenshotTime")
+        return t > 0 ? t : Date().timeIntervalSince1970
+    }
 }

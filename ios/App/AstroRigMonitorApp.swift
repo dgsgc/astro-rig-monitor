@@ -69,7 +69,7 @@ struct ContentView: View {
             .navigationTitle("Rig Monitor")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { LinkDot(link: feed.link, demo: feed.isDemo) }
+                ToolbarItem(placement: .topBarLeading) { LinkDot(link: feed.isDemo && !feed.showsDemo ? .live : feed.link, demo: feed.showsDemo) }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Toggle(isOn: $keepOn) { Label("Keep screen on", systemImage: "iphone") }

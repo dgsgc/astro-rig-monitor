@@ -12,7 +12,7 @@ struct OverviewView: View {
             let now = feed.now
             ScrollView {
                 VStack(spacing: 12) {
-                    if feed.isDemo { DemoBanner(openSettings: openSettings) }
+                    if feed.showsDemo { DemoBanner(openSettings: openSettings) }
                     if case .failed(let why) = feed.link, feed.rigs.isEmpty {
                         ProblemView(text: why, openSettings: openSettings)
                     } else if feed.rigs.isEmpty {
@@ -26,7 +26,7 @@ struct OverviewView: View {
                         .buttonStyle(.plain)
                     }
                     if !feed.rigs.isEmpty {
-                        Footer(version: feed.version)
+                        Footer(version: MonitorFeed.screenshotMode && feed.isDemo ? "0.3.10" : feed.version)
                     }
                 }
                 .padding(.horizontal, 16)
