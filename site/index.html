@@ -71,6 +71,7 @@ header nav a:hover { color: var(--text); }
 .shot { border-radius: var(--r); border: 1px solid var(--line); overflow: hidden; background: #000; }
 .cap { font-size: 14px; color: var(--text2); margin-top: 8px; }
 .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 22px; }
 .phone { aspect-ratio: 600 / 1298; }
 .phone img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
 
@@ -131,7 +132,7 @@ footer a { color: var(--text2); }
   section { padding: 48px 0; }
 }
 @media (max-width: 520px) {
-  .grid3 { grid-template-columns: 1fr 1fr; }
+  .grid3, .grid4 { grid-template-columns: 1fr 1fr; }
   .grid3 > :nth-child(3) { display: none; }
   .wrap { padding: 0 16px; }
   .btn { width: 100%; justify-content: center; }
@@ -213,7 +214,7 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
   <p class="small">Free and open source. Read-only: it never sends a command to your rigs, so it can't upset a running plan.</p>
   <div class="devices">
     <div class="tablet"><div class="screen"><img src="img/desktop-overview.jpg" width="1600" height="1000" alt="Four rigs on one page on a tablet: two guiding well, one with RMS creeping up, one that has lost its star"></div></div>
-    <div class="handset"><div class="screen"><img src="img/phone-kkro-alert.jpg" width="600" height="1615" alt="The rig in alert, opened on a phone: guide graph, stats and sky camera"></div></div>
+    <div class="handset"><div class="screen"><img src="img/iphone-overview.jpg" width="600" height="1304" alt="The iPhone app: a card for each rig, one in warning and one in alert"></div></div>
   </div>
   <p class="cap">A demo night with four rigs: two guiding well, one with RMS creeping up (warning), one that has lost its guide star (alert), opened on the phone.</p>
 </div>
@@ -223,7 +224,7 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
     <h2>Why it helps</h2>
     <div class="points">
       <div class="point"><h3>All rigs at a glance</h3><p>Total RMS, RA/Dec, guide-star SNR and a 10-minute trend for every rig, on your phone, tablet or computer. ASIAIR and N.I.N.A. rigs side by side, with no switching between apps or devices.</p></div>
-      <div class="point"><h3>Alerts only when it matters</h3><p>RMS too high, star lost, guiding stopped and not back, a rig gone offline. One bad frame never alerts. Free phone alerts through ntfy, or Discord.</p></div>
+      <div class="point"><h3>Alerts only when it matters</h3><p>RMS too high, star lost, guiding stopped and not back, a rig gone offline. One bad frame never alerts. On your Lock Screen with the iPhone app, or free phone alerts through ntfy, or Discord.</p></div>
       <div class="point"><h3>Knows a routine pause from a problem</h3><p>Dithers, autofocus, filter changes, gotos and meridian flips don't set it off. An autofocus or flip that never finishes does.</p></div>
       <div class="point"><h3>Quiet when the night's done</h3><p>A rig disarms itself when its plan finishes or the sun comes up, so you're not woken by a rig that's simply parked.</p></div>
       <div class="point"><h3>A report every morning</h3><p>One page per night: each rig's guiding through the night, every alert, and why each pause happened.</p></div>
@@ -233,15 +234,26 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
   </div>
 </section>
 
-<section>
+<section id="iphone">
   <div class="wrap">
-    <h2>On your phone</h2>
-    <p class="muted">Add it to your Home Screen and it opens like an app. Tap a rig for its guide graph.</p>
-    <div class="grid3">
-      <div><div class="shot phone"><img src="img/phone-overview.jpg" width="600" height="1298" alt="All rigs on a phone" loading="lazy"></div><p class="cap">All rigs</p></div>
-      <div><div class="shot phone"><img src="img/phone-kkro-alert.jpg" width="600" height="1615" alt="A rig in alert on a phone" loading="lazy"></div><p class="cap">A rig in alert</p></div>
-      <div><div class="shot phone"><img src="img/phone-sqa55-detail.jpg" width="600" height="1883" alt="A rig's guide graph on a phone" loading="lazy"></div><p class="cap">A rig's guide graph and stats</p></div>
+    <h2>On your phone: the iPhone app</h2>
+    <p class="muted">Every armed rig on your Lock Screen, a card for each rig in the app, and an alert when one needs you. <b>Android app coming soon.</b></p>
+    <div class="grid4">
+      <div><div class="shot phone"><img src="img/iphone-lock.jpg" width="600" height="1304" alt="iPhone Lock Screen with a Live Activity listing four example rigs and their total RMS" loading="lazy"></div><p class="cap">On the Lock Screen</p></div>
+      <div><div class="shot phone"><img src="img/iphone-overview.jpg" width="600" height="1304" alt="The app's main screen: a card per rig with total RMS, RA/Dec, SNR and a trend line" loading="lazy"></div><p class="cap">All rigs</p></div>
+      <div><div class="shot phone"><img src="img/iphone-detail.jpg" width="600" height="1304" alt="A rig's screen: the last 100 frames, its figures, target, sub count and filter" loading="lazy"></div><p class="cap">A rig's guide graph and figures</p></div>
+      <div><div class="shot phone"><img src="img/iphone-alert.jpg" width="600" height="1304" alt="A rig in ALERT after losing its star" loading="lazy"></div><p class="cap">A rig in alert</p></div>
     </div>
+    <ul class="small" style="margin-top:18px;padding-left:20px">
+      <li>The Live Activity starts when you arm the first rig, stays up to date, and ends when every rig has finished. On iPhones with a Dynamic Island it shows there too.</li>
+      <li>The phone lights up on a WARN or ALERT, with a sound on ALERT. Optional lasting alerts stay in Notification Centre in case you weren't looking.</li>
+      <li>One tick on the setup page turns it on: <b>Use the Astro Rig Monitor iPhone app</b>. The app finds the monitor on your home Wi-Fi, or scan the QR code from <b>Open on Your Phone…</b> in the Mac menu. After that it works away from home too.</li>
+      <li>Updates reach your phone through Apple's push service, by way of the project's small push relay, which only passes them on and keeps nothing. The app collects no data.</li>
+      <li>A demo mode lets you try it without a rig.</li>
+    </ul>
+    <p class="small" style="margin-top:12px"><b>Coming to the App Store:</b> the iPhone app is in testing now. It needs iOS 18. Can't wait? You can build it yourself with Xcode on a Mac, using a paid Apple Developer account for your own push key: <a href="https://github.com/dgsgc/astro-rig-monitor/blob/main/ios/README.md">how to set it up</a>.</p>
+    <p class="small" style="margin-top:8px"><b>Any other phone:</b> the monitor's web page works in every phone's browser. Add it to your Home Screen and it opens like an app.</p>
+    <p class="small" style="margin-top:8px"><a href="support/">iPhone app help</a> · <a href="privacy/">Privacy</a></p>
   </div>
 </section>
 
@@ -272,23 +284,6 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
   </div>
 </section>
 
-<section id="iphone">
-  <div class="wrap">
-    <h2>Optional: your rigs on the iPhone Lock Screen</h2>
-    <p class="muted">A Live Activity shows every armed rig on your Lock Screen, and in the Dynamic Island on iPhones that have one: a dot in its level colour, what it's doing, and its total RMS, or frames done for a tracker.</p>
-    <div class="shot" style="margin-top:22px;max-width:640px"><img src="img/iphone-live-activity.jpg" width="1000" height="630" alt="iPhone Lock Screen with four example rigs: one guiding well, one with RMS high, one that has lost its star, and a tracker 12 frames into 40" loading="lazy"></div>
-    <p class="cap">Example rigs on the Lock Screen.</p>
-    <ul class="small" style="margin-top:14px;padding-left:20px">
-      <li>The monitor starts it when you arm the first rig, keeps it up to date and ends it when every rig has finished.</li>
-      <li>The phone lights up on a WARN or ALERT, with a sound on ALERT. Optional lasting alerts stay in Notification Centre in case you weren't looking.</li>
-      <li>Turn it on with one tick on the setup page: <b>Use the Astro Rig Monitor iPhone app</b>. The app finds the monitor on your home Wi-Fi by itself, or scan the QR code from <b>Open on Your Phone…</b> in the Mac menu. (On Windows, finding it by itself needs Bonjour, which comes with iTunes.)</li>
-      <li>Updates reach your phone through Apple's push service, by way of the project's small push relay, which only passes them on and keeps nothing. No Apple developer key of your own needed.</li>
-      <li>The app also shows all your rigs on its own screens, and has a demo mode to try it without a rig.</li>
-    </ul>
-    <p class="small" style="margin-top:12px"><b>Coming to the App Store:</b> the iPhone app is in testing now. It needs iOS 18. Can't wait? You can build it yourself with Xcode on a Mac, using a paid Apple Developer account for your own push key: <a href="https://github.com/dgsgc/astro-rig-monitor/blob/main/ios/README.md">how to set it up</a>.</p>
-    <p class="small" style="margin-top:8px"><a href="support/">iPhone app help</a> · <a href="privacy/">Privacy</a></p>
-  </div>
-</section>
 
 <section id="install">
   <div class="wrap">
@@ -343,7 +338,7 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
       <li><h3>Add each rig</h3><p>Pick <b>ASIAIR</b> or <b>PHD2</b> (for N.I.N.A. rigs), type its address, and press <b>Listen to detect its settings</b> while it's guiding. It fills in the rest.</p></li>
       <li><h3>Set its levels</h3><p>WARN and ALERT, in total RMS. A good start is WARN at about half your imaging pixel scale. Adjust after the first night's report.</p></li>
       <li><h3>Get alerts on your phone</h3><p>Install the free <a href="https://ntfy.sh">ntfy</a> app and subscribe to the topic the setup page gives you. <b>Send Test Notification</b> in the menu checks it works.</p></li>
-      <li><h3>Put it on your phone</h3><p><b>Open on Your Phone…</b> in the menu shows a QR code. Then Share → <b>Add to Home Screen</b>, and it opens like an app.</p></li>
+      <li><h3>Put it on your phone</h3><p>Tick <b>Use the Astro Rig Monitor iPhone app</b> on the setup page, then let the app find your monitor, or scan the QR code from <b>Open on Your Phone…</b> in the menu. On any other phone, open that QR code and choose <b>Add to Home Screen</b>.</p></li>
     </ol>
     <p class="small" style="margin-top:22px">Optional: add your location so rigs disarm themselves at dawn, an all-sky camera to see if it's cloud, and the ASIAIR app port for target, sub count and autofocus. All the settings are in the <a href="https://github.com/dgsgc/astro-rig-monitor/blob/main/docs/configuration.md" id="openSettings">settings guide</a>.</p>
   </div>
