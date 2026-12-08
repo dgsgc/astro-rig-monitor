@@ -112,7 +112,7 @@ struct LockScreenView: View {
     var state: RigActivityAttributes.ContentState
     var stale: Bool
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Image(systemName: "scope")
                 Text("Astro Rig Monitor").font(.caption.weight(.semibold))
@@ -128,10 +128,13 @@ struct LockScreenView: View {
             .foregroundStyle(.white.opacity(0.8))
             RigRows(rigs: state.rigs, stale: stale, compact: false)
         }
-        .padding(14)
+        .padding(.horizontal, 14).padding(.vertical, 11)
     }
 }
 
+/// A row per rig in fixed columns, so short and long names line up: dot, name (all the room left),
+/// a small 10-minute graph, the figure. The words go on a small line underneath, only for a rig
+/// that needs a look (or a tracker), so a calm night is one line per rig.
 struct RigRows: View {
     var rigs: [RigActivityAttributes.Rig]
     var stale: Bool
@@ -140,21 +143,73 @@ struct RigRows: View {
         if rigs.isEmpty {
             Text("No rigs armed").font(.subheadline).foregroundStyle(.secondary)
         }
-        VStack(alignment: .leading, spacing: compact ? 3 : 5) {
+        // The Lock Screen gives about 160 points: up to 6 lines fit, so with many rigs needing a look
+        // the words move up beside the names instead of onto a line of their own.
+        let wordLines = stale ? 0 : rigs.filter(\.showsText).count
+        let inline = rigs.count + wordLines > 6
+        VStack(alignment: .leading, spacing: compact ? 2 : 3) {
             ForEach(rigs) { r in
-                HStack(spacing: 8) {
-                    LookDot(look: stale ? "idle" : r.look)
-                    Text(r.name).font(.subheadline.weight(.semibold)).lineLimit(1)
-                    Text(r.text).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                    Spacer(minLength: 4)
-                    if let f = r.figureText {
-                        Text(f).font(.subheadline.monospacedDigit().weight(.semibold))
+                let look = stale ? "idle" : r.look
+                let words = !stale && r.showsText
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 8) {
+                        LookDot(look: look)
+                        HStack(spacing: 6) {
+                            Text(r.name).font(.subheadline.weight(.semibold)).lineLimit(1).truncationMode(.tail)
+                                .layoutPriority(1)
+                            if inline && words {
+                                Text(r.text).font(.caption).lineLimit(1).foregroundStyle(textColor(look))
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        Sparkline(points: stale ? nil : r.trend, lim: r.lim, color: r.color)
+                            .frame(width: compact ? 54 : 70, height: 16)
+                        Text(r.figureText ?? "").font(.subheadline.monospacedDigit().weight(.semibold))
                             .foregroundStyle(stale ? .gray : r.color)
+                            .lineLimit(1).frame(width: 54, alignment: .trailing)
+                    }
+                    if words && !inline {        // stale: the header says so, one line per rig
+                        Text(r.text).font(.caption).lineLimit(1)
+                            .foregroundStyle(textColor(look))
+                            .padding(.leading, 18)
                     }
                 }
             }
         }
         .foregroundStyle(.white)
+    }
+
+    private func textColor(_ look: String) -> Color {
+        switch look {
+        case "warn": return Look.color("warn")
+        case "alert", "fault": return Color(red: 0xf7 / 255, green: 0xa1 / 255, blue: 0x9b / 255)
+        default: return .white.opacity(0.55)
+        }
+    }
+}
+
+/// The rig's total RMS over the last 10 minutes, from 0 up to its alert level (or higher, if it went
+/// higher), so a line near the top means trouble. Gaps (no guiding) break the line.
+struct Sparkline: View {
+    var points: [Double?]?
+    var lim: Double?
+    var color: Color
+    var body: some View {
+        Canvas { ctx, size in
+            guard let pts = points, pts.count > 1 else { return }
+            let top = max(lim ?? 1.5, pts.compactMap { $0 }.max() ?? 0) * 1.05
+            guard top > 0 else { return }
+            let dx = size.width / CGFloat(pts.count - 1)
+            var path = Path()
+            var drawing = false
+            for (i, v) in pts.enumerated() {
+                guard let v else { drawing = false; continue }
+                let p = CGPoint(x: CGFloat(i) * dx, y: size.height * (1 - CGFloat(min(v, top) / top)))
+                if drawing { path.addLine(to: p) } else { path.move(to: p); drawing = true }
+            }
+            ctx.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
+        }
+        .accessibilityHidden(true)
     }
 }
 

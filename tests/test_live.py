@@ -78,6 +78,15 @@ class RowTest(unittest.TestCase):
         r = rig_row("a", "A", state(level="alert", reason_text="Star lost 40 s"), 1000, 1001)
         self.assertEqual((r["look"], r["text"]), ("alert", "Star lost 40 s"))
 
+    def test_trend_for_the_graph(self):
+        pts = [None] * 5 + [0.512, 0.6] * 15
+        r = rig_row("a", "A", state(thresholds={"alert": 1.5}), 1000, 1001, pts)
+        self.assertEqual(len(r["trend"]), 30)
+        self.assertEqual((r["trend"][-2:], r["lim"]), ([0.51, 0.6], 1.5))
+        self.assertNotIn("trend", rig_row("a", "A", state(), 1000, 1100, pts))            # stale: no graph
+        self.assertNotIn("trend", rig_row("a", "A", state(kind="tracker"), 1000, 1001, pts))
+        self.assertNotIn("trend", rig_row("a", "A", state(), 1000, 1001, [None, None]))
+
     def test_pick_keeps_worst(self):
         rows = [{"look": l} for l in ("ok", "ok", "alert", "ok", "warn")]
         self.assertEqual([r["look"] for r in pick(rows, 4)], ["ok", "ok", "alert", "warn"])
@@ -150,6 +159,14 @@ class LiveTest(unittest.TestCase):
         self.step()
         self.assertEqual(self.apns.sent[-1][1]["event"], "end")
         self.assertIsNone(self.live.devices["phone1"]["activity"])
+
+    def test_trend_goes_in_the_push(self):
+        self.feed(a=state(name="A", thresholds={"alert": 1.5}), b=state(armed=False))
+        self.live.publish("rig/a/trend", {"v": 1, "total": [0.5, None, 0.7]})
+        self.step()
+        rig = self.apns.sent[-1][1]["content-state"]["rigs"][0]
+        self.assertEqual((rig["trend"], rig["lim"]), ([0.5, None, 0.7], 1.5))
+        self.assertLess(len(json.dumps({"aps": self.apns.sent[-1][1]})), 4096)
 
     def test_rise_to_warn_no_banner_unless_asked(self):
         self.feed(a=state(name="A"))

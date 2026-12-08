@@ -6,6 +6,8 @@ push service (arm/apns.py), so the phone can be anywhere.
 
 - When the first rig is armed, the monitor starts the activity on every registered phone
   (push-to-start, iOS 17.2+). When every rig is disarmed (plan finished, dawn) it ends it.
+- Each guiding rig's row carries its last 10 minutes of total RMS (from its trend message) and its
+  alert level, for a small graph on the phone; the payload stays well under Apple's 4 KB.
 - iOS ends an activity after 8 hours, so the monitor ends it and starts a fresh one before that.
 - Routine updates go at low priority, at most one a minute and only when something shown
   changes; a rig rising to WARN or ALERT goes straight away at high priority, with an alert
@@ -48,8 +50,14 @@ DISMISS_S = 1800        # an ended activity stays on the Lock Screen this long
 ATTRIBUTES_TYPE = "RigActivityAttributes"    # the Swift type name in the app; must match
 
 
-def rig_row(rid: str, name: str, s: Optional[dict], beat_ts: float, now: float) -> dict:
-    """One rig as the phone shows it. Same rules as the web page, the Mac menu bar and the tray."""
+TREND_KEEP = 30         # the last 10 minutes of the rig's trend (one point every 20 s)
+
+
+def rig_row(rid: str, name: str, s: Optional[dict], beat_ts: float, now: float,
+            trend: Optional[list] = None) -> dict:
+    """One rig as the phone shows it. Same rules as the web page, the Mac menu bar and the tray.
+    `trend` is the rig's trend message's total RMS points; guiding rigs get the last 10 minutes
+    (`trend`, None for a gap) and their alert level (`lim`) for the phone's small graph."""
     s = s or {}
     armed = bool(s.get("armed"))
     stale = not s or now - (s.get("ts") or 0) > STALE_S or now - beat_ts > STALE_S
@@ -76,8 +84,16 @@ def rig_row(rid: str, name: str, s: Optional[dict], beat_ts: float, now: float) 
         text = "Finished" if s["ended"] == "plan" else "Finished at dawn"
     else:
         text = STATE_LABEL.get(state, state.capitalize())
-    return {"id": rid, "name": s.get("name") or name, "look": look, "figure": figure, "text": text[:40],
-            "armed": armed}
+    row = {"id": rid, "name": s.get("name") or name, "look": look, "figure": figure, "text": text[:40],
+           "armed": armed}
+    if trend and not stale and s.get("kind") != "tracker":
+        pts = [None if v is None else round(float(v), 2) for v in trend[-TREND_KEEP:]]
+        if any(v is not None for v in pts):
+            row["trend"] = pts
+            lim = (s.get("thresholds") or {}).get("alert")
+            if lim:
+                row["lim"] = round(float(lim), 2)
+    return row
 
 
 def pick(rows: List[dict], n: int) -> List[dict]:
@@ -106,6 +122,7 @@ class LiveActivities:
         self.clock = clock
         self.lock = threading.Lock()
         self.states: Dict[str, dict] = {}
+        self.trends: Dict[str, list] = {}
         self.beat_ts = 0.0
         self.path = settings.devices_file
         self.devices: Dict[str, dict] = self._load()
@@ -122,6 +139,9 @@ class LiveActivities:
         elif len(parts) == 3 and parts[0] == "rig" and parts[2] == "state" and isinstance(payload, dict):
             with self.lock:
                 self.states[parts[1]] = payload
+        elif len(parts) == 3 and parts[0] == "rig" and parts[2] == "trend" and isinstance(payload, dict):
+            with self.lock:
+                self.trends[parts[1]] = list(payload.get("total") or [])
 
     # ---- the phone's side (POST /api/ios/register)
 
@@ -177,8 +197,8 @@ class LiveActivities:
 
     def rows(self, now: float) -> List[dict]:
         with self.lock:
-            states, beat = dict(self.states), self.beat_ts
-        return [rig_row(rid, name, states.get(rid), beat, now) for rid, name in self.rigs.items()]
+            states, trends, beat = dict(self.states), dict(self.trends), self.beat_ts
+        return [rig_row(rid, name, states.get(rid), beat, now, trends.get(rid)) for rid, name in self.rigs.items()]
 
     def step(self, now: float):
         all_rows = self.rows(now)
@@ -205,7 +225,8 @@ class LiveActivities:
     # ---- pushes
 
     def _content(self, rows: List[dict], now: float) -> dict:
-        return {"rigs": [{k: r[k] for k in ("id", "name", "look", "figure", "text")} for r in rows],
+        return {"rigs": [{k: r[k] for k in ("id", "name", "look", "figure", "text", "trend", "lim") if k in r}
+                         for r in rows],
                 "worst": worst(rows), "ts": int(now)}
 
     def _alert(self, rows: List[dict]) -> dict:
@@ -273,7 +294,8 @@ class LiveActivities:
 
     def _update(self, dev: str, d: dict, act: dict, rows: List[dict], now: float):
         key = json.dumps([(r["id"], r["look"], r["text"],
-                           round(float(r["figure"]), 1) if r["figure"] and "/" not in r["figure"] else r["figure"])
+                           round(float(r["figure"]), 1) if r["figure"] and "/" not in r["figure"] else r["figure"],
+                           [None if v is None else round(v, 1) for v in r.get("trend") or []])
                           for r in rows])
         w = worst(rows)
         rose = RANK[w] > RANK[act.get("last_worst", "idle")] and RANK[w] >= RANK["warn"]

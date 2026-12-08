@@ -11,6 +11,8 @@ struct RigActivityAttributes: ActivityAttributes {
         var look: String        // idle, ok, warn, alert, or fault (an armed rig that can't be seen)
         var figure: String?     // total RMS ("0.63"), or frames for a tracker ("12/40")
         var text: String        // what the rig is doing
+        var trend: [Double?]?   // total RMS over the last 10 minutes (guiding rigs; nil = a gap)
+        var lim: Double?        // the rig's alert level, the top of the small graph's scale
     }
 
     struct ContentState: Codable, Hashable {
@@ -24,6 +26,8 @@ struct RigActivityAttributes: ActivityAttributes {
 
 extension RigActivityAttributes.Rig {
     var color: Color { Look.color(look) }
+    /// Words go on a small line under the rig, only when it needs a look.
+    var showsText: Bool { look != "ok" }
     /// The figure with its unit: arcseconds for guiding, nothing for a tracker's frame count.
     var figureText: String? {
         guard let f = figure else { return nil }
@@ -91,11 +95,29 @@ struct AppBadge: View {
 extension RigActivityAttributes.ContentState {
     /// Made-up rigs, for demo mode's sample Live Activity.
     static var sample: Self { Self(rigs: [
-        .init(id: "a", name: "Refractor", look: "ok", figure: "0.62", text: "Guiding"),
-        .init(id: "b", name: "Newtonian", look: "warn", figure: "1.21", text: "RMS high for 30 s"),
-        .init(id: "c", name: "RC8", look: "alert", figure: "1.84", text: "Star lost"),
+        .init(id: "a", name: "Refractor", look: "ok", figure: "0.62", text: "Guiding",
+              trend: wave(0.6, 0.06), lim: 1.5),
+        .init(id: "b", name: "Newtonian", look: "warn", figure: "1.21", text: "RMS high for 30 s",
+              trend: rising, lim: 1.5),
+        .init(id: "c", name: "RC8", look: "alert", figure: "1.84", text: "Star lost",
+              trend: lost, lim: 1.5),
         .init(id: "d", name: "Tracker", look: "ok", figure: "12/40", text: "Imaging"),
     ], worst: "alert", ts: sampleTime) }
+
+    private static func wave(_ mid: Double, _ amp: Double) -> [Double?] {
+        (0..<30).map { (i: Int) -> Double? in
+            let x = Double(i)
+            return mid + amp * sin(x * 0.9) + amp * 0.5 * cos(x * 2.3)
+        }
+    }
+    private static var rising: [Double?] {
+        (0..<30).map { (i: Int) -> Double? in 0.7 + Double(i) * 0.018 + (i % 3 == 0 ? 0.05 : 0) }
+    }
+    private static var lost: [Double?] {
+        let head: [Double?] = Array(wave(0.55, 0.05).prefix(24))
+        let tail: [Double?] = [0.9, 1.3, 1.84, nil, nil, nil]
+        return head + tail
+    }
 
     /// Now, or for screenshots a fixed time (`-ScreenshotTime <seconds since 1970>`) to match the status bar.
     private static var sampleTime: TimeInterval {
