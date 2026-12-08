@@ -54,6 +54,15 @@ struct RigCard: View {
                     StatusLine(row: row, state: s, now: now)
                     if let s, s.isTracker {
                         TrackerFacts(s: s)
+                    } else if let target = s?.planTarget {     // what's being imaged and how far along
+                        VStack(alignment: .leading, spacing: 1) {
+                            Label(target, systemImage: "camera.aperture").lineLimit(1).truncationMode(.middle)
+                                .foregroundStyle(Theme.text)
+                            if let p = s?.planProgress {
+                                Text(p).lineLimit(1).foregroundStyle(Theme.text2).padding(.leading, 26)
+                            }
+                        }
+                        .font(.subheadline.monospacedDigit())
                     }
                     if let t = s?.last_frame_ts, !(s?.isTracker ?? false) {
                         let snr = s?.snr.map { "SNR \(Int($0)) · " } ?? ""

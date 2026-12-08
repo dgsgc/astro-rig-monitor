@@ -53,6 +53,21 @@ struct RigState: Decodable, Equatable {
     var tracker: Tracker?
 
     var isTracker: Bool { kind == "tracker" }
+
+    /// What's being imaged, for the main screen: the target, then "Ha · 23/40" (ASIAIR plan) or
+    /// "OIII · 43 tonight" (N.I.N.A., which has no planned total). Nil without plan details.
+    var planTarget: String? { app?.plan?.target }
+    var planProgress: String? {
+        guard let a = app, let p = a.plan, p.target != nil else { return nil }
+        var parts: [String] = []
+        if let f = a.filter { parts.append(f) }
+        if let total = p.target_total, total > 0 {
+            parts.append("\(p.target_done ?? 0)/\(total)")
+        } else if let n = p.target_done {
+            parts.append("\(n) tonight")
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
 }
 
 struct Trend: Decodable, Equatable { var step: Double?; var total: [Double?] }
