@@ -8,6 +8,8 @@ final class DemoFeed {
     private let deliver: (Data) -> Void
     private var timer: Timer?
     private var n = 1000
+    /// Rigs the viewer disarmed in the demo (the Arm button works there too, on the made-up rigs only).
+    var disarmed: Set<String> = []
     private let began = Date().timeIntervalSince1970
     private var hist: [String: (ra: [Double], dec: [Double], dither: [Int], n0: Int)] = [:]
     private var trend: [String: [Double?]] = [:]
@@ -106,9 +108,9 @@ final class DemoFeed {
             let screen: [String: Any] = ["total": total, "ra": ra, "dec": dec,
                                          "peak": (h.ra.map(abs).max() ?? 0) * 1.2, "frames": h.ra.count]
             let dew: Any = k == 1 ? ["online": true, "spread": 3.4, "duty": 40, "warn": false] as [String: Any] : NSNull()
-            var d: [String: Any] = ["v": 1, "ts": now, "name": r.name, "link": "up", "task": NSNull(), "armed": true]
+            var d: [String: Any] = ["v": 1, "ts": now, "name": r.name, "link": "up", "task": NSNull(), "armed": !disarmed.contains(r.id)]
             d["state"] = lost ? "star_lost" : "guiding"
-            d["level"] = r.level ?? "ok"
+            d["level"] = disarmed.contains(r.id) ? "idle" : r.level ?? "ok"
             d["reason"] = r.reason == nil ? NSNull() : (lost ? "star_lost" : "rms_high") as Any
             d["reason_text"] = r.reason ?? NSNull() as Any
             d["since"] = began - (lost ? 40 : 7400 + Double(k) * 1300)
@@ -131,7 +133,7 @@ final class DemoFeed {
         let frame = 12 + Int(now - began) / 120
         send(["t": "state", "rig": "tracker", "d": [
             "v": 1, "ts": now, "name": "Tracker", "kind": "tracker", "link": "up", "state": "imaging",
-            "level": "ok", "armed": true, "since": began - 1500, "guiding_since": began - 1500,
+            "level": disarmed.contains("tracker") ? "idle" : "ok", "armed": !disarmed.contains("tracker"), "since": began - 1500, "guiding_since": began - 1500,
             "tracker": ["state_text": "Exposing", "frame": min(frame, 40), "total": 40, "remaining_s": 3360,
                         "star_size": 7.8, "stars": 412, "dithers": 11],
         ]])

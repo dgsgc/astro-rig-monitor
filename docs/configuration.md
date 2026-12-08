@@ -231,7 +231,7 @@ bundle_id = "com.yourname.rigmonitor"            # as you built the app
 ## Web page
 
 - **Open it** at `http://<computer>:8080` on the home network. From elsewhere, use a VPN such as Tailscale; don't forward a router port to it.
-- **It can't change anything:** no arm/disarm or other commands, so a stray tap can't silence a rig.
+- **Arm and Disarm:** tap a rig's ARMED / DISARMED badge to turn its alerts on or off (disarming asks first, so a stray tap can't silence a rig). Only the monitor's alerting changes; nothing is sent to the rig. It works from the LAN or Tailscale only.
 - **It notices stale data itself:** if it loses the program, it shows a red banner, and rigs that were armed show as alerts.
 - **Night mode** (the moon) turns the page dim red, to keep your night vision. **Keep screen on** stops the screen of the phone, tablet or computer showing the page from going to sleep (in browsers that support it); it reads **Screen stays on** while it works. It has nothing to do with the computer running the monitor, which stays awake by itself. On iOS, *Share → Add to Home Screen* opens it full screen like an app.
 - Up to 20 viewers at once, a few KB/s each.

@@ -110,6 +110,9 @@ body.detail #detail { display: block; }
 .badge.warn { background: var(--amber); color: #2a1a00; }
 .badge.alert { background: var(--red); color: #fff; animation: blink 0.5s steps(2) infinite; }
 .dstate { color: var(--text2); }
+.armbtn { font: inherit; font-size: 12px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; border-radius: 6px; padding: 2px 8px; background: none; color: var(--text2); border: 1px solid var(--grey); cursor: pointer; }
+.armbtn.off { color: var(--muted); }
+.armbtn:disabled { opacity: .5; cursor: default; }
 .panel { background: var(--row); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
 .graph-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; color: var(--muted); margin-bottom: 6px; gap: 10px; flex-wrap: wrap; }
 .legend span { margin-left: 10px; white-space: nowrap; }
@@ -123,6 +126,16 @@ canvas.graph { width: 100%; height: 220px; display: block; }
 @media (min-width: 900px) { .cols { grid-template-columns: 1.4fr 1fr; } .cols.nosky { grid-template-columns: 1fr; } }
 .sky[hidden] { display: none; }
 .pics { align-self: start; }
+/* Phones and tablets: the last sub and the sky side by side, smaller, so both show at once */
+@media (max-width: 899px) {
+  .cols > div:first-child { display: contents; }   /* phones: graph, then the pictures, then the stats */
+  .cols .statpanel { order: 3; }
+  .cols .pics { order: 2; }
+  .pics { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
+  .pics > .panel { margin-bottom: 0; padding: 10px; }
+  .pics .sky img { aspect-ratio: 4 / 3; object-fit: cover; }
+  .pics .sky .cap { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
 .sky img { width: 100%; height: auto; display: block; border-radius: 8px; background: #000; }
 .sky .zoom { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
 #skyFull { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #000; cursor: zoom-out; }
@@ -230,7 +243,7 @@ body.detail .reports { display: none; }
 <main id="overview"><div id="rigs"></div></main>
 
 <main id="detail">
-  <div class="dhead"><span class="badge" id="dBadge">—</span><span class="dstate" id="dState"></span></div>
+  <div class="dhead"><span class="badge" id="dBadge">—</span><button class="armbtn" id="dArm" hidden></button><span class="dstate" id="dState"></span></div>
   <div class="cols">
     <div>
       <div class="panel">
@@ -240,7 +253,7 @@ body.detail .reports { display: none; }
         </div>
         <canvas class="graph" id="graph"></canvas>
       </div>
-      <div class="panel"><div class="stats" id="stats"></div></div>
+      <div class="panel statpanel"><div class="stats" id="stats"></div></div>
     </div>
     <div class="pics">
       <div class="panel sky" id="sub" hidden></div>
@@ -489,8 +502,9 @@ function appStats(a) {
 function drawDetail() {
   const r = rigs.get(openRig); if (!r) return;
   const s = r.state || {}, e = effective(r), sc = s.screen, th = s.thresholds || {};
-  const b = $("dBadge"); b.className = "badge " + e.level; b.textContent = e.level === "idle" ? (s.ended ? "Done" : s.armed === false && s.state && s.state !== "idle" ? "Disarmed" : "Idle") : e.level;
+  const b = $("dBadge"); b.className = "badge " + e.level; b.textContent = e.level === "idle" ? (s.ended ? "Done" : "Idle") : e.level;
   $("dState").textContent = stateText(r, e);
+  drawArm(r);
   if (s.kind === "tracker") { drawTrackerDetail(r, s); return; }
   $("gTitle").textContent = `Last ${r.hist.length || HISTORY_MAX} frames`;
   $("legend").innerHTML = LEGEND_GUIDED;
@@ -588,6 +602,26 @@ function drawGraph(r) {
 }
 // The pictures beside the graph: the last sub (N.I.N.A. rigs) and the all-sky camera's
 let fullPic = null;     // which one is full screen: "sub" or "sky"
+let armBusy = false;
+function drawArm(r) {
+  const b = $("dArm"), s = r.state || {};
+  b.hidden = !r.state;
+  if (armBusy) return;
+  b.textContent = s.armed ? "🔔 Armed" : "🔕 Disarmed";
+  b.classList.toggle("off", !s.armed);
+  b.title = s.armed ? "Alerts are on for this rig. Tap to turn them off." : "Alerts are off for this rig. Tap to turn them on.";
+}
+$("dArm").addEventListener("click", async () => {
+  const r = rigs.get(openRig); if (!r || !r.state || armBusy) return;
+  const action = r.state.armed ? "disarm" : "arm";
+  if (action === "disarm" && !confirm(`Turn off alerts for ${r.name || r.id}? They come back on when guiding next starts.`)) return;
+  const b = $("dArm"); armBusy = true; b.disabled = true;
+  try {
+    const res = await fetch(`/api/rig/${encodeURIComponent(r.id)}/${action}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    if (!res.ok) alert(res.status === 403 ? "Arming works only from your own network or Tailscale." : "Couldn't change it (" + res.status + ").");
+  } catch (e) { alert("Couldn't reach the monitor."); }
+  armBusy = false; b.disabled = false;
+});
 function picBox(box, which, src, alt, cap) {
   box.hidden = !src;
   if (!src) { box.textContent = ""; return; }
@@ -621,7 +655,7 @@ function onMessage(m) {
     order = m.rigs.map((x) => x.id);
     for (const x of m.rigs) rigs.get(x.id).name = x.name;
     if (order.join() !== known) buildRows();
-    $("foot").textContent = `Astro Rig Monitor ${m.version}. Read-only: nothing here changes a rig.`;
+    $("foot").textContent = `Astro Rig Monitor ${m.version}. Nothing here changes a rig: Arm and Disarm only turn this monitor's alerts on or off.`;
     const addSetupLink = () => {
       if ($("foot").querySelector("a[href='/setup']")) return;
       const a = document.createElement("a");

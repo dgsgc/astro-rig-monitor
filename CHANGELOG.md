@@ -1,5 +1,13 @@
 # Changes
 
+## 0.3.17 (9 December 2026)
+
+With Mac app `mac-v0.1.17` and Windows app `win-v0.1.13`.
+
+**New**
+- Arm and Disarm from the web page and the iPhone app: tap the rig's Armed / Disarmed badge on its page. Disarming asks first. Only the monitor's alerting changes; nothing is sent to the rig. It works from the LAN or Tailscale only (`POST /api/rig/<rig>/arm` or `/disarm`, JSON only).
+- On phones, a rig's page shows the last sub and the sky picture side by side, above the figures.
+
 ## 0.3.16 (8 December 2026)
 
 With Mac app `mac-v0.1.16` and Windows app `win-v0.1.12`.

@@ -213,6 +213,35 @@ final class MonitorFeed: ObservableObject {
         return URL(string: "sub/\(id).jpg?at=\(Int(at))", relativeTo: base)
     }
 
+    /// Turns a rig's alerts on or off in the monitor (POST /api/rig/<id>/arm|disarm). Only the
+    /// monitor's alerting changes; nothing goes to the rig. Returns an error to show, or nil.
+    func setArmed(_ rig: RigEntry, _ on: Bool) async -> String? {
+        if let demo {
+            if on { demo.disarmed.remove(rig.id) } else { demo.disarmed.insert(rig.id) }
+            return nil
+        }
+        let id = rig.id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? rig.id
+        guard let base, let url = URL(string: "api/rig/\(id)/\(on ? "arm" : "disarm")", relativeTo: base) else {
+            return "Not connected to a monitor."
+        }
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.timeoutInterval = 10
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = Data("{}".utf8)
+        do {
+            let (_, resp) = try await URLSession.shared.data(for: req)
+            switch (resp as? HTTPURLResponse)?.statusCode ?? 0 {
+            case 200: return nil
+            case 404: return "This monitor is too old to arm from the app: update it to 0.3.17 or later."
+            case 403: return "Arming works only from your own network or Tailscale."
+            case let c: return "The monitor said no (\(c))."
+            }
+        } catch {
+            return "Couldn't reach the monitor."
+        }
+    }
+
     private func run(_ url: URL) async {
         var wait: UInt64 = 1
         while !Task.isCancelled {

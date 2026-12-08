@@ -124,7 +124,9 @@ def main(argv=None):
                             allow_origin=cfg.web.allow_origin,
                             setup=SetupService(args.config, cfg.web.setup_from_lan, on_saved=saved),
                             progress_dirs=(rep.nights_dir, rep.archive_dir) if rep.enabled else (),
-                            ios=live)
+                            ios=live,
+                            command=lambda rid, action: monitors[rid].command(action, time.time())
+                            if rid in monitors else None)
             web.start()
             listeners.append(hub)
             if cfg.web.announce and cfg.web.host not in ("127.0.0.1", "localhost", "::1"):

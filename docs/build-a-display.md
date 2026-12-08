@@ -16,7 +16,7 @@ The monitor already serves a full web page (`http://<computer>:8080`). This guid
 
 Routes 1–3 need only the `[web]` section in `config.toml` (on by default). Routes 4–5 also need an MQTT broker and an `[mqtt]` section.
 
-Everything is **read-only**. The web server has no commands at all. Over MQTT a display may send `ack`, `disarm` or `arm`, and those only change the monitor's own alerting; nothing is ever forwarded to a rig.
+Nothing here can change a rig. The web server's only command is arming: `POST /api/rig/<rig>/arm` or `/disarm` with `Content-Type: application/json` (any JSON body), from the LAN or Tailscale only; the web page and iPhone app use it. Over MQTT a display may send `ack`, `disarm` or `arm`. Both only change the monitor's own alerting; nothing is ever forwarded to a rig.
 
 ## The rules every display should follow
 

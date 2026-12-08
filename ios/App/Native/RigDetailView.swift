@@ -20,7 +20,7 @@ struct RigDetailView: View {
                             VStack(alignment: .leading, spacing: 6) {
                                 HStack(spacing: 6) {
                                     LevelBadge(look: row.look)
-                                    ArmedBadge(armed: rig.state?.armed == true)
+                                    ArmButton(rig: rig)
                                 }
                                 StatusLine(row: row, state: rig.state, now: now)
                             }
@@ -31,16 +31,27 @@ struct RigDetailView: View {
                             TrackerCard(s: s, history: rig.history, now: now)
                         } else {
                             GuideGraph(history: rig.history, screen: rig.state?.screen)
+                        }
+                        let subURL = feed.subURL(rig), skyURL = feed.skyURL(rig)
+                        if subURL != nil || skyURL != nil {      // both pictures side by side, tap for full screen
+                            Card {
+                                HStack(alignment: .top, spacing: 10) {
+                                    if let url = subURL, let at = rig.subAt {
+                                        PicTile(url: url, caption: "Last sub, \(elapsed(now - at)) ago",
+                                                what: "Last sub picture, full screen") { subFull = true }
+                                            .fullScreenCover(isPresented: $subFull) { SkyFullView(url: url) }
+                                    }
+                                    if let url = skyURL {
+                                        PicTile(url: url, caption: skyCaption(rig.skyInfo, now: now),
+                                                warn: rig.skyInfo?.ok == false,
+                                                what: "All-sky picture, full screen") { skyFull = true }
+                                            .fullScreenCover(isPresented: $skyFull) { SkyFullView(url: url) }
+                                    }
+                                }
+                            }
+                        }
+                        if rig.state?.isTracker != true {
                             GuidingFacts(s: rig.state, now: now)
-                        }
-                        if let url = feed.subURL(rig), let at = rig.subAt {
-                            SkyCard(url: url, caption: "Last sub, \(elapsed(now - at)) ago",
-                                    what: "Last sub picture, full screen") { subFull = true }
-                                .fullScreenCover(isPresented: $subFull) { SkyFullView(url: url) }
-                        }
-                        if let url = feed.skyURL(rig) {
-                            SkyCard(url: url, info: rig.skyInfo, now: now) { skyFull = true }
-                                .fullScreenCover(isPresented: $skyFull) { SkyFullView(url: url) }
                         }
                     }
                     .padding(16)
@@ -78,6 +89,44 @@ struct ArmedBadge: View {
             .foregroundStyle(armed ? Theme.text2 : Theme.muted)
             .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(armed ? Theme.text2.opacity(0.5) : Theme.grey, lineWidth: 1))
             .accessibilityLabel(armed ? "Alerts armed" : "Alerts disarmed")
+    }
+}
+
+/// The armed badge, as a button: tap to turn the rig's alerts on or off in the monitor.
+struct ArmButton: View {
+    var rig: RigEntry
+    @EnvironmentObject private var feed: MonitorFeed
+    @State private var busy = false
+    @State private var asking = false
+    @State private var problem: String?
+    var body: some View {
+        let armed = rig.state?.armed == true
+        Button {
+            if armed { asking = true } else { send(true) }
+        } label: {
+            HStack(spacing: 4) {
+                ArmedBadge(armed: armed)
+                if busy { ProgressView().controlSize(.mini) }
+            }
+        }
+        .buttonStyle(.plain)
+        .disabled(busy || rig.state == nil)
+        .accessibilityHint(armed ? "Turns off alerts for this rig" : "Turns on alerts for this rig")
+        .confirmationDialog("Turn off alerts for \(rig.name)?", isPresented: $asking, titleVisibility: .visible) {
+            Button("Disarm", role: .destructive) { send(false) }
+        } message: {
+            Text("They come back on when guiding next starts. Nothing is sent to the rig.")
+        }
+        .alert("Couldn't change alerts", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(problem ?? "") }
+    }
+    private func send(_ on: Bool) {
+        busy = true
+        Task {
+            problem = await feed.setArmed(rig, on)
+            busy = false
+        }
     }
 }
 
@@ -339,6 +388,39 @@ struct SkyCard: View {
                 Text("Image \(elapsed(now - t)) old").font(.footnote).foregroundStyle(Theme.muted)
             }
         }
+    }
+}
+
+func skyCaption(_ info: SkyInfo?, now: Double) -> String {
+    if info?.ok == false { return "Sky camera not answering" }
+    if let t = info?.image_ts ?? info?.ts { return "Sky, \(elapsed(now - t)) old" }
+    return "Sky"
+}
+
+/// A picture half the card wide, cropped to 4:3, with its caption under it.
+struct PicTile: View {
+    var url: URL
+    var caption: String
+    var warn = false
+    var what: String
+    var open: () -> Void
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Button(action: open) {
+                Color.black.aspectRatio(4 / 3, contentMode: .fit)
+                    .overlay {
+                        AsyncImage(url: url) { phase in
+                            if let img = phase.image { img.resizable().scaledToFill() }
+                            else { ProgressView().tint(Theme.muted) }
+                        }
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(what)
+            Text(caption).font(.caption).foregroundStyle(warn ? Theme.amberLt : Theme.muted).lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

@@ -49,3 +49,36 @@ class ArmStateTest(unittest.TestCase):
             after = rigs(1020.0)
             restore(path, after, 1020.0)
             self.assertFalse(after["a"].armed)
+
+
+class ArmFromWebTest(unittest.TestCase):
+    def test_arm_and_disarm_over_http(self):
+        import json
+        import threading
+        import urllib.error
+        import urllib.request
+        from arm.web import WebHub, WebServer
+        mons = rigs(1000.0)
+        stop = threading.Event()
+        srv = WebServer(WebHub({"a": "A"}), "127.0.0.1", 0, stop,
+                        command=lambda rid, act: mons[rid].command(act, 1000.0) if rid in mons else None)
+        srv.start()
+        self.addCleanup(lambda: (stop.set(), srv.close()))
+
+        def post(path, ctype="application/json"):
+            req = urllib.request.Request(f"http://127.0.0.1:{srv.port}{path}", data=b"{}", method="POST",
+                                         headers={"Content-Type": ctype})
+            try:
+                with urllib.request.urlopen(req, timeout=5) as r:
+                    return r.status, json.loads(r.read())
+            except urllib.error.HTTPError as e:
+                return e.code, None
+
+        self.assertEqual(post("/api/rig/a/arm"), (200, {"ok": True}))
+        self.assertTrue(mons["a"].armed)
+        self.assertEqual(post("/api/rig/a/disarm")[0], 200)
+        self.assertFalse(mons["a"].armed)
+        self.assertEqual(post("/api/rig/a/arm", "text/plain")[0], 415)     # a plain form can't do it
+        self.assertFalse(mons["a"].armed)
+        self.assertEqual(post("/api/rig/nope/arm")[0], 404)
+        self.assertEqual(post("/api/rig/a/ack")[0], 404)

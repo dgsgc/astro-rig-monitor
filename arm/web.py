@@ -202,7 +202,7 @@ def _private(ip: str) -> bool:
 
 
 def _handler(hub: WebHub, stop: threading.Event, reports_dir: Optional[str], allow_origin: str = "",
-             setup=None, setup_only: bool = False, progress_dirs=(), ios=None):
+             setup=None, setup_only: bool = False, progress_dirs=(), ios=None, command=None):
     class Handler(BaseHTTPRequestHandler):
         server_version = f"astro-rig-monitor/{__version__}"
         # First run: one request per connection, so a browser can't keep talking to this
@@ -236,6 +236,8 @@ def _handler(hub: WebHub, stop: threading.Event, reports_dir: Optional[str], all
                 return
             if path == "/api/ios/register" and ios is not None:
                 return self._ios_register()
+            if path.startswith("/api/rig/") and command is not None:
+                return self._rig_command(path)
             self.close_connection = True        # the body wasn't read: don't reuse the connection
             self._body(404, "text/plain", b"not found")
 
@@ -303,6 +305,24 @@ def _handler(hub: WebHub, stop: threading.Event, reports_dir: Optional[str], all
             except (ValueError, TypeError, AttributeError) as e:
                 self._body(400, "application/json", json.dumps({"ok": False, "error": str(e)}).encode())
 
+        def _rig_command(self, path: str):
+            """Arm or disarm a rig's alerts (POST /api/rig/<id>/arm|disarm). Only the monitor's alerting
+            changes; nothing goes to the rig. LAN or Tailscale only, and JSON only, so another web site
+            can't do it with a plain form in someone's browser."""
+            self.close_connection = True
+            parts = path.split("/")
+            if not _private(self.client_address[0]):
+                return self._body(403, "text/plain", b"only from the LAN or Tailscale")
+            if (self.headers.get("Content-Type") or "").split(";")[0].strip() != "application/json":
+                return self._body(415, "text/plain", b"send JSON")
+            if len(parts) != 5 or parts[4] not in ("arm", "disarm"):
+                return self._body(404, "text/plain", b"not found")
+            ok = command(parts[3], parts[4])
+            if ok is None:
+                return self._body(404, "application/json", b'{"ok":false,"error":"no such rig"}')
+            log.info("[%s] %s from the web page or app at %s", parts[3], parts[4], self.client_address[0])
+            self._body(200, "application/json", json.dumps({"ok": bool(ok)}).encode())
+
         def _static(self, name: str, ctype: str, cache: str = "no-cache"):
             try:
                 with open(os.path.join(STATIC, name), "rb") as f:
@@ -351,11 +371,13 @@ def _handler(hub: WebHub, stop: threading.Event, reports_dir: Optional[str], all
 
 class WebServer(threading.Thread):
     def __init__(self, hub: WebHub, host: str, port: int, stop: threading.Event, reports_dir: Optional[str] = None,
-                 allow_origin: str = "", setup=None, setup_only: bool = False, progress_dirs=(), ios=None):
+                 allow_origin: str = "", setup=None, setup_only: bool = False, progress_dirs=(), ios=None,
+                 command=None):
         super().__init__(name="web", daemon=True)
         self.stop_event = stop
         self.httpd = ThreadingHTTPServer((host, port), _handler(hub, stop, reports_dir, allow_origin,
-                                                                   setup, setup_only, tuple(progress_dirs), ios))
+                                                                   setup, setup_only, tuple(progress_dirs), ios,
+                                                                   command))
         self.httpd.daemon_threads = True
         self.host, self.port = host, self.httpd.server_address[1]
         if setup is not None:
