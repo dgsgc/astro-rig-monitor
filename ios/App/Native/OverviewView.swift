@@ -172,6 +172,7 @@ struct BigFigure: View {
                 .lineLimit(1)
             if let f = figure, !f.contains("/") {
                 Text("″").font(.system(size: size * 0.4, weight: .semibold)).foregroundStyle(Theme.muted)
+                    .baselineOffset(size * 0.38)        // up to the top of the digits, like a unit mark
             }
         }
     }
