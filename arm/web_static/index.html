@@ -47,6 +47,7 @@ body.detail header h1 .logo { display: none; }
 .dot.off { background: var(--red); animation: blink 1s steps(2) infinite; }
 .status { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .tools { display: flex; gap: 6px; }
+@media (max-width: 759px) { #wake { display: none !important; } }   /* phones: the iPhone app's Live Activity does that job */
 .tool { border: 1px solid var(--line); background: none; border-radius: 8px; padding: 5px 9px; font-size: 13px; color: var(--text2); cursor: pointer; }
 .tool[aria-pressed="true"] { border-color: var(--text2); color: var(--text); }
 .tool[hidden] { display: none; }

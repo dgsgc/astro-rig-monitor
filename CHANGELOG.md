@@ -5,7 +5,7 @@
 With Mac app `mac-v0.1.18` and Windows app `win-v0.1.14`.
 
 **Changed**
-- On phones and tablets the web page's rig rows are laid out like the iPhone app: target and progress bar at the bottom left (with an aperture sign before the filter), the figure with its trend top right, and RA / Dec bottom right in line with the bar. SNR and the last-frame age are on the rig's own page.
+- On phones and tablets the web page's rig rows are laid out like the iPhone app: target and progress bar at the bottom left (with an aperture sign before the filter), the figure with its trend top right, and RA / Dec bottom right in line with the bar. SNR and the last-frame age are on the rig's own page. Offline rigs show a grey "--", trackers show Stars and Size, and Keep screen on is left off phones.
 
 ## 0.3.17 (9 December 2026)
 
