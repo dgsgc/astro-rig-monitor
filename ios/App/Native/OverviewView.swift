@@ -56,6 +56,7 @@ struct RigCard: View {
                         TrackerFacts(s: s)
                     } else if let target = s?.planTarget {     // what's being imaged and how far along
                         Spacer(minLength: 0)                        // target and progress sit at the bottom, level with RA/Dec
+                        VStack(alignment: .leading, spacing: 1) {   // target and its progress kept together
                         Text(target).lineLimit(1).truncationMode(.middle).foregroundStyle(Theme.text)
                             .font(.subheadline)
                         Group {
@@ -77,6 +78,7 @@ struct RigCard: View {
                             }
                         }
                         .font(.subheadline.monospacedDigit())
+                        }
                     }
                 }
                 .frame(maxHeight: .infinity, alignment: .top)
