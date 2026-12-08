@@ -1,6 +1,8 @@
 # Changes
 
-## Unreleased
+## 0.3.13 (8 December 2026)
+
+With Mac app `mac-v0.1.13` and Windows app `win-v0.1.9` (which also bring 0.3.12's changes to the apps).
 
 **Fixed**
 - iPhone Live Activity: a rig rising to WARN no longer shows a banner on the Lock Screen and Watch. The activity still updates straight away; the banner comes on ALERT, and on WARN only when the app's Alerts setting (or `[ios] sound`) asks for WARN.
