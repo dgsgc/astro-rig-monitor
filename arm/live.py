@@ -8,7 +8,8 @@ push service (arm/apns.py), so the phone can be anywhere.
   (push-to-start, iOS 17.2+). When every rig is disarmed (plan finished, dawn) it ends it.
 - iOS ends an activity after 8 hours, so the monitor ends it and starts a fresh one before that.
 - Routine updates go at low priority, at most one a minute and only when something shown
-  changes; a rig rising to WARN or ALERT goes straight away at high priority with an alert.
+  changes; a rig rising to WARN or ALERT goes straight away at high priority, with an alert
+  (a banner) on ALERT, and on WARN only if the phone's alerts or `[ios] sound` ask for WARN.
   Every few minutes a quiet refresh moves the "stale" time on, so if the monitor stops, the
   phone shows that the figures are old instead of showing old figures as if they were live.
 - An activity started by hand in the app shows every rig, armed or not, and is left for the
@@ -241,6 +242,13 @@ class LiveActivities:
         return {"aps": {"alert": {"title": f"{r['name']}: {level}", "body": f"{r['text']}{fig}"},
                         "sound": "default", "interruption-level": "time-sensitive", "thread-id": r["id"]}}
 
+    def _lights_up(self, d: dict, look: str) -> bool:
+        """Whether a rise to this level shows a banner: ALERT always; WARN only if the phone's alerts
+        or the [ios] sound setting ask for WARN. A rise to WARN otherwise updates the activity
+        straight away, without a banner."""
+        need = RANK["warn"] if "warn" in (self.s.sound, d.get("alerts")) else RANK["alert"]
+        return RANK[look] >= need
+
     def _sound(self, look: str) -> bool:
         need = RANK["warn"] if self.s.sound == "warn" else RANK["alert"]
         return RANK[look] >= need
@@ -275,7 +283,7 @@ class LiveActivities:
             return
         aps = {"timestamp": int(now), "event": "update", "content-state": self._content(rows, now),
                "stale-date": int(now + STALE_AFTER_S)}
-        if rose:
+        if rose and self._lights_up(d, w):
             aps["alert"] = self._alert(rows)
             if self._sound(w):
                 aps["alert"]["sound"] = "default"

@@ -151,6 +151,26 @@ class LiveTest(unittest.TestCase):
         self.assertEqual(self.apns.sent[-1][1]["event"], "end")
         self.assertIsNone(self.live.devices["phone1"]["activity"])
 
+    def test_rise_to_warn_no_banner_unless_asked(self):
+        self.feed(a=state(name="A"))
+        self.step()
+        self.live.register({"device": "phone1", "activity_id": "act1", "activity_token": "bb22"})
+        self.step()
+        self.feed(a=state(name="A", level="warn", reason_text="RMS high", total=1.2))
+        self.step()
+        tok, aps, prio = self.apns.sent[-1]
+        self.assertEqual((tok, prio), ("bb22", 10))             # straight away ...
+        self.assertNotIn("alert", aps)                          # ... but no banner on WARN
+        self.feed(a=state(name="A", level="alert", reason_text="RMS high", total=2.1))
+        self.step()
+        self.assertEqual(self.apns.sent[-1][1]["alert"]["title"], "A: ALERT")
+        self.feed(a=state(name="A", level="ok"))
+        self.step(60)
+        self.live.register({"device": "phone1", "alerts": "warn"})
+        self.feed(a=state(name="A", level="warn", reason_text="RMS high", total=1.2))
+        self.step()
+        self.assertEqual(self.apns.sent[-1][1]["alert"]["title"], "A: WARN")   # the phone asked for WARN
+
     def test_warn_sound_setting_and_dead_token(self):
         self.live.s.sound = "warn"
         self.feed(a=state(level="warn", reason_text="RMS high"))
