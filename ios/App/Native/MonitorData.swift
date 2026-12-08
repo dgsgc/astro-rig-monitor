@@ -57,6 +57,11 @@ struct RigState: Decodable, Equatable {
     /// What's being imaged, for the main screen: the target, then "Ha · 23/40" (ASIAIR plan) or
     /// "OIII · 43 tonight" (N.I.N.A., which has no planned total). Nil without plan details.
     var planTarget: String? { app?.plan?.target }
+    /// How far through the target's planned frames (ASIAIR plans; N.I.N.A. has no planned total).
+    var planFraction: Double? {
+        guard let p = app?.plan, let total = p.target_total, total > 0 else { return nil }
+        return min(1, max(0, Double(p.target_done ?? 0) / Double(total)))
+    }
     var planProgress: String? {
         guard let a = app, let p = a.plan, p.target != nil else { return nil }
         var parts: [String] = []

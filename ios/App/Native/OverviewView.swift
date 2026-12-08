@@ -60,6 +60,9 @@ struct RigCard: View {
                             if let p = s?.planProgress {
                                 Text(p).lineLimit(1).foregroundStyle(Theme.text2)
                             }
+                            if let f = s?.planFraction {
+                                PlanBar(fraction: f).padding(.top, 4)
+                            }
                         }
                         .font(.subheadline.monospacedDigit())
                     }
@@ -106,6 +109,21 @@ struct StatusLine: View {
             .font(.subheadline.weight(bad ? .semibold : .regular))
             .foregroundStyle(bad ? Theme.figure(row.look == "fault" ? "alert" : row.look) : Theme.text2)
             .lineLimit(1)
+    }
+}
+
+/// A thin bar for how far through its planned frames the target is.
+struct PlanBar: View {
+    var fraction: Double
+    var body: some View {
+        GeometryReader { g in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Theme.line)
+                Capsule().fill(Theme.text2).frame(width: max(4, g.size.width * fraction))
+            }
+        }
+        .frame(width: 120, height: 4)
+        .accessibilityHidden(true)
     }
 }
 
