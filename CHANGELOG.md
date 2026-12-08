@@ -1,6 +1,8 @@
 # Changes
 
-## Unreleased
+## 0.3.14 (8 December 2026)
+
+With Mac app `mac-v0.1.14` and Windows app `win-v0.1.10`.
 
 **Added**
 - N.I.N.A. rigs can show what they're imaging: install N.I.N.A.'s free Advanced API plugin and set `nina_url` on the rig. The monitor reads it with GET requests only and shows the target, filter, sub length, frames tonight, the last frame's HFR and stars, the last autofocus and a preview picture of the last sub, on the web page and in the iPhone app (docs/configuration.md, "What N.I.N.A. is imaging").
