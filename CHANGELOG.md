@@ -1,5 +1,10 @@
 # Changes
 
+## Unreleased
+
+**Added**
+- Web page on phones and tablets: each rig's row shows the target, then the filter and a progress bar with the count inside (ASIAIR plans and N.I.N.A. with Target Scheduler), or "n tonight" without a planned total.
+
 ## 0.3.14 (8 December 2026)
 
 With Mac app `mac-v0.1.14` and Windows app `win-v0.1.10`.
