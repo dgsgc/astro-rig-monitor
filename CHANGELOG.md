@@ -1,5 +1,12 @@
 # Changes
 
+## 0.3.16 (8 December 2026)
+
+With Mac app `mac-v0.1.16` and Windows app `win-v0.1.12`.
+
+**Fixed**
+- A rig that was armed stays armed when the monitor restarts (an update, a settings change), as long as it was back within 15 minutes. Before, a rig already guiding stayed disarmed, and silent, until its next guiding start. The armed rigs are kept in `armed.json` beside the settings file. A rig disarmed by hand, at dawn or at the end of its plan stays disarmed.
+
 ## 0.3.15 (8 December 2026)
 
 With Mac app `mac-v0.1.15` and Windows app `win-v0.1.11`.

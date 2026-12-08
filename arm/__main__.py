@@ -11,6 +11,7 @@ import threading
 import time
 
 from . import __version__
+from .armstate import ArmSaver, arm_path, restore as restore_armed, save as save_armed
 from .config import load
 from .dew import DewReader
 from .nina import NinaReader
@@ -64,6 +65,9 @@ def main(argv=None):
 
     now = time.time()
     monitors = {r.id: (TrackerMonitor if r.dialect == "tracker" else RigMonitor)(r, now) for r in cfg.rigs}
+    armed_file = None if args.dry_run else arm_path(args.config)
+    if armed_file:
+        restore_armed(armed_file, monitors, now)      # rigs armed before a quick restart stay armed
     out_cls = PrintOut if args.dry_run else MqttOut if cfg.mqtt.enabled else NullOut
     out = out_cls(cfg.bridge_id, cfg.mqtt, monitors)
     listeners = []
@@ -162,6 +166,8 @@ def main(argv=None):
     for f in sky.values():
         f.start()
 
+    if armed_file:
+        ArmSaver(armed_file, monitors, stop).start()
     sched = Scheduler(out, cfg.bridge_id, monitors, now, sky)
     try:
         while not stop.is_set():
@@ -172,6 +178,8 @@ def main(argv=None):
             stop.wait(1.0)
     finally:
         log.info("shutting down")
+        if armed_file:
+            save_armed(armed_file, monitors, time.time())
         if web:
             web.close()
         if recorder:
