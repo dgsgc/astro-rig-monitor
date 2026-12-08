@@ -55,9 +55,9 @@ struct RigCard: View {
                     if let s, s.isTracker {
                         TrackerFacts(s: s)
                     } else if let target = s?.planTarget {     // what's being imaged and how far along
+                        Spacer(minLength: 0)                        // target and progress sit at the bottom, level with RA/Dec
                         Text(target).lineLimit(1).truncationMode(.middle).foregroundStyle(Theme.text)
                             .font(.subheadline)
-                        Spacer(minLength: 0)                        // progress sits at the bottom, level with RA/Dec
                         Group {
                             if let f = s?.planFraction, let p = s?.app?.plan {      // ASIAIR plan: a bar
                                 HStack(spacing: 8) {
