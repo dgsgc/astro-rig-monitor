@@ -128,7 +128,7 @@ struct FilterLabel: View {
     var text: String
     var body: some View {
         HStack(spacing: 4) {
-            Image(systemName: "camera.filters").imageScale(.small)
+            Image(systemName: "camera.aperture").imageScale(.small)
             Text(text)
         }
     }
