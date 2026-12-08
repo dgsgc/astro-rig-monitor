@@ -64,10 +64,6 @@ struct RigCard: View {
                         }
                         .font(.subheadline.monospacedDigit())
                     }
-                    if let t = s?.last_frame_ts, !(s?.isTracker ?? false) {
-                        let snr = s?.snr.map { "SNR \(Int($0)) · " } ?? ""
-                        Text(snr + "frame \(elapsed(now - t)) ago").font(.subheadline).foregroundStyle(Theme.muted)
-                    }
                 }
                 Spacer(minLength: 4)
                 VStack(alignment: .trailing, spacing: 6) {
