@@ -90,17 +90,24 @@ body.detail header h1 .logo { display: none; }
 .rig .plan .flt .ap { width: 1em; height: 1em; vertical-align: -0.15em; margin-right: 5px; fill: none; stroke: currentColor; stroke-width: 1.6; }
 /* Phones and tablets (not trackers): like the iPhone app. Target and bar at the bottom left, the figure
    with its trend under it top right, RA and Dec bottom right in line with the bar. */
-.rig.compact .main { display: flex; flex-direction: column; padding: 12px 0; }
-.rig.compact .name { font-size: 18px; }
-.rig.compact .plan { margin-top: auto; padding-top: 10px; }
-.rig.compact .sub .ra, .rig.compact .sub .dec, .rig.compact .sub .snr, .rig.compact .sub .age { display: none; }
-.rig.compact .right { justify-content: flex-start; padding-top: 12px; padding-bottom: 12px; gap: 4px; }
-.rig.compact .big { font-size: 38px; }
-.rig.compact .big small { font-size: 18px; }
-.rig.compact canvas.spark { width: 130px; height: 28px; }
-.rig.compact .rd { margin-top: auto; padding-top: 8px; font-size: 13px; color: var(--muted); display: flex; gap: 12px; white-space: nowrap; }
+.rig.compact { gap: 0 14px; }
+.rig.compact .main { display: flex; flex-direction: column; padding: 14px 0; gap: 4px; }
+.rig.compact .name { font-size: 20px; font-weight: 700; }
+.rig.compact .state { font-size: 15px; }
+.rig.compact .plan { margin-top: auto; padding-top: 10px; font-size: 15px; }
+.rig.compact .plan .prog { margin-top: 4px; }
+.rig.compact .sub { font-size: 15px; margin-top: 2px; gap: 4px 14px; }
+.rig.compact .sub b { color: var(--text); font-weight: 400; }
+.rig.compact .sub .age, .rig.compact .sub .dew { display: none; }
+.rig.compact .sub[hidden], .rig.compact .sub [hidden] { display: none; }
+.rig.compact .right { justify-content: flex-start; padding: 14px 16px 14px 0; gap: 8px; }
+.rig.compact .big { font-size: 40px; font-weight: 600; font-family: ui-rounded, -apple-system, system-ui, sans-serif; letter-spacing: 0; }
+.rig.compact .big small { font-size: 16px; vertical-align: 0.9em; }
+.rig.compact .big.none { color: var(--grey); }
+.rig.compact canvas.spark { width: 130px; height: 30px; }
+.rig.compact .rd { margin-top: auto; padding-top: 6px; font-size: 15px; color: var(--muted); display: flex; gap: 14px; white-space: nowrap; }
 .rig.compact .rd[hidden] { display: none; }
-.rig.compact .rd b { font-weight: 500; }
+.rig.compact .rd b { font-weight: 400; }
 .rig.compact .plan .flt { flex: none; }
 .rig.compact .pbar { flex: 0 1 110px; min-width: 64px; }
 .rig .ra b { color: var(--ra); }
@@ -364,8 +371,9 @@ function drawRow(r) {
   const el = r.el; if (!el) return;
   const s = r.state || {}, e = effective(r), sc = s.screen;
   const sky = DESKTOP.matches && !!r.skyAt;   // the sky picture is only loaded where it shows
-  const compact = !DESKTOP.matches && s.kind !== "tracker";   // phones and tablets: laid out like the iPhone app
-  el.className = "rig " + e.level + " lv-" + e.level + (sky ? " hasky" : "") + (compact ? " compact" : "");
+  const compact = !DESKTOP.matches;      // phones and tablets: laid out like the iPhone app
+  const trk = s.kind === "tracker";
+  el.className = "rig " + e.level + " lv-" + e.level + (sky ? " hasky" : "") + (compact ? " compact" + (trk ? " trk" : "") : "");
   if (sky) {
     const img = el.querySelector(".skyth img"), src = `sky/large/${encodeURIComponent(r.id)}.jpg?at=${r.skyAt}`;
     if (img.getAttribute("src") !== src) img.setAttribute("src", src);
@@ -379,19 +387,27 @@ function drawRow(r) {
   const big = el.querySelector(".big"), tr = s.kind === "tracker" ? (s.tracker || {}) : null;
   const sub = (cls, label, v) => { el.querySelector("." + cls).innerHTML = `${label} <b>${v}</b>`; };
   if (tr) {   // tracker without guiding: frames instead of RMS, stars instead of RA/Dec
-    big.innerHTML = tr.frame != null && tr.total ? `${tr.frame}<small>/${tr.total}</small>` : "–";
+    big.innerHTML = tr.frame != null && tr.total ? `${tr.frame}<small>/${tr.total}</small>` : compact ? "--" : "–";
     sub("ra", "Stars", tr.star_size != null ? fmt(tr.star_size, 0) + "″" : "–");
     sub("dec", "Found", tr.stars ?? "–");
     sub("snr", tr.panel ? "Panel" : "Left", tr.panel ? `${tr.panel}/${tr.panels}` : (tr.remaining_s != null && s.armed ? elapsed(tr.remaining_s) : "–"));
+    if (compact) {     // the app's words: Stars (how many), Size, and Left only while a run has time left
+      sub("ra", "Stars", tr.stars ?? "–");
+      sub("dec", "Size", tr.star_size != null ? fmt(tr.star_size, 1) + "″" : "–");
+      el.querySelector(".snr").hidden = !(tr.remaining_s != null && s.armed);
+      if (!el.querySelector(".snr").hidden) sub("snr", "Left", elapsed(tr.remaining_s));
+    } else el.querySelector(".snr").hidden = false;
   } else {
-    big.innerHTML = sc ? `${fmt(sc.total)}<small>″</small>` : "–";
+    big.innerHTML = sc ? `${fmt(sc.total)}<small>″</small>` : compact ? "--" : "–";
+    el.querySelector(".snr").hidden = false;
     sub("ra", "RA", sc ? fmt(sc.ra) : "–");
     sub("dec", "Dec", sc ? fmt(sc.dec) : "–");
     sub("snr", "SNR", s.snr != null ? Math.round(s.snr) : "–");
   }
   const dw = el.querySelector(".dew"), dt = dewText(s.dew);
   dw.hidden = !dt; if (dt) dw.innerHTML = dt;
-  el.querySelector(".sub").hidden = compact && !dt;      // compact rows: RA/Dec sit under the figure instead
+  el.querySelector(".sub").hidden = compact && !trk;     // compact rows: RA/Dec sit under the figure instead
+  big.classList.toggle("none", compact && (tr ? !(tr.frame != null && tr.total) : !sc));
   const rd = el.querySelector(".rd");
   rd.hidden = !compact || !sc;
   if (compact && sc) {
