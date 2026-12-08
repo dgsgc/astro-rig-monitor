@@ -56,3 +56,34 @@ class NinaTest(unittest.TestCase):
         self.assertEqual((app["link"], app["plan"]["target"]), ("down", "M42"))   # keeps what it last knew
         with self.assertRaises(ValueError):
             RigSettings(id="a", dialect="asiair", host="x", nina_url="http://pc:1888")
+
+
+class SubPreviewTest(unittest.TestCase):
+    def test_once_per_new_frame_and_served(self):
+        import time
+        from unittest import mock
+        from datetime import datetime, timezone
+        from arm.nina import NinaReader
+        from arm.web import WebHub
+
+        m = RigMonitor(RigSettings(id="kkro", host="h", dialect="phd2", nina_url="http://pc:1888"), 1000.0)
+        hub = WebHub({"kkro": "KKRO"})
+        r = NinaReader(m, None, on_sub=hub.set_sub)
+        iso = lambda t: datetime.fromtimestamp(t, timezone.utc).isoformat()
+        now = time.time()
+        r.hist.add([entry(iso(now - 900), kind="FLAT"), entry(iso(now - 600)), entry(iso(now - 60))], 0)
+
+        class Resp:
+            headers = {"Content-Type": "image/jpeg"}
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+            def read(self, n): return b"\xff\xd8jpeg"
+        urls = []
+        with mock.patch("urllib.request.urlopen", lambda req, timeout: urls.append(req.full_url) or Resp()):
+            r._sub()
+            r._sub()                                    # same frame: not fetched again
+        self.assertEqual(len(urls), 1)
+        self.assertIn("/v2/api/image/2?", urls[0])      # history index of the newest light frame
+        self.assertEqual(hub.sub_image("kkro"), b"\xff\xd8jpeg")
+        self.assertEqual(hub.snapshot()["rigs"][0]["sub_at"], round(now - 60))
+        self.assertIn({"t": "sub", "rig": "kkro", "at": round(now - 60)}, hub.hello())

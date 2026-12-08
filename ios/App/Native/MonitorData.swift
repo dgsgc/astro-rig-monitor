@@ -53,20 +53,6 @@ struct RigState: Decodable, Equatable {
     var tracker: Tracker?
 
     var isTracker: Bool { kind == "tracker" }
-
-    /// One line about what's being imaged, for the main screen: "M31 · Ha · 23/40" (ASIAIR plan),
-    /// "LMC Panel 11 · OIII · 43 tonight" (N.I.N.A., which has no planned total). Nil without plan details.
-    var planLine: String? {
-        guard let a = app, let p = a.plan, let t = p.target else { return nil }
-        var parts = [t]
-        if let f = a.filter { parts.append(f) }
-        if let total = p.target_total, total > 0 {
-            parts.append("\(p.target_done ?? 0)/\(total)")
-        } else if let n = p.target_done {
-            parts.append("\(n) tonight")
-        }
-        return parts.joined(separator: " · ")
-    }
 }
 
 struct Trend: Decodable, Equatable { var step: Double?; var total: [Double?] }
@@ -96,6 +82,7 @@ struct RigEntry: Identifiable, Equatable {
     var history: History?
     var skyAt: Double?
     var skyInfo: SkyInfo?
+    var subAt: Double?      // the last light frame's preview (N.I.N.A. rigs), when it was taken
 }
 
 /// How a rig looks right now: the same rules as the web page, the Mac menu bar and the Live Activity
@@ -199,6 +186,13 @@ final class MonitorFeed: ObservableObject {
         return URL(string: "sky/\(large ? "large/" : "")\(id).jpg?at=\(Int(at))", relativeTo: base)
     }
 
+    /// A preview of the rig's last light frame (N.I.N.A. rigs with nina_url).
+    func subURL(_ rig: RigEntry) -> URL? {
+        guard let base, let at = rig.subAt else { return nil }
+        let id = rig.id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? rig.id
+        return URL(string: "sub/\(id).jpg?at=\(Int(at))", relativeTo: base)
+    }
+
     private func run(_ url: URL) async {
         var wait: UInt64 = 1
         while !Task.isCancelled {
@@ -281,6 +275,7 @@ final class MonitorFeed: ObservableObject {
             }
             rigs[i].history = h
         case "sky": rigs[i].skyAt = head.at
+        case "sub": rigs[i].subAt = head.at
         case "sky_info": rigs[i].skyInfo = (try? dec.decode(Body<SkyInfo>.self, from: data))?.d
         default: break
         }

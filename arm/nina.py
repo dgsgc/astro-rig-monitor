@@ -8,7 +8,10 @@ target, filter and sub length, the frames taken of this target and in all tonigh
 HFR and stars, and the last autofocus. The same fields as an ASIAIR's plan (the state message's
 `app`), so every display shows them the same way.
 
-Read-only: GET requests only (version, image-history, focuser/last-af), every `nina_poll_s`. It
+It also fetches a preview of each new light frame (N.I.N.A. stretches it and shrinks it to
+1600 px, about 350 KB) for the web page and the iPhone app's rig screen, at /sub/<rig>.jpg.
+
+Read-only: GET requests only (version, image-history, image, focuser/last-af), every `nina_poll_s`. It
 never starts, stops or changes anything in N.I.N.A. A rig whose API can't be reached just shows no
 plan; it's never a fault, because guiding is still watched through PHD2.
 
@@ -31,6 +34,9 @@ log = logging.getLogger("arm.nina")
 
 TONIGHT_S = 18 * 3600       # frames count as tonight's if saved in the last 18 hours
 KEEP = 2000                 # frames kept in memory (a long night of short subs is well under this)
+SUB_SIZE = "1600x1200"      # the last sub's preview: at most this, JPEG
+SUB_QUALITY = 75
+SUB_MAX_BYTES = 3_000_000
 
 
 def nina_base(url: str) -> str:
@@ -57,14 +63,14 @@ def _num(v) -> Optional[float]:
     return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and v == v else None
 
 
-def frame(e: dict) -> Optional[dict]:
+def frame(e: dict, i: Optional[int] = None) -> Optional[dict]:
     """One image-history entry, or None if it isn't a light frame with a time."""
     if not isinstance(e, dict) or str(e.get("ImageType") or "").upper() != "LIGHT":
         return None
     t = parse_time(e.get("Date"))
     if t is None:
         return None
-    return {"t": t, "target": str(e.get("TargetName") or "")[:60] or None,
+    return {"i": i, "t": t, "target": str(e.get("TargetName") or "")[:60] or None,
             "filter": str(e.get("Filter") or "")[:16] or None,
             "exp": _num(e.get("ExposureTime")), "hfr": r2(_num(e.get("HFR"))),
             "stars": int(e["Stars"]) if isinstance(e.get("Stars"), int) else None}
@@ -78,9 +84,10 @@ class NinaHistory:
         self.count = 0              # image-history entries read (all types)
         self.last_af: Optional[dict] = None
 
-    def add(self, entries: list):
-        for e in entries:
-            f = frame(e)
+    def add(self, entries: list, start: int = 0):
+        """Image-history entries; `start` is the first one's index in N.I.N.A.'s history."""
+        for k, e in enumerate(entries):
+            f = frame(e, start + k)
             if f:
                 self.frames.append(f)
         del self.frames[:-KEEP]
@@ -122,7 +129,7 @@ class NinaHistory:
 class NinaReader(threading.Thread):
     """Polls N.I.N.A.'s Advanced API. GET only: nothing in N.I.N.A. is ever changed."""
 
-    def __init__(self, monitor, stop: threading.Event):
+    def __init__(self, monitor, stop: threading.Event, on_sub=None):
         super().__init__(name=f"nina-{monitor.s.id}", daemon=True)
         self.m = monitor
         self.stop = stop
@@ -130,6 +137,8 @@ class NinaReader(threading.Thread):
         self.hist = NinaHistory()
         self.version: Optional[str] = None
         self._was_up = None
+        self.on_sub = on_sub        # (rig id, jpeg, frame time) for the web page; None: no previews
+        self.sub_i: Optional[int] = None    # history index of the preview already sent
 
     def _get(self, path: str, timeout: float = 10, limit: int = 2_000_000):
         req = urllib.request.Request(self.base + path, headers={"User-Agent": "astro-rig-monitor"})
@@ -149,16 +158,40 @@ class NinaReader(threading.Thread):
             self.hist.reset()
         if self.hist.count == 0 and n > 0:
             rows = self._get("/image-history?all=true", timeout=30, limit=20_000_000)
-            self.hist.add(rows if isinstance(rows, list) else [])
+            self.hist.add(rows if isinstance(rows, list) else [], 0)
             self.hist.count = n
         for i in range(self.hist.count, min(n, self.hist.count + 50)):
             rows = self._get("/image-history?" + urllib.parse.urlencode({"index": i}))
-            self.hist.add(rows if isinstance(rows, list) else [])
+            self.hist.add(rows if isinstance(rows, list) else [], i)
             self.hist.count = i + 1
+        self._sub()
         try:
             self.hist.set_af(self._get("/equipment/focuser/last-af"))
         except (OSError, ValueError):
             pass                                  # no focuser or no autofocus yet
+
+    def _sub(self):
+        """A preview of the newest light frame, once per frame."""
+        last = self.hist.frames[-1] if self.hist.frames else None
+        if not self.on_sub or not last or last["i"] is None or last["i"] == self.sub_i:
+            return
+        if time.time() - last["t"] > TONIGHT_S:
+            return
+        self.sub_i = last["i"]          # once only, even if this fails
+        q = urllib.parse.urlencode({"resize": "true", "size": SUB_SIZE, "quality": SUB_QUALITY,
+                                    "stream": "true", "autoPrepare": "true"})
+        req = urllib.request.Request(f"{self.base}/image/{last['i']}?{q}", headers={"User-Agent": "astro-rig-monitor"})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                data = r.read(SUB_MAX_BYTES + 1)
+                ctype = r.headers.get("Content-Type", "")
+        except OSError as e:
+            log.debug("[%s] N.I.N.A. sub preview: %s", self.m.s.id, e)
+            return
+        if not ctype.startswith("image/jpeg") or not data.startswith(b"\xff\xd8") or len(data) > SUB_MAX_BYTES:
+            log.debug("[%s] N.I.N.A. sub preview: not a JPEG (%s, %d bytes)", self.m.s.id, ctype, len(data))
+            return
+        self.on_sub(self.m.s.id, data, last["t"])
 
     def run(self):
         while not self.stop.is_set():

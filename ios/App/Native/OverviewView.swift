@@ -54,11 +54,6 @@ struct RigCard: View {
                     StatusLine(row: row, state: s, now: now)
                     if let s, s.isTracker {
                         TrackerFacts(s: s)
-                    } else if let sc = s?.screen, row.look != "fault" {
-                        HStack(spacing: 14) {
-                            Fact(label: "RA", value: sc.ra.map { String(format: "%.2f", $0) }, color: Theme.ra)
-                            Fact(label: "Dec", value: sc.dec.map { String(format: "%.2f", $0) }, color: Theme.dec)
-                        }
                     }
                     if let t = s?.last_frame_ts, !(s?.isTracker ?? false) {
                         let snr = s?.snr.map { "SNR \(Int($0)) · " } ?? ""
@@ -72,15 +67,16 @@ struct RigCard: View {
                         Sparkline(trend: t, warn: s?.thresholds?.warn, alert: s?.thresholds?.alert)
                             .frame(width: 130, height: 30)
                     }
+                    if let sc = s?.screen, row.look != "fault", !(s?.isTracker ?? false) {
+                        HStack(spacing: 10) {     // under the graph
+                            Fact(label: "RA", value: sc.ra.map { String(format: "%.2f", $0) }, color: Theme.ra)
+                            Fact(label: "Dec", value: sc.dec.map { String(format: "%.2f", $0) }, color: Theme.dec)
+                        }
+                    }
                 }
                 .layoutPriority(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            if let plan = s?.planLine {      // what's being imaged, the full width of the card
-                Label(plan, systemImage: "camera.aperture").font(.subheadline)
-                    .foregroundStyle(Theme.text2).lineLimit(1).truncationMode(.middle)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
             }
             .padding(.vertical, 14)
             .padding(.leading, 14)

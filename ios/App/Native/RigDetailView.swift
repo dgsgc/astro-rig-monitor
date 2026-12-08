@@ -1,4 +1,4 @@
-// One rig: its level, the guide graph, the figures, the plan and the sky picture.
+// One rig: its level, the guide graph, the figures, the plan, the last sub and the sky picture.
 
 import Charts
 import SwiftUI
@@ -7,6 +7,7 @@ struct RigDetailView: View {
     @EnvironmentObject var feed: MonitorFeed
     let id: String
     @State private var skyFull = false
+    @State private var subFull = false
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { _ in
@@ -31,6 +32,11 @@ struct RigDetailView: View {
                         } else {
                             GuideGraph(history: rig.history, screen: rig.state?.screen)
                             GuidingFacts(s: rig.state, now: now)
+                        }
+                        if let url = feed.subURL(rig), let at = rig.subAt {
+                            SkyCard(url: url, caption: "Last sub, \(elapsed(now - at)) ago",
+                                    what: "Last sub picture, full screen") { subFull = true }
+                                .fullScreenCover(isPresented: $subFull) { SkyFullView(url: url) }
                         }
                         if let url = feed.skyURL(rig) {
                             SkyCard(url: url, info: rig.skyInfo, now: now) { skyFull = true }
@@ -302,10 +308,13 @@ struct TrackerCard: View {
     }
 }
 
+/// A picture that opens full screen: the all-sky camera's, or the last sub's.
 struct SkyCard: View {
     var url: URL
     var info: SkyInfo?
-    var now: Double
+    var now: Double = 0
+    var caption: String?
+    var what = "All-sky picture, full screen"
     var open: () -> Void
     var body: some View {
         Card {
@@ -321,8 +330,10 @@ struct SkyCard: View {
                 .clipShape(RoundedRectangle(cornerRadius: 8))
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("All-sky picture, full screen")
-            if info?.ok == false {
+            .accessibilityLabel(what)
+            if let caption {
+                Text(caption).font(.footnote).foregroundStyle(Theme.muted)
+            } else if info?.ok == false {
                 Text("Sky camera not answering").font(.footnote).foregroundStyle(Theme.amberLt)
             } else if let t = info?.image_ts ?? info?.ts {
                 Text("Image \(elapsed(now - t)) old").font(.footnote).foregroundStyle(Theme.muted)

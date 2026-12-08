@@ -6,6 +6,7 @@ The bridge serves it itself (Python's standard library, no extra packages):
   /state.json   one snapshot of the latest messages, for displays that would rather poll
   /sky/<rig>.jpg  the latest all-sky image for a rig (small, as sent to the display)
   /sky/large/<rig>.jpg  the same image, large
+  /sub/<rig>.jpg  a preview of the rig's last light frame (N.I.N.A. rigs with nina_url)
   /progress.json  light frames captured per ASIAIR plan target, from the night recordings (arm/progress.py)
   /api/ios/register  the iPhone app hands over its push tokens (arm/live.py; only with [ios])
   /setup        the setup page (arm/setup_web.py): only from this computer unless setup_from_lan
@@ -45,6 +46,7 @@ class WebHub:
         self.latest: Dict[Tuple[str, str], dict] = {}    # (rig, kind) -> payload
         self.sky: Dict[str, Tuple[bytes, float]] = {}    # rig -> (jpeg, when received)
         self.sky_large: Dict[str, bytes] = {}            # rig -> large jpeg
+        self.subs: Dict[str, Tuple[bytes, float]] = {}   # rig -> (last sub's jpeg, frame time)
         self.heartbeat: Optional[dict] = None
         self.clients = set()
 
@@ -82,6 +84,8 @@ class WebHub:
                 msgs.append({"t": kind, "rig": rid, "d": d})
             for rid, (_, at) in self.sky.items():
                 msgs.append({"t": "sky", "rig": rid, "at": round(at)})
+            for rid, (_, at) in self.subs.items():
+                msgs.append({"t": "sub", "rig": rid, "at": round(at)})
         return msgs
 
     def snapshot(self) -> dict:
@@ -94,9 +98,24 @@ class WebHub:
                     r[kind] = self.latest.get((rid, kind))
                 got = self.sky.get(rid)
                 r["sky_at"] = round(got[1]) if got else None
+                sub = self.subs.get(rid)
+                r["sub_at"] = round(sub[1]) if sub else None
                 rigs.append(r)
             return {"v": 1, "version": __version__, "ts": round(time.time()),
                     "heartbeat": self.heartbeat, "rigs": rigs}
+
+    def set_sub(self, rid: str, image: bytes, at: float):
+        """A preview of the rig's last light frame, taken at `at`."""
+        if rid not in self.rigs:
+            return
+        with self.lock:
+            self.subs[rid] = (image, at)
+        self._send({"t": "sub", "rig": rid, "at": round(at)})
+
+    def sub_image(self, rid: str) -> Optional[bytes]:
+        with self.lock:
+            got = self.subs.get(rid)
+        return got[0] if got else None
 
     def sky_image(self, rid: str) -> Optional[bytes]:
         with self.lock:
@@ -262,6 +281,11 @@ def _handler(hub: WebHub, stop: threading.Event, reports_dir: Optional[str], all
                 rid = path[5:-4]
                 large = rid.startswith("large/")
                 image = hub.sky_large_image(rid[6:]) if large else hub.sky_image(rid)
+                if image is None:
+                    return self._body(404, "text/plain", b"no image")
+                return self._body(200, "image/jpeg", image)
+            if path.startswith("/sub/") and path.endswith(".jpg"):
+                image = hub.sub_image(path[5:-4])
                 if image is None:
                     return self._body(404, "text/plain", b"no image")
                 return self._body(200, "image/jpeg", image)

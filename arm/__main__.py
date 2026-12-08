@@ -141,7 +141,7 @@ def main(argv=None):
             DewReader(m, stop, recorder).start()
         if m.s.nina_url:
             log.info("[%s] also reading N.I.N.A.'s Advanced API at %s (read-only)", m.s.id, m.s.nina_url)
-            NinaReader(m, stop).start()
+            NinaReader(m, stop, on_sub=hub.set_sub if web else None).start()
         if m.s.dialect == "tracker":
             TrackerReader(m, stop, recorder).start()
             continue

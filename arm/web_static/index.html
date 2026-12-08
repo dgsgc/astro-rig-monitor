@@ -114,6 +114,7 @@ canvas.graph { width: 100%; height: 220px; display: block; }
 .cols { display: grid; gap: 10px; grid-template-columns: 1fr; }
 @media (min-width: 900px) { .cols { grid-template-columns: 1.4fr 1fr; } .cols.nosky { grid-template-columns: 1fr; } }
 .sky[hidden] { display: none; }
+.pics { align-self: start; }
 .sky img { width: 100%; height: auto; display: block; border-radius: 8px; background: #000; }
 .sky .zoom { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
 #skyFull { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #000; cursor: zoom-out; }
@@ -233,10 +234,13 @@ body.detail .reports { display: none; }
       </div>
       <div class="panel"><div class="stats" id="stats"></div></div>
     </div>
-    <div class="panel sky" id="sky" hidden></div>
+    <div class="pics">
+      <div class="panel sky" id="sub" hidden></div>
+      <div class="panel sky" id="sky" hidden></div>
+    </div>
   </div>
 </main>
-<dialog id="skyFull" aria-label="Sky picture"><img alt="All-sky camera, full screen"></dialog>
+<dialog id="skyFull" aria-label="Picture, full screen"><img alt="Full screen"></dialog>
 <nav class="reports" id="reports" hidden aria-label="Night reports"></nav>
 <nav class="reports" id="progress" hidden aria-label="Plan progress"></nav>
 <footer id="foot">Astro Rig Monitor</footer>
@@ -556,25 +560,30 @@ function drawGraph(r) {
   }
   if (!hist.length) { g.textAlign = "center"; g.fillStyle = css("--muted"); g.fillText("No guide frames yet", padL + gw / 2, padT + gh / 2 - 14 * k); }
 }
-function drawSky() {
-  const r = rigs.get(openRig); if (!r) return;
-  const box = $("sky");
-  box.hidden = !r.skyAt;
-  document.querySelector(".cols").classList.toggle("nosky", !r.skyAt);
-  if (!r.skyAt) { box.textContent = ""; return; }
+// The pictures beside the graph: the last sub (N.I.N.A. rigs) and the all-sky camera's
+let fullPic = null;     // which one is full screen: "sub" or "sky"
+function picBox(box, which, src, alt, cap) {
+  box.hidden = !src;
+  if (!src) { box.textContent = ""; return; }
   let img = box.querySelector("img");
   if (!img) {
-    box.innerHTML = `<button class="zoom" aria-label="Show the sky picture full screen"><img alt="All-sky camera"></button><div class="cap"></div>`;
+    box.innerHTML = `<button class="zoom" aria-label="Show the ${alt} full screen"><img alt="${alt}"></button><div class="cap"></div>`;
     img = box.querySelector("img");
-    box.querySelector("button").addEventListener("click", () => { $("skyFull").showModal(); drawSky(); });
+    box.querySelector("button").addEventListener("click", () => { fullPic = which; $("skyFull").showModal(); drawSky(); });
   }
-  const src = `sky/large/${encodeURIComponent(r.id)}.jpg?at=${r.skyAt}`;
   if (img.getAttribute("src") !== src) img.setAttribute("src", src);
   const full = $("skyFull").querySelector("img");
-  if ($("skyFull").open && full.getAttribute("src") !== src) full.setAttribute("src", src);
-  const i = r.skyInfo || {};
-  const t = i.image_ts || i.ts;
-  box.querySelector(".cap").textContent = (i.ok === false ? "Camera not answering · " : "") + (t ? "Image " + elapsed(nowS() - t) + " old" : "");
+  if ($("skyFull").open && fullPic === which && full.getAttribute("src") !== src) full.setAttribute("src", src);
+  box.querySelector(".cap").textContent = cap;
+}
+function drawSky() {
+  const r = rigs.get(openRig); if (!r) return;
+  const id = encodeURIComponent(r.id), i = r.skyInfo || {}, t = i.image_ts || i.ts;
+  document.querySelector(".cols").classList.toggle("nosky", !r.skyAt && !r.subAt);
+  picBox($("sub"), "sub", r.subAt ? `sub/${id}.jpg?at=${r.subAt}` : null, "last sub",
+    r.subAt ? "Last sub, " + elapsed(nowS() - r.subAt) + " ago" : "");
+  picBox($("sky"), "sky", r.skyAt ? `sky/large/${id}.jpg?at=${r.skyAt}` : null, "all-sky picture",
+    (i.ok === false ? "Camera not answering · " : "") + (t ? "Image " + elapsed(nowS() - t) + " old" : ""));
 }
 
 // ---- data ----
@@ -582,7 +591,7 @@ function rig(id) { return rigs.get(id); }
 function onMessage(m) {
   if (m.t === "hello") {
     const known = order.join();
-    for (const x of m.rigs) if (!rigs.has(x.id)) rigs.set(x.id, { id: x.id, name: x.name, state: null, rx: 0, trend: null, hist: [], skyAt: 0, skyInfo: null });
+    for (const x of m.rigs) if (!rigs.has(x.id)) rigs.set(x.id, { id: x.id, name: x.name, state: null, rx: 0, trend: null, hist: [], skyAt: 0, skyInfo: null, subAt: 0 });
     order = m.rigs.map((x) => x.id);
     for (const x of m.rigs) rigs.get(x.id).name = x.name;
     if (order.join() !== known) buildRows();
@@ -618,6 +627,7 @@ function onMessage(m) {
       break;
     }
     case "sky": r.skyAt = m.at; break;
+    case "sub": r.subAt = m.at; break;
     case "sky_info": r.skyInfo = m.d; break;
   }
   dirty.add(m.rig);
