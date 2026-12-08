@@ -59,9 +59,9 @@ struct RigCard: View {
                             Text(target).lineLimit(1).truncationMode(.middle).foregroundStyle(Theme.text)
                             if let f = s?.planFraction, let p = s?.app?.plan {      // ASIAIR plan: a bar
                                 HStack(spacing: 8) {
-                                    if let filter = s?.app?.filter {
-                                        Text(filter).lineLimit(1).foregroundStyle(Theme.text2)
-                                    }
+                                    // the filter, or "Subs" without a wheel, so the bar reads as frames taken
+                                    Text(s?.app?.filter ?? "Subs").lineLimit(1).foregroundStyle(Theme.text2)
+                                        .frame(width: 42, alignment: .leading)      // bars line up across rigs
                                     PlanBar(fraction: f, label: "\(p.target_done ?? 0)/\(p.target_total ?? 0)")
                                 }
                                 .padding(.top, 2)

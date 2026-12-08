@@ -98,6 +98,10 @@ final class DemoFeed {
                                  "total": NSNull(), "target_index": NSNull(), "targets": 2, "finished": false],
                         "last_frame": ["ts": now - 260, "hfr": 1.71, "stars": 5948],
                         "last_af": ["ts": now - 5200, "ok": true, "hfr": 1.46]]
+            } else if k == 2 {          // an ASIAIR with a colour camera: no filter wheel
+                plan = ["link": "up", "activity": NSNull(), "filter": NSNull(), "exposure_s": 180,
+                        "plan": ["target": "M 42", "target_done": 31, "target_total": 40, "done": 31, "total": 40,
+                                 "target_index": 1, "targets": 1, "finished": false]]
             }
             let screen: [String: Any] = ["total": total, "ra": ra, "dec": dec,
                                          "peak": (h.ra.map(abs).max() ?? 0) * 1.2, "frames": h.ra.count]
