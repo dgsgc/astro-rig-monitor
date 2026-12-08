@@ -60,13 +60,19 @@ struct RigCard: View {
                             if let f = s?.planFraction, let p = s?.app?.plan {      // ASIAIR plan: a bar
                                 HStack(spacing: 8) {
                                     // the filter, or "Subs" without a wheel, so the bar reads as frames taken
-                                    Text(s?.app?.filter ?? "Subs").lineLimit(1).foregroundStyle(Theme.text2)
-                                        .frame(width: 42, alignment: .leading)      // bars line up across rigs
+                                    Group {
+                                        if let filter = s?.app?.filter { FilterLabel(text: filter) } else { Text("Subs") }
+                                    }
+                                    .lineLimit(1).foregroundStyle(Theme.text2)
+                                    .frame(width: 60, alignment: .leading)          // bars line up across rigs
                                     PlanBar(fraction: f, label: "\(p.target_done ?? 0)/\(p.target_total ?? 0)")
                                 }
                                 .padding(.top, 2)
                             } else if let p = s?.planProgress {                         // N.I.N.A.: no planned total
-                                Text(p).lineLimit(1).foregroundStyle(Theme.text2)
+                                Group {
+                                    if s?.app?.filter != nil { FilterLabel(text: p) } else { Text(p) }
+                                }
+                                .lineLimit(1).foregroundStyle(Theme.text2)
                             }
                         }
                         .font(.subheadline.monospacedDigit())
@@ -114,6 +120,17 @@ struct StatusLine: View {
             .font(.subheadline.weight(bad ? .semibold : .regular))
             .foregroundStyle(bad ? Theme.figure(row.look == "fault" ? "alert" : row.look) : Theme.text2)
             .lineLimit(1)
+    }
+}
+
+/// A filter name with the filters icon in front.
+struct FilterLabel: View {
+    var text: String
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "camera.filters").imageScale(.small)
+            Text(text)
+        }
     }
 }
 
