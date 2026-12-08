@@ -6,6 +6,7 @@ import SwiftUI
 struct OverviewView: View {
     @EnvironmentObject var feed: MonitorFeed
     var openSettings: () -> Void
+    @State private var labelWidth: CGFloat? = nil      // widest filter / "Subs" label showing, so bars line up
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { _ in
@@ -21,7 +22,7 @@ struct OverviewView: View {
                     }
                     ForEach(feed.rigs) { rig in
                         NavigationLink(value: rig.id) {
-                            RigCard(rig: rig, beat: feed.heartbeat?.ts, now: now)
+                            RigCard(rig: rig, beat: feed.heartbeat?.ts, now: now, labelWidth: labelWidth)
                         }
                         .buttonStyle(.plain)
                     }
@@ -31,6 +32,7 @@ struct OverviewView: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 24)
+                .onPreferenceChange(LabelWidthKey.self) { w in labelWidth = w > 0 ? ceil(w) : nil }
             }
         }
         .background(Theme.bg)
@@ -41,6 +43,7 @@ struct RigCard: View {
     var rig: RigEntry
     var beat: Double?
     var now: Double
+    var labelWidth: CGFloat? = nil
 
     var body: some View {
         let row = RowInfo(rig.state, beat: beat, now: now)
@@ -56,7 +59,7 @@ struct RigCard: View {
                         TrackerFacts(s: s)
                     } else if let target = s?.planTarget {     // what's being imaged and how far along
                         Spacer(minLength: 0)                        // target and progress sit at the bottom, level with RA/Dec
-                        VStack(alignment: .leading, spacing: 1) {   // target and its progress kept together
+                        VStack(alignment: .leading, spacing: 4) {   // target and its progress kept together
                         Text(target).lineLimit(1).truncationMode(.middle).foregroundStyle(Theme.text)
                             .font(.subheadline)
                         Group {
@@ -67,7 +70,11 @@ struct RigCard: View {
                                         if let filter = s?.app?.filter { FilterLabel(text: filter) } else { Text("Subs") }
                                     }
                                     .lineLimit(1).foregroundStyle(Theme.text2)
-                                    .frame(width: 60, alignment: .leading)          // bars line up across rigs
+                                    .fixedSize()
+                                    .background(GeometryReader { g in
+                                        Color.clear.preference(key: LabelWidthKey.self, value: g.size.width)
+                                    })
+                                    .frame(width: labelWidth, alignment: .leading)  // as wide as the widest, so bars line up
                                     PlanBar(fraction: f, label: "\(p.target_done ?? 0)/\(p.target_total ?? 0)")
                                 }
                             } else if let p = s?.planProgress {                         // N.I.N.A.: no planned total
@@ -137,6 +144,12 @@ struct FilterLabel: View {
             Text(text)
         }
     }
+}
+
+/// The widest filter label on the screen.
+struct LabelWidthKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
 
 /// How far through its planned frames the target is, with the count inside the bar.
