@@ -140,7 +140,18 @@ dialect = "phd2"
 nina_url = "http://100.64.0.12:1888"   # the Advanced API's address and port (1888 unless you changed it)
 ```
 
-The monitor reads it every 30 s (`nina_poll_s`), with GET requests only: the plugin's version, its image history, the newest frame's preview and the last autofocus. It never starts, stops or changes anything in N.I.N.A. It works with any sequence, Target Scheduler included, because it reads the frames N.I.N.A. has saved: the rig then shows the last frame's target and filter, the sub length, the frames of that target tonight (and in all), the last frame's HFR and stars, and the last autofocus. It also fetches a preview of each new light frame, stretched and shrunk by N.I.N.A. (1600 px, a few hundred KB, once per frame), shown beside the guide graph on the web page and on the iPhone app's rig screen. N.I.N.A. doesn't say how many frames a target is meant to get, so there's no "23/60" as on an ASIAIR, only "23 tonight". If the plugin can't be reached the rig just shows no plan; that's never a fault. On a remote PC, Windows Firewall may need port 1888 opened to the VPN's addresses, as for PHD2.
+The monitor reads it every 30 s (`nina_poll_s`), with GET requests only: the plugin's version, its image history, the newest frame's preview and the last autofocus. It never starts, stops or changes anything in N.I.N.A. It works with any sequence, Target Scheduler included, because it reads the frames N.I.N.A. has saved: the rig then shows the last frame's target and filter, the sub length, the frames of that target tonight (and in all), the last frame's HFR and stars, and the last autofocus. It also fetches a preview of each new light frame, stretched and shrunk by N.I.N.A. (1600 px, a few hundred KB, once per frame), shown beside the guide graph on the web page and on the iPhone app's rig screen. N.I.N.A. itself doesn't say how many frames a target is meant to get, so on its own the rig shows "23 tonight" rather than "23/60" as on an ASIAIR (but see Target Scheduler below). If the plugin can't be reached the rig just shows no plan; that's never a fault. On a remote PC, Windows Firewall may need port 1888 opened to the VPN's addresses, as for PHD2.
+
+##### How far along each target is (optional, `ts_url`, Target Scheduler)
+
+If the rig runs **Target Scheduler** (5.x), it knows how many frames each target wants. Turn on its read-only API (in Target Scheduler's preferences for your N.I.N.A. profile, at the bottom: **API Preferences** › Enable API; note the API port) and add it next to `nina_url`:
+
+```toml
+nina_url = "http://100.64.0.12:1888"
+ts_url = "http://100.64.0.12:8188"     # Target Scheduler's API (the port set in its API Preferences)
+```
+
+The rig then shows a progress bar as on an ASIAIR, e.g. "109/240": the frames taken of the current target, each filter counted up to what it wants, against what all its filters want. Frames are matched to Target Scheduler's targets by name (N.I.N.A. saves each frame with the target's name). It counts frames taken, not graded and accepted, so the bar moves as frames are saved. The monitor reads the active profile's active projects when it meets a target it doesn't know (at most every 30 min), and the current target's project every 2 min, all with GET requests. If the API can't be reached, or the target isn't one of Target Scheduler's, the rig just shows "23 tonight".
 
 ### Dew heaters
 

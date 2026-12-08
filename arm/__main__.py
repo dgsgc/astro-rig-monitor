@@ -141,6 +141,8 @@ def main(argv=None):
             DewReader(m, stop, recorder).start()
         if m.s.nina_url:
             log.info("[%s] also reading N.I.N.A.'s Advanced API at %s (read-only)", m.s.id, m.s.nina_url)
+            if m.s.ts_url:
+                log.info("[%s] and Target Scheduler's API at %s (read-only)", m.s.id, m.s.ts_url)
             NinaReader(m, stop, on_sub=hub.set_sub if web else None).start()
         if m.s.share and web:
             from .asiair_share import ShareReader

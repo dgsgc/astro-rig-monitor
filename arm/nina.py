@@ -8,10 +8,17 @@ target, filter and sub length, the frames taken of this target and in all tonigh
 HFR and stars, and the last autofocus. The same fields as an ASIAIR's plan (the state message's
 `app`), so every display shows them the same way.
 
+With `ts_url` it also reads Target Scheduler's own read-only API (Target Scheduler 5.x, turned on in its
+profile preferences, "API Preferences"; port 8188 in its examples), which says how many frames each
+target is meant to get: the rig then gets "27/40"-style progress as on an ASIAIR (frames taken of the
+current target, each filter capped at what it wants, against what all its filters want). Target
+Scheduler's target names are the ones N.I.N.A. saves with each frame, so the two are matched by name.
+
 It also fetches a preview of each new light frame (N.I.N.A. stretches it and shrinks it to
 1600 px, about 350 KB) for the web page and the iPhone app's rig screen, at /sub/<rig>.jpg.
 
-Read-only: GET requests only (version, image-history, image, focuser/last-af), every `nina_poll_s`. It
+Read-only: GET requests only (version, image-history, image, focuser/last-af; Target Scheduler's profiles,
+projects and targets), every `nina_poll_s`. It
 never starts, stops or changes anything in N.I.N.A. A rig whose API can't be reached just shows no
 plan; it's never a fault, because guiding is still watched through PHD2.
 
@@ -37,6 +44,8 @@ KEEP = 2000                 # frames kept in memory (a long night of short subs 
 SUB_SIZE = "1600x1200"      # the last sub's preview: at most this, JPEG
 SUB_QUALITY = 75
 SUB_MAX_BYTES = 3_000_000
+TS_REFRESH_S = 120          # Target Scheduler: the current target's counts are re-read this often
+TS_RESCAN_S = 1800          # ...and every project at most this often, to find a target not seen yet
 
 
 def nina_base(url: str) -> str:
@@ -45,6 +54,87 @@ def nina_base(url: str) -> str:
         raise ValueError(f"nina_url must be an http(s) URL, got {url!r}")
     u = url.rstrip("/")
     return u if u.endswith("/v2/api") else u + "/v2/api"
+
+
+def ts_base(url: str) -> str:
+    """The rig's ts_url, as the API's base: "http://host:8188" -> "http://host:8188/ts/v0"."""
+    if not isinstance(url, str) or not url.startswith(("http://", "https://")):
+        raise ValueError(f"ts_url must be an http(s) URL, got {url!r}")
+    u = url.rstrip("/")
+    return u if u.endswith("/ts/v0") else u + "/ts/v0"
+
+
+def plan_counts(plans) -> Optional[tuple]:
+    """A target's exposure plans as (taken, wanted): each filter's frames capped at what it wants."""
+    done = total = 0
+    for e in plans if isinstance(plans, list) else []:
+        if not isinstance(e, dict):
+            continue
+        want = e.get("Desired")
+        got = e.get("Acquired")
+        if not isinstance(want, int) or isinstance(want, bool) or want <= 0:
+            continue
+        got = got if isinstance(got, int) and not isinstance(got, bool) and got > 0 else 0
+        done += min(got, want)
+        total += want
+    return (done, total) if total else None
+
+
+def _key(name) -> str:
+    return " ".join(str(name or "").split()).casefold()
+
+
+class TargetScheduler:
+    """Target Scheduler's planned frames per target, looked up by the name N.I.N.A. saves with each frame.
+
+    `get(path)` returns the API's JSON for a path under /ts/v0. Only the current target's project is
+    re-read every TS_REFRESH_S; all active projects are read when a target isn't known yet, at most
+    every TS_RESCAN_S.
+    """
+
+    def __init__(self, get):
+        self.get = get
+        self.where = {}             # target name (key) -> its project's id
+        self.counts = {}            # target name (key) -> (taken, wanted)
+        self.read_at = {}           # project id -> when its targets were read
+        self.scanned: Optional[float] = None
+
+    def _project(self, pid, now: float):
+        targets = self.get(f"/projects/{urllib.parse.quote(str(pid))}/targets")
+        self.read_at[pid] = now
+        for t in sorted(targets if isinstance(targets, list) else [], key=lambda t: bool(t.get("Active"))):
+            if isinstance(t, dict) and t.get("Name"):      # active targets last, so they win a shared name
+                k = _key(t["Name"])
+                self.where[k] = pid
+                c = plan_counts(t.get("ExposurePlan"))
+                if c:
+                    self.counts[k] = c
+                else:
+                    self.counts.pop(k, None)
+
+    def _scan(self, now: float):
+        self.scanned = now
+        profiles = self.get("/profiles")
+        active = [p for p in profiles if isinstance(p, dict) and p.get("Active")] if isinstance(profiles, list) else []
+        if not active:
+            return
+        projects = self.get(f"/profiles/{urllib.parse.quote(str(active[0].get('Id')))}/projects")
+        for pr in projects if isinstance(projects, list) else []:
+            if isinstance(pr, dict) and pr.get("Id") and pr.get("State") in ("Active", 1):
+                self._project(pr["Id"], now)
+
+    def lookup(self, target: Optional[str], now: float) -> Optional[tuple]:
+        """(taken, wanted) for this target, or None if Target Scheduler doesn't plan it."""
+        k = _key(target)
+        if not k:
+            return None
+        pid = self.where.get(k)
+        if pid is None:
+            if self.scanned is None or now - self.scanned >= TS_RESCAN_S:
+                self._scan(now)
+        elif now - self.read_at.get(pid, 0) >= TS_REFRESH_S:
+            self._project(pid, now)
+        return self.counts.get(k)
 
 
 def parse_time(s) -> Optional[float]:
@@ -106,8 +196,9 @@ class NinaHistory:
                         "position": round(pt["Position"]) if _num(pt.get("Position")) is not None else None,
                         "hfr": r2(_num(pt.get("Value"))), "filter": str(af.get("Filter") or "")[:16] or None}
 
-    def info(self, now: float) -> dict:
-        """The plan fields for the state message's `app` (see docs/mqtt-spec.md)."""
+    def info(self, now: float, planned: Optional[tuple] = None) -> dict:
+        """The plan fields for the state message's `app` (see docs/mqtt-spec.md). `planned`: Target
+        Scheduler's (taken, wanted) for the last frame's target, if it plans it."""
         tonight = [f for f in self.frames if now - f["t"] <= TONIGHT_S]
         last = tonight[-1] if tonight else None
         plan = None
@@ -117,6 +208,8 @@ class NinaHistory:
                     "target_total": None, "done": len(tonight), "total": None,
                     "target_index": None, "targets": len({f["target"] for f in tonight if f["target"]}),
                     "finished": False}
+            if planned:
+                plan["target_done"], plan["target_total"] = planned
         return {
             "plan": plan,
             "filter": last["filter"] if last else None,
@@ -139,6 +232,11 @@ class NinaReader(threading.Thread):
         self._was_up = None
         self.on_sub = on_sub        # (rig id, jpeg, frame time) for the web page; None: no previews
         self.sub_i: Optional[int] = None    # history index of the preview already sent
+        ts_url = getattr(monitor.s, "ts_url", None)
+        self.ts_base = ts_base(ts_url) if ts_url else None
+        self.ts = TargetScheduler(self._ts_get) if self.ts_base else None
+        self.planned: Optional[tuple] = None    # Target Scheduler's (taken, wanted) for the current target
+        self._ts_up = None
 
     def _get(self, path: str, timeout: float = 10, limit: int = 2_000_000):
         req = urllib.request.Request(self.base + path, headers={"User-Agent": "astro-rig-monitor"})
@@ -147,6 +245,27 @@ class NinaReader(threading.Thread):
         if not isinstance(body, dict) or not body.get("Success"):
             raise ValueError(str(body.get("Error") if isinstance(body, dict) else "unexpected answer")[:80])
         return body.get("Response")
+
+    def _ts_get(self, path: str):
+        req = urllib.request.Request(self.ts_base + path, headers={"User-Agent": "astro-rig-monitor"})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            return json.loads(r.read(5_000_000).decode("utf-8", errors="replace"))
+
+    def _planned(self, now: float):
+        """Target Scheduler's counts for the newest frame's target; its API being down is never an error."""
+        last = self.hist.frames[-1] if self.hist.frames else None
+        if not self.ts or not last or now - last["t"] > TONIGHT_S:
+            self.planned = None
+            return
+        try:
+            self.planned = self.ts.lookup(last["target"], now)
+            up = True
+        except (OSError, ValueError) as e:
+            log.debug("[%s] Target Scheduler API: %s", self.m.s.id, e)
+            self.planned, up = None, False
+        if up != self._ts_up:
+            log.info("[%s] Target Scheduler API %s", self.m.s.id, "reachable" if up else "not reachable")
+        self._ts_up = up
 
     def poll(self):
         if self.version is None:
@@ -203,7 +322,9 @@ class NinaReader(threading.Thread):
                 up = False
                 self.version = None
             now = time.time()
-            self.m.set_nina(self.hist.info(now) if up else None, self.version, now)
+            if up:
+                self._planned(now)
+            self.m.set_nina(self.hist.info(now, self.planned) if up else None, self.version, now)
             if up != self._was_up:
                 log.info("[%s] N.I.N.A. Advanced API %s", self.m.s.id,
                          f"reachable (version {self.version})" if up else "not reachable")

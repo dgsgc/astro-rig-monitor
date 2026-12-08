@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from typing import Optional
 
 from .dew import DewWatch, dew_urls
-from .nina import nina_base
+from .nina import nina_base, ts_base
 from .stats import axis_rms, r2
 from .sun import is_dawn
 
@@ -130,6 +130,8 @@ class RigSettings:
     # target, filter and frames. Read-only.
     nina_url: Optional[str] = None
     nina_poll_s: float = 30.0
+    # ...and with it, Target Scheduler's read-only API, e.g. "http://pc:8188", for how many frames each target wants.
+    ts_url: Optional[str] = None
     # Optional, ASIAIR rigs (arm/asiair_share.py): the ASIAIR's network share ("EMMC Images" on a 2600MC Air,
     # "EMMC" on a Mini), for the last sub's thumbnail. Read-only, as a guest; needs the smbprotocol package.
     share: Optional[str] = None
@@ -157,6 +159,13 @@ class RigSettings:
                 raise ValueError(f"{self.id}: nina_url is for PHD2 rigs run by N.I.N.A.")
             try:
                 nina_base(self.nina_url)
+            except ValueError as e:
+                raise ValueError(f"{self.id}: {e}")
+        if self.ts_url is not None:
+            if self.nina_url is None:
+                raise ValueError(f"{self.id}: ts_url needs nina_url (N.I.N.A.'s Advanced API) as well")
+            try:
+                ts_base(self.ts_url)
             except ValueError as e:
                 raise ValueError(f"{self.id}: {e}")
         if self.share is not None and (self.dialect != "asiair" or not str(self.share).strip()):

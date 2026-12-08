@@ -1,7 +1,7 @@
 import unittest
 
 from arm.monitor import RigMonitor, RigSettings
-from arm.nina import NinaHistory, frame, nina_base, parse_time
+from arm.nina import TS_REFRESH_S, TS_RESCAN_S, NinaHistory, TargetScheduler, frame, nina_base, parse_time, plan_counts, ts_base
 
 
 def entry(t, target="M42", flt="Ha", exp=300, kind="LIGHT"):
@@ -56,6 +56,64 @@ class NinaTest(unittest.TestCase):
         self.assertEqual((app["link"], app["plan"]["target"]), ("down", "M42"))   # keeps what it last knew
         with self.assertRaises(ValueError):
             RigSettings(id="a", dialect="asiair", host="x", nina_url="http://pc:1888")
+
+
+def ep(flt, want, got):
+    return {"FilterName": flt, "Exposure": 180, "Desired": want, "Acquired": got, "Accepted": 0}
+
+
+class FakeTS:
+    """Target Scheduler's API as seen in a real one (5.9.6.1), with the calls counted."""
+    def __init__(self):
+        self.calls = []
+        self.targets = {
+            "p1": [{"Name": "CG13 Bran 11", "Active": True,
+                    "ExposurePlan": [ep("LUM", 120, 28), ep("RED", 40, 28), ep("GREEN", 40, 27), ep("BLUE", 40, 26)]}],
+            "p2": [{"Name": "Gum 12 Panel 1", "Active": True, "ExposurePlan": []},
+                   {"Name": "Gum 12 Panel 4", "Active": True, "ExposurePlan": [ep("OIII", 60, 63), ep("Ha", 60, 35)]}],
+            "p3": [{"Name": "Centaurus A", "Active": True, "ExposurePlan": [ep("LUM", 10, 1)]}],
+        }
+
+    def __call__(self, path):
+        self.calls.append(path)
+        if path == "/profiles":
+            return [{"Id": "old", "Name": "Old", "Active": False}, {"Id": "prof", "Name": "Main", "Active": True}]
+        if path == "/profiles/prof/projects":
+            return [{"Id": "p1", "State": "Active"}, {"Id": "p2", "State": "Active"}, {"Id": "p3", "State": "Inactive"}]
+        return self.targets[path.split("/")[2]]
+
+
+class TargetSchedulerTest(unittest.TestCase):
+    def test_counts(self):
+        self.assertEqual(plan_counts([ep("OIII", 60, 63), ep("Ha", 60, 35)]), (95, 120))   # extra frames don't count
+        self.assertIsNone(plan_counts([]))
+        self.assertEqual(ts_base("http://pc:8188/"), "http://pc:8188/ts/v0")
+
+    def test_lookup_by_name(self):
+        api = FakeTS()
+        ts = TargetScheduler(api)
+        self.assertEqual(ts.lookup("CG13 Bran 11", 0.0), (109, 240))
+        self.assertEqual(ts.lookup("gum 12  panel 4", 1.0), (95, 120))       # spaces and case don't matter
+        self.assertIsNone(ts.lookup("Gum 12 Panel 1", 2.0))                   # no exposure plan
+        n = len(api.calls)
+        self.assertIsNone(ts.lookup("Centaurus A", 3.0))                     # inactive project: not read
+        self.assertIsNone(ts.lookup("M 42", 4.0))                            # unknown: no rescan yet
+        self.assertEqual(len(api.calls), n)
+        api.targets["p1"][0]["ExposurePlan"][2]["Acquired"] = 28
+        self.assertEqual(ts.lookup("CG13 Bran 11", 10.0), (109, 240))       # not re-read yet
+        self.assertEqual(ts.lookup("CG13 Bran 11", TS_REFRESH_S + 1), (110, 240))
+        self.assertEqual(api.calls[-1], "/projects/p1/targets")              # only its own project
+        ts.lookup("M 42", TS_RESCAN_S + 1)
+        self.assertEqual(api.calls[-1], "/projects/p2/targets")              # a full rescan
+
+    def test_progress_in_the_plan(self):
+        h = NinaHistory()
+        h.add([entry("2026-12-09T00:10:00+02:00", "CG13 Bran 11", "GREEN", 180)])
+        p = h.info(parse_time("2026-12-09T00:20:00+02:00"), (109, 240))["plan"]
+        self.assertEqual((p["target_done"], p["target_total"], p["done"]), (109, 240, 1))
+        with self.assertRaises(ValueError):
+            RigSettings(id="n", dialect="phd2", host="pc", ts_url="http://pc:8188")   # needs nina_url
+        RigSettings(id="n", dialect="phd2", host="pc", nina_url="http://pc:1888", ts_url="http://pc:8188")
 
 
 class SubPreviewTest(unittest.TestCase):
