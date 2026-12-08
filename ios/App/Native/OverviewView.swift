@@ -57,11 +57,16 @@ struct RigCard: View {
                     } else if let target = s?.planTarget {     // what's being imaged and how far along
                         VStack(alignment: .leading, spacing: 1) {
                             Text(target).lineLimit(1).truncationMode(.middle).foregroundStyle(Theme.text)
-                            if let p = s?.planProgress {
+                            if let f = s?.planFraction, let p = s?.app?.plan {      // ASIAIR plan: a bar
+                                HStack(spacing: 8) {
+                                    if let filter = s?.app?.filter {
+                                        Text(filter).lineLimit(1).foregroundStyle(Theme.text2)
+                                    }
+                                    PlanBar(fraction: f, label: "\(p.target_done ?? 0)/\(p.target_total ?? 0)")
+                                }
+                                .padding(.top, 2)
+                            } else if let p = s?.planProgress {                         // N.I.N.A.: no planned total
                                 Text(p).lineLimit(1).foregroundStyle(Theme.text2)
-                            }
-                            if let f = s?.planFraction {
-                                PlanBar(fraction: f).padding(.top, 4)
                             }
                         }
                         .font(.subheadline.monospacedDigit())
@@ -112,18 +117,21 @@ struct StatusLine: View {
     }
 }
 
-/// A thin bar for how far through its planned frames the target is.
+/// How far through its planned frames the target is, with the count inside the bar.
 struct PlanBar: View {
     var fraction: Double
+    var label: String
     var body: some View {
         GeometryReader { g in
             ZStack(alignment: .leading) {
                 Capsule().fill(Theme.line)
-                Capsule().fill(Theme.text2).frame(width: max(4, g.size.width * fraction))
+                Capsule().fill(Theme.grey).frame(width: max(18, g.size.width * fraction))
+                Text(label).font(.caption.weight(.semibold).monospacedDigit()).foregroundStyle(Theme.text)
+                    .lineLimit(1).frame(maxWidth: .infinity)
             }
         }
-        .frame(width: 120, height: 4)
-        .accessibilityHidden(true)
+        .frame(width: 110, height: 18)
+        .accessibilityLabel("\(label) frames")
     }
 }
 
