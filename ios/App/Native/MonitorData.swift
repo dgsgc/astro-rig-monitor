@@ -39,6 +39,7 @@ struct RigState: Decodable, Equatable {
     var alert_total, last_good_total: Double?
     var thresholds: Thresholds?
     var snr: Double?
+    var snr_trend: String?
     var star_mass, hfd: Double?
     var last_frame_ts, guiding_since: Double?
     var dithers, settle_fails: Int?

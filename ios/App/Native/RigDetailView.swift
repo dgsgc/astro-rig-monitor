@@ -15,16 +15,21 @@ struct RigDetailView: View {
                 let row = RowInfo(rig.state, beat: feed.heartbeat?.ts, now: now)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
-                        HStack(spacing: 12) {
-                            LevelBadge(look: row.look)
-                            StatusLine(row: row, state: rig.state, now: now).font(.body)
-                            Spacer()
+                        HStack(alignment: .center, spacing: 10) {
+                            VStack(alignment: .leading, spacing: 6) {
+                                HStack(spacing: 6) {
+                                    LevelBadge(look: row.look)
+                                    ArmedBadge(armed: rig.state?.armed == true)
+                                }
+                                StatusLine(row: row, state: rig.state, now: now)
+                            }
+                            Spacer(minLength: 4)
                             BigFigure(figure: row.figure, look: row.look, size: 34)
                         }
                         if let s = rig.state, s.isTracker {
                             TrackerCard(s: s, history: rig.history, now: now)
                         } else {
-                            GuideGraph(history: rig.history)
+                            GuideGraph(history: rig.history, screen: rig.state?.screen)
                             GuidingFacts(s: rig.state, now: now)
                         }
                         if let url = feed.skyURL(rig) {
@@ -56,6 +61,20 @@ struct LevelBadge: View {
     }
 }
 
+/// Whether the rig's alerts are on, next to the level badge.
+struct ArmedBadge: View {
+    var armed: Bool
+    var body: some View {
+        Label(armed ? "ARMED" : "DISARMED", systemImage: armed ? "bell.fill" : "bell.slash")
+            .font(.caption.weight(.heavy)).tracking(1)
+            .labelStyle(.titleAndIcon)
+            .padding(.horizontal, 8).padding(.vertical, 4)
+            .foregroundStyle(armed ? Theme.text2 : Theme.muted)
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(armed ? Theme.text2.opacity(0.5) : Theme.grey, lineWidth: 1))
+            .accessibilityLabel(armed ? "Alerts armed" : "Alerts disarmed")
+    }
+}
+
 struct Card<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
@@ -69,13 +88,18 @@ struct Card<Content: View>: View {
 /// The last 100 guide frames, RA and Dec, with dithers marked.
 struct GuideGraph: View {
     var history: History?
+    var screen: RigState.Screen? = nil
     var body: some View {
         Card {
-            HStack {
-                Text("Last \(history?.ra.count ?? 0) frames").font(.footnote).foregroundStyle(Theme.muted)
-                Spacer()
-                Legend(color: Theme.ra, label: "RA")
-                Legend(color: Theme.dec, label: "Dec")
+            HStack(spacing: 10) {
+                Text("Last \(history?.ra.count ?? 0)").font(.footnote).foregroundStyle(Theme.muted)
+                Spacer(minLength: 4)
+                Legend(color: Theme.ra, label: "RA", value: screen?.ra)
+                Legend(color: Theme.dec, label: "Dec", value: screen?.dec)
+                if let p = screen?.peak {
+                    (Text("Peak ").foregroundStyle(Theme.muted) + Text(f2(p) + "″").foregroundStyle(Theme.text2))
+                        .font(.footnote.monospacedDigit())
+                }
             }
             if let h = history, !h.ra.isEmpty {
                 let n0 = h.n0 ?? 0
@@ -109,7 +133,7 @@ struct GuideGraph: View {
                         AxisValueLabel { Text(String(format: "%g", v.as(Double.self) ?? 0)).foregroundStyle(Theme.muted) }
                     }
                 }
-                .frame(height: 200)
+                .frame(height: 170)
                 .accessibilityLabel("Guide graph")
             } else {
                 Text("No guide frames yet").font(.subheadline).foregroundStyle(Theme.muted)
@@ -122,10 +146,14 @@ struct GuideGraph: View {
 struct Legend: View {
     var color: Color
     var label: String
+    var value: Double? = nil
     var body: some View {
         HStack(spacing: 4) {
             Capsule().fill(color).frame(width: 12, height: 3)
             Text(label).font(.footnote).foregroundStyle(Theme.muted)
+            if let value {
+                Text(f2(value) + "″").font(.footnote.weight(.semibold).monospacedDigit()).foregroundStyle(color)
+            }
         }
     }
 }
@@ -149,46 +177,76 @@ struct Stat: View {
     }
 }
 
+/// A smaller figure for the three-column grid on the guiding screen.
+struct MiniStat: View {
+    var label: String
+    var value: String
+    var note: String? = nil
+    var color: Color = Theme.text
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(label).font(.caption).foregroundStyle(Theme.muted).lineLimit(1)
+            Text(value).font(.headline.monospacedDigit()).foregroundStyle(color)
+                .lineLimit(1).minimumScaleFactor(0.7)
+            if let note { Text(note).font(.caption2.monospacedDigit()).foregroundStyle(Theme.muted).lineLimit(1) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Star mass, shortened: 643,732 → "644k", 1,250,000 → "1.25M".
+private func mass(_ v: Double?) -> String {
+    guard let v else { return "–" }
+    if v >= 1_000_000 { return String(format: "%.2fM", v / 1_000_000) }
+    if v >= 10_000 { return String(format: "%.0fk", v / 1000) }
+    return Int(v).formatted()
+}
+
 private func f2(_ v: Double?) -> String { v.map { String(format: "%.2f", $0) } ?? "–" }
 
 struct GuidingFacts: View {
     var s: RigState?
     var now: Double
     var body: some View {
-        let cols = [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)]
+        let cols = Array(repeating: GridItem(.flexible(), alignment: .topLeading), count: 3)
+        let th = s?.thresholds
+        let fails = s?.settle_fails ?? 0
         Card {
-            LazyVGrid(columns: cols, alignment: .leading, spacing: 14) {
-                Stat(label: "Total RMS", value: f2(s?.screen?.total), unit: "″")
-                Stat(label: "RA", value: f2(s?.screen?.ra), unit: "″", color: Theme.ra)
-                Stat(label: "Dec", value: f2(s?.screen?.dec), unit: "″", color: Theme.dec)
-                Stat(label: "Peak", value: f2(s?.screen?.peak), unit: "″")
-                Stat(label: "Alert figure", value: f2(s?.alert_total ?? s?.last_good_total), unit: "″")
-                Stat(label: "Warn / alert", value: "\(f2(s?.thresholds?.warn)) / \(f2(s?.thresholds?.alert))", unit: "″")
-                Stat(label: "SNR", value: s?.snr.map { String(format: "%.0f", $0) } ?? "–")
-                Stat(label: "Star mass", value: s?.star_mass.map { Int($0).formatted() } ?? "–")
-                Stat(label: "Guiding for", value: s?.guiding_since.map { elapsed(now - $0) } ?? "–")
-                Stat(label: "Dithers", value: s?.dithers.map(String.init) ?? "–")
-                Stat(label: "Failed settles", value: s?.settle_fails.map(String.init) ?? "–")
-                Stat(label: "Alerts", value: s?.armed == true ? "Armed" : "Disarmed")
-                if let p = s?.app?.plan, let t = p.target {
-                    Stat(label: "Target", value: t,
-                         note: (p.targets ?? 0) > 1 ? "\(p.target_index ?? 1)/\(p.targets ?? 1)" : nil)
-                    Stat(label: "Sub", value: "\(p.target_done ?? 0)/\(p.target_total ?? 0)",
-                         note: p.total.map { "plan \(p.done ?? 0)/\($0)" })
-                }
-                if let a = s?.app, a.filter != nil || a.exposure_s != nil {
-                    Stat(label: "Filter · exposure",
-                         value: [a.filter, a.exposure_s.map { String(format: "%.0f s", $0) }].compactMap { $0 }.joined(separator: " · "))
-                }
-                if let af = s?.app?.last_af, let hfr = af.hfr {
-                    Stat(label: "Last autofocus", value: String(format: "HFR %.2f", hfr),
-                         note: af.ts.map { elapsed(now - $0) + " ago" })
-                }
+            LazyVGrid(columns: cols, alignment: .leading, spacing: 12) {
+                MiniStat(label: "Alert figure", value: f2(s?.alert_total ?? s?.last_good_total) + "″",
+                         note: th.map { "limits \(f2($0.warn)) / \(f2($0.alert))" })
+                MiniStat(label: "SNR", value: s?.snr.map { String(format: "%.0f", $0) } ?? "–",
+                         note: s?.snr_trend.flatMap { $0 == "steady" ? nil : $0 })
+                MiniStat(label: "Star mass", value: mass(s?.star_mass))
+                MiniStat(label: "Guiding for", value: s?.guiding_since.map { elapsed(now - $0) } ?? "–")
+                MiniStat(label: "Dithers", value: s?.dithers.map(String.init) ?? "–",
+                         note: fails > 0 ? "\(fails) failed" : nil, color: Theme.text)
                 if let d = s?.dew {
-                    Stat(label: "Dew", value: d.online == false ? "Offline"
-                         : [d.spread.map { String(format: "%.1f°", $0) }, d.duty.map { String(format: "%.0f%%", $0) }]
-                            .compactMap { $0 }.joined(separator: " · "),
-                         color: d.warn == true ? Theme.amberLt : Theme.text)
+                    MiniStat(label: "Dew", value: d.online == false ? "Offline"
+                             : [d.spread.map { String(format: "%.1f°", $0) }, d.duty.map { String(format: "%.0f%%", $0) }]
+                                .compactMap { $0 }.joined(separator: " "),
+                             color: d.warn == true ? Theme.amberLt : Theme.text)
+                } else {
+                    MiniStat(label: "Failed settles", value: "\(fails)")
+                }
+            }
+            if let a = s?.app, a.plan?.target != nil || a.filter != nil || a.last_af?.hfr != nil {
+                Divider().overlay(Theme.line)
+                LazyVGrid(columns: cols, alignment: .leading, spacing: 12) {
+                    if let p = a.plan, let t = p.target {
+                        MiniStat(label: (p.targets ?? 0) > 1 ? "Target \(p.target_index ?? 1)/\(p.targets ?? 1)" : "Target",
+                                 value: t)
+                        MiniStat(label: "Subs", value: "\(p.target_done ?? 0)/\(p.target_total ?? 0)",
+                                 note: p.total.map { "plan \(p.done ?? 0)/\($0)" })
+                    }
+                    if a.filter != nil || a.exposure_s != nil {
+                        MiniStat(label: "Filter", value: a.filter ?? "–",
+                                 note: a.exposure_s.map { String(format: "%.0f s subs", $0) })
+                    }
+                    if let af = a.last_af, let hfr = af.hfr {
+                        MiniStat(label: "Last AF", value: String(format: "HFR %.2f", hfr),
+                                 note: af.ts.map { elapsed(now - $0) + " ago" })
+                    }
                 }
             }
         }
