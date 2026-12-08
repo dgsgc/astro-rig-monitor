@@ -38,7 +38,8 @@ Then the setup page opens: **[Getting started](docs/getting-started.md)** walks 
 4. **Open it on your phone:** the app's menu shows a QR code. *Share → Add to Home Screen* makes it open like an app.
 
 **Works with:** any ASIAIR, and PHD2 2.6 or later on its own or driven by N.I.N.A. (its event server, *Tools → Enable
-Server*, is on by default). Give each rig a fixed address on your router. A remote observatory works over
+Server*, is on by default). With N.I.N.A., also install its free **Advanced API** plugin to see the target, filter and
+frames taken ([`nina_url`](docs/configuration.md#what-nina-is-imaging-optional-nina_url)). Give each rig a fixed address on your router. A remote observatory works over
 [Tailscale](https://tailscale.com) or another VPN; never open port 4400 to the internet.
 
 ## What it alerts on

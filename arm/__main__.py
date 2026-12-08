@@ -13,6 +13,7 @@ import time
 from . import __version__
 from .config import load
 from .dew import DewReader
+from .nina import NinaReader
 from .monitor import RigMonitor
 from .morning import MorningReport
 from .notify import Notifier
@@ -138,6 +139,9 @@ def main(argv=None):
     for m in monitors.values():
         if m.s.dew_url:
             DewReader(m, stop, recorder).start()
+        if m.s.nina_url:
+            log.info("[%s] also reading N.I.N.A.'s Advanced API at %s (read-only)", m.s.id, m.s.nina_url)
+            NinaReader(m, stop).start()
         if m.s.dialect == "tracker":
             TrackerReader(m, stop, recorder).start()
             continue

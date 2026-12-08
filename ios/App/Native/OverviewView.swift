@@ -47,6 +47,7 @@ struct RigCard: View {
         let s = rig.state
         HStack(spacing: 0) {
             Rectangle().fill(Theme.stripe(row.look)).frame(width: 6)
+            VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: 8) {
                 VStack(alignment: .leading, spacing: 5) {
                     Text(rig.name).font(.title3.weight(.bold)).foregroundStyle(Theme.text).lineLimit(1)
@@ -72,6 +73,14 @@ struct RigCard: View {
                             .frame(width: 130, height: 30)
                     }
                 }
+                .layoutPriority(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let plan = s?.planLine {      // what's being imaged, the full width of the card
+                Label(plan, systemImage: "camera.aperture").font(.subheadline)
+                    .foregroundStyle(Theme.text2).lineLimit(1).truncationMode(.middle)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
             }
             .padding(.vertical, 14)
             .padding(.leading, 14)

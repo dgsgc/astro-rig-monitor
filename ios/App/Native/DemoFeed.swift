@@ -92,6 +92,12 @@ final class DemoFeed {
                         "plan": ["target": "NGC 7000", "target_done": 23, "target_total": 60, "done": 23, "total": 60,
                                  "target_index": 1, "targets": 1, "finished": false],
                         "last_af": ["ts": now - 1900, "ok": true, "hfr": 2.18]]
+            } else if k == 1 {          // a N.I.N.A. rig through the Advanced API: no planned totals
+                plan = ["source": "nina", "link": "up", "activity": NSNull(), "filter": "OIII", "exposure_s": 600,
+                        "plan": ["target": "Veil Panel 2", "target_done": 14, "target_total": NSNull(), "done": 21,
+                                 "total": NSNull(), "target_index": NSNull(), "targets": 2, "finished": false],
+                        "last_frame": ["ts": now - 260, "hfr": 1.71, "stars": 5948],
+                        "last_af": ["ts": now - 5200, "ok": true, "hfr": 1.46]]
             }
             let screen: [String: Any] = ["total": total, "ra": ra, "dec": dec,
                                          "peak": (h.ra.map(abs).max() ?? 0) * 1.2, "frames": h.ra.count]

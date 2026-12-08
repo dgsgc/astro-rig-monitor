@@ -115,6 +115,19 @@ host = "tracker.local"
 - **Dithers:** NINA dithers can be large (20 px or more). `screen_dithers = false` keeps them out of the figure shown.
 - **Remote observatories:** reach the PC over Tailscale (or another VPN) and use its VPN address as `host`. PHD2 accepts connections from other computers on port 4400; Windows Firewall may need a rule for it, limited to the VPN's addresses.
 
+#### What N.I.N.A. is imaging (optional, `nina_url`)
+
+PHD2 only knows about guiding. To also see the target, filter, sub length and frames taken, install N.I.N.A.'s free **Advanced API** plugin (N.I.N.A. › Plugins › Available, "Advanced API"; turn it on in its settings) and point the monitor at it:
+
+```toml
+[rigs.observatory]
+host = "100.64.0.12"
+dialect = "phd2"
+nina_url = "http://100.64.0.12:1888"   # the Advanced API's address and port (1888 unless you changed it)
+```
+
+The monitor reads it every 30 s (`nina_poll_s`), with GET requests only: the plugin's version, its image history and the last autofocus. It never starts, stops or changes anything in N.I.N.A. It works with any sequence, Target Scheduler included, because it reads the frames N.I.N.A. has saved: the rig then shows the last frame's target and filter, the sub length, the frames of that target tonight (and in all), the last frame's HFR and stars, and the last autofocus. N.I.N.A. doesn't say how many frames a target is meant to get, so there's no "23/60" as on an ASIAIR, only "23 tonight". If the plugin can't be reached the rig just shows no plan; that's never a fault. On a remote PC, Windows Firewall may need port 1888 opened to the VPN's addresses, as for PHD2.
+
 ### Dew heaters
 
 Any rig (guided or tracker) can also read a dew heater controller on the rig, so you can see whether dew lined up with bad guiding (a fogged guide scope dims the guide star; dew on the main optics softens stars). Set `dew_url` to the controller's JSON status page. The monitor only reads it (GET), every `dew_poll_s`.

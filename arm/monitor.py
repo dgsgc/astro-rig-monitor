@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from typing import Optional
 
 from .dew import DewWatch, dew_urls
+from .nina import nina_base
 from .stats import axis_rms, r2
 from .sun import is_dawn
 
@@ -125,6 +126,10 @@ class RigSettings:
     dew_poll_s: float = 30.0         # how often it's read
     dew_spread_warn: float = 2.0     # air within this many °C of its dew point...
     dew_full_s: float = 600.0        # ...with a strap at its maximum this long -> WARN dew
+    # Optional, PHD2 rigs run by N.I.N.A. (arm/nina.py): N.I.N.A.'s Advanced API, e.g. "http://pc:1888", for the
+    # target, filter and frames. Read-only.
+    nina_url: Optional[str] = None
+    nina_poll_s: float = 30.0
 
     def __post_init__(self):
         if not self.name:
@@ -143,6 +148,13 @@ class RigSettings:
             self.links = 1
         if self.app_port is not None and self.dialect != "asiair":
             raise ValueError(f"{self.id}: app_port is for ASIAIR rigs only")
+        if self.nina_url is not None:
+            if self.dialect != "phd2":
+                raise ValueError(f"{self.id}: nina_url is for PHD2 rigs run by N.I.N.A.")
+            try:
+                nina_base(self.nina_url)
+            except ValueError as e:
+                raise ValueError(f"{self.id}: {e}")
         if not 1 <= self.links <= 4:
             raise ValueError(f"{self.id}: links must be 1 to 4 (or 0 for automatic)")
         try:
@@ -221,6 +233,7 @@ class RigMonitor:
         self.filter: Optional[str] = None
         self.exposure_s: Optional[float] = None
         self.last_af: Optional[dict] = None
+        self.last_frame: Optional[dict] = None     # N.I.N.A. rigs: the last saved frame's HFR and stars
         self.af_runs = 0
         self._af: dict = {}                        # the autofocus run in progress
         self.health: list = []                     # e.g. ["under-voltage"] from PiStatus
@@ -236,6 +249,17 @@ class RigMonitor:
         with self.lock:
             if self.dew:
                 self.dew.update(reading, now)
+
+    def set_nina(self, info: Optional[dict], version: Optional[str], now: float):
+        """What N.I.N.A.'s Advanced API says (arm/nina.py); None when it can't be reached."""
+        with self.lock:
+            link = "up" if info is not None else "down"
+            if link != self.app_link:
+                self.app_link, self.app_link_since = link, now
+            self.app_firmware = f"N.I.N.A. API {version}" if version else None
+            if info is not None:
+                self.plan, self.filter, self.exposure_s = info["plan"], info["filter"], info["exposure_s"]
+                self.last_frame, self.last_af = info["last_frame"], info["last_af"]
 
     def set_link(self, up: bool, now: float):
         with self.lock:
@@ -515,10 +539,11 @@ class RigMonitor:
                                                   ("is_over_current", "over-current")) if p.get(key) is True]
 
     def _app_payload(self, now: float) -> Optional[dict]:
-        if self.s.app_port is None:
+        if self.s.app_port is None and self.s.nina_url is None:
             return None
         return {
-            "link": self.app_link, "firmware": self.app_firmware,
+            "source": "nina" if self.s.nina_url else "asiair",
+            "link": self.app_link, "firmware": self.app_firmware, "last_frame": self.last_frame,
             "activity": self.activity if self.activity_running else None,
             "activity_since": round(self.activity_since) if self.activity_running and self.activity_since else None,
             "plan": self.plan, "filter": self.filter, "exposure_s": self.exposure_s,

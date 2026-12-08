@@ -366,7 +366,8 @@ function moreText(s, sc) {
   }
   if (a && a.plan && a.plan.target) {
     const p = a.plan;
-    add("Target", esc(p.target) + (p.target_total ? ` ${p.target_done}/${p.target_total}` : ""));
+    add("Target", esc(p.target) + (p.target_total ? ` ${p.target_done}/${p.target_total}`
+      : p.target_done != null ? ` · ${p.target_done} tonight` : ""));
   }
   const filt = a ? [a.filter, a.exposure_s ? `${+a.exposure_s.toFixed(1)} s` : null].filter(Boolean).join(" · ") : "";
   if (filt) add("Filter", esc(filt));
@@ -442,15 +443,17 @@ function dewStat(d) {
     stat("Straps", ch);
 }
 function stat(k, v, unit = "") { return `<div class="stat"><div class="k">${esc(k)}</div><div class="v num">${v}${unit && v !== "–" ? `<small> ${unit}</small>` : ""}</div></div>`; }
-// From the ASIAIR app port (app_port), when the rig has it set
+// From the ASIAIR app port (app_port) or N.I.N.A.'s Advanced API (nina_url), when the rig has one set
 function appStats(a) {
   if (!a) return "";
-  const p = a.plan || {}, af = a.last_af;
-  const sub = p.target_total ? `${p.target_done}/${p.target_total}` + (p.total ? ` <small>plan ${p.done}/${p.total}</small>` : "") : "–";
+  const p = a.plan || {}, af = a.last_af, lf = a.last_frame;
+  const sub = p.target_total ? `${p.target_done}/${p.target_total}` + (p.total ? ` <small>plan ${p.done}/${p.total}</small>` : "")
+    : p.target_done != null ? `${p.target_done} <small>tonight${p.targets > 1 ? `, ${p.done} in all` : ""}</small>` : "–";
   const filt = [a.filter, a.exposure_s ? `${+a.exposure_s.toFixed(1)} s` : null].filter(Boolean).join(" · ") || "–";
-  const focus = af ? (af.ok && af.hfr != null ? `HFR ${fmt(af.hfr)} <small>${elapsed(nowS() - af.ts)} ago</small>` : "failed") : "–";
-  return stat("Target", p.target ? esc(p.target) + (p.targets > 1 ? ` <small>${p.target_index}/${p.targets}</small>` : "") : (a.link === "up" ? "–" : "<small>no app link</small>")) +
-    stat("Sub", sub) + stat("Filter · exposure", esc(filt)) + stat("Last autofocus", focus) +
+  const focus = af ? (af.ok && af.hfr != null ? `${fmt(af.hfr)} <small>HFR</small>` : "failed") : "–";
+  const last = lf && lf.hfr != null ? fmt(lf.hfr) + (lf.stars != null ? ` <small>HFR · ${lf.stars >= 1000 ? (lf.stars / 1000).toFixed(1) + "k" : lf.stars}★</small>` : " <small>HFR</small>") : null;
+  return stat("Target", p.target ? esc(p.target) + (p.targets > 1 && p.target_index ? ` <small>${p.target_index}/${p.targets}</small>` : "") : (a.link === "up" ? "–" : "<small>no app link</small>")) +
+    stat("Sub", sub) + stat("Filter · exposure", esc(filt)) + (last ? stat(`Last sub, ${elapsed(nowS() - lf.ts)} ago`, last) : "") + stat(af ? `Last autofocus, ${elapsed(nowS() - af.ts)} ago` : "Last autofocus", focus) +
     (a.health && a.health.length ? stat("ASIAIR", `<span style="color:var(--amber)">${esc(a.health.join(", "))}</span>`) : "");
 }
 function drawDetail() {

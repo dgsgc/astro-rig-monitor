@@ -15,8 +15,12 @@ struct RigState: Decodable, Equatable {
         var finished: Bool?
     }
     struct LastAF: Decodable, Equatable { var ts: Double?; var ok: Bool?; var hfr: Double? }
+    struct LastFrame: Decodable, Equatable { var ts: Double?; var hfr: Double?; var stars: Int? }
+    /// Plan details: an ASIAIR's app port, or N.I.N.A.'s Advanced API (`source` "nina", no planned totals).
     struct AppInfo: Decodable, Equatable {
+        var source: String?
         var activity: String?; var plan: Plan?; var filter: String?; var exposure_s: Double?; var last_af: LastAF?
+        var last_frame: LastFrame?
     }
     struct Dew: Decodable, Equatable { var online: Bool?; var spread: Double?; var duty: Double?; var warn: Bool? }
     struct Tracker: Decodable, Equatable {
@@ -49,6 +53,20 @@ struct RigState: Decodable, Equatable {
     var tracker: Tracker?
 
     var isTracker: Bool { kind == "tracker" }
+
+    /// One line about what's being imaged, for the main screen: "M31 · Ha · 23/40" (ASIAIR plan),
+    /// "LMC Panel 11 · OIII · 43 tonight" (N.I.N.A., which has no planned total). Nil without plan details.
+    var planLine: String? {
+        guard let a = app, let p = a.plan, let t = p.target else { return nil }
+        var parts = [t]
+        if let f = a.filter { parts.append(f) }
+        if let total = p.target_total, total > 0 {
+            parts.append("\(p.target_done ?? 0)/\(total)")
+        } else if let n = p.target_done {
+            parts.append("\(n) tonight")
+        }
+        return parts.joined(separator: " · ")
+    }
 }
 
 struct Trend: Decodable, Equatable { var step: Double?; var total: [Double?] }

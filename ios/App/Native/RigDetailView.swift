@@ -183,11 +183,12 @@ struct MiniStat: View {
     var value: String
     var note: String? = nil
     var color: Color = Theme.text
+    var lines = 1
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(label).font(.caption).foregroundStyle(Theme.muted).lineLimit(1)
             Text(value).font(.headline.monospacedDigit()).foregroundStyle(color)
-                .lineLimit(1).minimumScaleFactor(0.7)
+                .lineLimit(lines).minimumScaleFactor(0.7)
             if let note { Text(note).font(.caption2.monospacedDigit()).foregroundStyle(Theme.muted).lineLimit(1) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -234,14 +235,24 @@ struct GuidingFacts: View {
                 Divider().overlay(Theme.line)
                 LazyVGrid(columns: cols, alignment: .leading, spacing: 12) {
                     if let p = a.plan, let t = p.target {
-                        MiniStat(label: (p.targets ?? 0) > 1 ? "Target \(p.target_index ?? 1)/\(p.targets ?? 1)" : "Target",
-                                 value: t)
-                        MiniStat(label: "Subs", value: "\(p.target_done ?? 0)/\(p.target_total ?? 0)",
-                                 note: p.total.map { "plan \(p.done ?? 0)/\($0)" })
+                        MiniStat(label: (p.targets ?? 0) > 1 && a.source != "nina"
+                                    ? "Target \(p.target_index ?? 1)/\(p.targets ?? 1)" : "Target", value: t, lines: 2)
+                        if let total = p.target_total, total > 0 {
+                            MiniStat(label: "Subs", value: "\(p.target_done ?? 0)/\(total)",
+                                     note: p.total.map { "plan \(p.done ?? 0)/\($0)" })
+                        } else {
+                            MiniStat(label: "Subs tonight", value: "\(p.target_done ?? 0)",
+                                     note: (p.targets ?? 0) > 1 ? "\(p.done ?? 0) in all" : nil)
+                        }
                     }
                     if a.filter != nil || a.exposure_s != nil {
                         MiniStat(label: "Filter", value: a.filter ?? "–",
                                  note: a.exposure_s.map { String(format: "%.0f s subs", $0) })
+                    }
+                    if let lf = a.last_frame, lf.hfr != nil || lf.stars != nil {
+                        MiniStat(label: lf.ts.map { "Last sub, \(elapsed(now - $0))" } ?? "Last sub",
+                                 value: lf.hfr.map { String(format: "HFR %.2f", $0) } ?? "–",
+                                 note: lf.stars.map { "\($0.formatted()) stars" })
                     }
                     if let af = a.last_af, let hfr = af.hfr {
                         MiniStat(label: "Last AF", value: String(format: "HFR %.2f", hfr),
