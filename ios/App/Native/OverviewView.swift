@@ -65,8 +65,8 @@ struct RigCard: View {
                     }
                 }
                 Spacer(minLength: 4)
-                VStack(alignment: .trailing, spacing: 6) {
-                    BigFigure(figure: row.figure, look: row.look, size: 46)
+                VStack(alignment: .trailing, spacing: 2) {
+                    BigFigure(figure: row.figure, look: row.look, size: 40)
                     if let t = rig.trend, !(s?.isTracker ?? false) {
                         Sparkline(trend: t, warn: s?.thresholds?.warn, alert: s?.thresholds?.alert)
                             .frame(width: 130, height: 30)
