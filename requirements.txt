@@ -1,3 +1,4 @@
 paho-mqtt>=2,<3
 pillow>=10            # only for rigs with sky_image_url
 certifi               # HTTPS root certificates for sky images and notifications
+smbprotocol>=1.13,<2  # only for ASIAIR rigs with share (the last sub's thumbnail)

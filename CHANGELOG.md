@@ -4,6 +4,7 @@
 
 **Added**
 - N.I.N.A. rigs can show what they're imaging: install N.I.N.A.'s free Advanced API plugin and set `nina_url` on the rig. The monitor reads it with GET requests only and shows the target, filter, sub length, frames tonight, the last frame's HFR and stars, the last autofocus and a preview picture of the last sub, on the web page and in the iPhone app (docs/configuration.md, "What N.I.N.A. is imaging").
+- ASIAIR rigs can show the last sub's picture too: set `share` to the ASIAIR's network share and the monitor reads the small JPEG the ASIAIR saves beside each frame (read-only, as a guest; docs/configuration.md, "The last sub's picture"). Adds the `smbprotocol` package.
 - iPhone Live Activity: a small 10-minute graph per guiding rig, one line per rig in fixed columns (dot, name, graph, figure).
 - iPhone app: on the main screen RA and Dec sit under the 10-minute graph, making room for the target and its progress (ASIAIR and N.I.N.A. rigs); the last sub's picture is on the rig screen, which now fits on one screen, with Armed next to the level.
 

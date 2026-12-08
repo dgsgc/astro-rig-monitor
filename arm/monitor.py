@@ -130,6 +130,10 @@ class RigSettings:
     # target, filter and frames. Read-only.
     nina_url: Optional[str] = None
     nina_poll_s: float = 30.0
+    # Optional, ASIAIR rigs (arm/asiair_share.py): the ASIAIR's network share ("EMMC Images" on a 2600MC Air,
+    # "EMMC" on a Mini), for the last sub's thumbnail. Read-only, as a guest; needs the smbprotocol package.
+    share: Optional[str] = None
+    share_poll_s: float = 60.0
 
     def __post_init__(self):
         if not self.name:
@@ -155,6 +159,8 @@ class RigSettings:
                 nina_base(self.nina_url)
             except ValueError as e:
                 raise ValueError(f"{self.id}: {e}")
+        if self.share is not None and (self.dialect != "asiair" or not str(self.share).strip()):
+            raise ValueError(f"{self.id}: share is for ASIAIR rigs: the name of its network share, e.g. \"EMMC Images\"")
         if not 1 <= self.links <= 4:
             raise ValueError(f"{self.id}: links must be 1 to 4 (or 0 for automatic)")
         try:
