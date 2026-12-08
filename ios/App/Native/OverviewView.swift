@@ -55,8 +55,10 @@ struct RigCard: View {
                     if let s, s.isTracker {
                         TrackerFacts(s: s)
                     } else if let target = s?.planTarget {     // what's being imaged and how far along
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(target).lineLimit(1).truncationMode(.middle).foregroundStyle(Theme.text)
+                        Text(target).lineLimit(1).truncationMode(.middle).foregroundStyle(Theme.text)
+                            .font(.subheadline)
+                        Spacer(minLength: 0)                        // progress sits at the bottom, level with RA/Dec
+                        Group {
                             if let f = s?.planFraction, let p = s?.app?.plan {      // ASIAIR plan: a bar
                                 HStack(spacing: 8) {
                                     // the filter, or "Subs" without a wheel, so the bar reads as frames taken
@@ -67,7 +69,6 @@ struct RigCard: View {
                                     .frame(width: 60, alignment: .leading)          // bars line up across rigs
                                     PlanBar(fraction: f, label: "\(p.target_done ?? 0)/\(p.target_total ?? 0)")
                                 }
-                                .padding(.top, 2)
                             } else if let p = s?.planProgress {                         // N.I.N.A.: no planned total
                                 Group {
                                     if s?.app?.filter != nil { FilterLabel(text: p) } else { Text(p) }
@@ -78,6 +79,7 @@ struct RigCard: View {
                         .font(.subheadline.monospacedDigit())
                     }
                 }
+                .frame(maxHeight: .infinity, alignment: .top)
                 Spacer(minLength: 4)
                 VStack(alignment: .trailing, spacing: 2) {
                     BigFigure(figure: row.figure, look: row.look, size: 40)
@@ -95,6 +97,7 @@ struct RigCard: View {
                 .layoutPriority(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)           // both columns as tall as the taller one
             }
             .padding(.vertical, 14)
             .padding(.leading, 14)
