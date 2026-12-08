@@ -26,8 +26,6 @@ struct RigActivityAttributes: ActivityAttributes {
 
 extension RigActivityAttributes.Rig {
     var color: Color { Look.color(look) }
-    /// Words go on a small line under the rig, only when it needs a look.
-    var showsText: Bool { look != "ok" }
     /// The figure with its unit: arcseconds for guiding, nothing for a tracker's frame count.
     var figureText: String? {
         guard let f = figure else { return nil }

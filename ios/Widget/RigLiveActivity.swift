@@ -112,7 +112,7 @@ struct LockScreenView: View {
     var state: RigActivityAttributes.ContentState
     var stale: Bool
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Image(systemName: "scope")
                 Text("Astro Rig Monitor").font(.caption.weight(.semibold))
@@ -128,13 +128,14 @@ struct LockScreenView: View {
             .foregroundStyle(.white.opacity(0.8))
             RigRows(rigs: state.rigs, stale: stale, compact: false)
         }
-        .padding(.horizontal, 14).padding(.vertical, 11)
+        .padding(14)
     }
 }
 
-/// A row per rig in fixed columns, so short and long names line up: dot, name (all the room left),
-/// a small 10-minute graph, the figure. The words go on a small line underneath, only for a rig
-/// that needs a look (or a tracker), so a calm night is one line per rig.
+/// One line per rig in fixed columns, so short and long names line up: dot, name (all the room left),
+/// a small 10-minute graph, the figure. The colour says how the rig is doing; the words (why) are in
+/// the alert banner and the app. The Lock Screen gives an activity about 160 points, so one line
+/// each keeps four rigs well inside it.
 struct RigRows: View {
     var rigs: [RigActivityAttributes.Rig]
     var stale: Bool
@@ -143,48 +144,23 @@ struct RigRows: View {
         if rigs.isEmpty {
             Text("No rigs armed").font(.subheadline).foregroundStyle(.secondary)
         }
-        // The Lock Screen gives about 160 points: up to 6 lines fit, so with many rigs needing a look
-        // the words move up beside the names instead of onto a line of their own.
-        let wordLines = stale ? 0 : rigs.filter(\.showsText).count
-        let inline = rigs.count + wordLines > 6
-        VStack(alignment: .leading, spacing: compact ? 2 : 3) {
+        VStack(alignment: .leading, spacing: compact ? 3 : 5) {
             ForEach(rigs) { r in
-                let look = stale ? "idle" : r.look
-                let words = !stale && r.showsText
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 8) {
-                        LookDot(look: look)
-                        HStack(spacing: 6) {
-                            Text(r.name).font(.subheadline.weight(.semibold)).lineLimit(1).truncationMode(.tail)
-                                .layoutPriority(1)
-                            if inline && words {
-                                Text(r.text).font(.caption).lineLimit(1).foregroundStyle(textColor(look))
-                            }
-                        }
+                HStack(spacing: 8) {
+                    LookDot(look: stale ? "idle" : r.look)
+                    Text(r.name).font(.subheadline.weight(.semibold)).lineLimit(1).truncationMode(.tail)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        Sparkline(points: stale ? nil : r.trend, lim: r.lim, color: r.color)
-                            .frame(width: compact ? 54 : 70, height: 16)
-                        Text(r.figureText ?? "").font(.subheadline.monospacedDigit().weight(.semibold))
-                            .foregroundStyle(stale ? .gray : r.color)
-                            .lineLimit(1).frame(width: 54, alignment: .trailing)
-                    }
-                    if words && !inline {        // stale: the header says so, one line per rig
-                        Text(r.text).font(.caption).lineLimit(1)
-                            .foregroundStyle(textColor(look))
-                            .padding(.leading, 18)
-                    }
+                    Sparkline(points: stale ? nil : r.trend, lim: r.lim, color: r.color)
+                        .frame(width: compact ? 54 : 70, height: 16)
+                    Text(r.figureText ?? "").font(.subheadline.monospacedDigit().weight(.semibold))
+                        .foregroundStyle(stale ? .gray : r.color)
+                        .lineLimit(1).frame(width: 54, alignment: .trailing)
                 }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("\(r.name), \(r.text)\(r.figureText.map { ", " + $0 } ?? "")")
             }
         }
         .foregroundStyle(.white)
-    }
-
-    private func textColor(_ look: String) -> Color {
-        switch look {
-        case "warn": return Look.color("warn")
-        case "alert", "fault": return Color(red: 0xf7 / 255, green: 0xa1 / 255, blue: 0x9b / 255)
-        default: return .white.opacity(0.55)
-        }
     }
 }
 
