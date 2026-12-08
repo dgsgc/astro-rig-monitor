@@ -1,5 +1,12 @@
 # Changes
 
+## 0.3.18 (9 December 2026)
+
+With Mac app `mac-v0.1.18` and Windows app `win-v0.1.14`.
+
+**Changed**
+- On phones and tablets the web page's rig rows are laid out like the iPhone app: target and progress bar at the bottom left (with an aperture sign before the filter), the figure with its trend top right, and RA / Dec bottom right in line with the bar. SNR and the last-frame age are on the rig's own page.
+
 ## 0.3.17 (9 December 2026)
 
 With Mac app `mac-v0.1.17` and Windows app `win-v0.1.13`.

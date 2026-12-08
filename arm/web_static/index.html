@@ -87,6 +87,22 @@ body.detail header h1 .logo { display: none; }
 .pbar { position: relative; flex: none; width: 110px; height: 18px; border-radius: 9px; background: var(--line); overflow: hidden; }
 .pbar i { position: absolute; left: 0; top: 0; bottom: 0; min-width: 18px; border-radius: 9px; background: var(--grey); }
 .pbar b { position: relative; display: block; text-align: center; font-size: 12px; line-height: 18px; font-weight: 600; color: var(--text); }
+.rig .plan .flt .ap { width: 1em; height: 1em; vertical-align: -0.15em; margin-right: 5px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+/* Phones and tablets (not trackers): like the iPhone app. Target and bar at the bottom left, the figure
+   with its trend under it top right, RA and Dec bottom right in line with the bar. */
+.rig.compact .main { display: flex; flex-direction: column; padding: 12px 0; }
+.rig.compact .name { font-size: 18px; }
+.rig.compact .plan { margin-top: auto; padding-top: 10px; }
+.rig.compact .sub .ra, .rig.compact .sub .dec, .rig.compact .sub .snr, .rig.compact .sub .age { display: none; }
+.rig.compact .right { justify-content: flex-start; padding-top: 12px; padding-bottom: 12px; gap: 4px; }
+.rig.compact .big { font-size: 38px; }
+.rig.compact .big small { font-size: 18px; }
+.rig.compact canvas.spark { width: 130px; height: 28px; }
+.rig.compact .rd { margin-top: auto; padding-top: 8px; font-size: 13px; color: var(--muted); display: flex; gap: 12px; white-space: nowrap; }
+.rig.compact .rd[hidden] { display: none; }
+.rig.compact .rd b { font-weight: 500; }
+.rig.compact .plan .flt { flex: none; }
+.rig.compact .pbar { flex: 0 1 110px; min-width: 64px; }
 .rig .ra b { color: var(--ra); }
 .rig .dec b { color: var(--dec); }
 .rig .right { padding: 10px 14px 10px 0; display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 6px; }
@@ -337,7 +353,7 @@ function buildRows() {
         <div class="sub num"><span class="ra">RA <b>–</b></span><span class="dec">Dec <b>–</b></span><span class="snr">SNR <b>–</b></span><span class="dew" hidden></span><span class="age"></span></div>
         <div class="plan num" hidden><div class="tgt"></div><div class="prog"><span class="flt"></span><span class="pbar" hidden><i></i><b></b></span></div></div>
         <div class="more num"></div></div>
-      <div class="right"><div class="big num">–</div><canvas class="spark"></canvas></div>`;
+      <div class="right"><div class="big num">–</div><canvas class="spark"></canvas><div class="rd num" hidden><span class="ra">RA <b></b></span><span class="dec">Dec <b></b></span></div></div>`;
     el.querySelector(".nm").textContent = r.name;
     el.addEventListener("click", () => { fromOverview = true; location.hash = "rig=" + encodeURIComponent(id); });
     r.el = el;
@@ -348,7 +364,8 @@ function drawRow(r) {
   const el = r.el; if (!el) return;
   const s = r.state || {}, e = effective(r), sc = s.screen;
   const sky = DESKTOP.matches && !!r.skyAt;   // the sky picture is only loaded where it shows
-  el.className = "rig " + e.level + " lv-" + e.level + (sky ? " hasky" : "");
+  const compact = !DESKTOP.matches && s.kind !== "tracker";   // phones and tablets: laid out like the iPhone app
+  el.className = "rig " + e.level + " lv-" + e.level + (sky ? " hasky" : "") + (compact ? " compact" : "");
   if (sky) {
     const img = el.querySelector(".skyth img"), src = `sky/large/${encodeURIComponent(r.id)}.jpg?at=${r.skyAt}`;
     if (img.getAttribute("src") !== src) img.setAttribute("src", src);
@@ -374,11 +391,20 @@ function drawRow(r) {
   }
   const dw = el.querySelector(".dew"), dt = dewText(s.dew);
   dw.hidden = !dt; if (dt) dw.innerHTML = dt;
+  el.querySelector(".sub").hidden = compact && !dt;      // compact rows: RA/Dec sit under the figure instead
+  const rd = el.querySelector(".rd");
+  rd.hidden = !compact || !sc;
+  if (compact && sc) {
+    rd.querySelector(".ra b").textContent = fmt(sc.ra);
+    rd.querySelector(".dec b").textContent = fmt(sc.dec);
+  }
   el.querySelector(".age").textContent = s.last_frame_ts ? "frame " + elapsed(nowS() - s.last_frame_ts) + " ago" : "";
   el.setAttribute("aria-label", tr ? `${r.name}: ${stateText(r, e)}, frame ${tr.frame ?? "–"} of ${tr.total ?? "–"}`
     : `${r.name}: ${stateText(r, e)}, total ${sc ? fmt(sc.total) : "no data"}`);
   drawSpark(el.querySelector("canvas"), r);
 }
+// A camera aperture, the same sign the iPhone app puts before the filter
+const APERTURE = '<svg class="ap" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M14.3 2.3 8.6 12.1M20.9 8.9h-11.4M19.5 18.4 13.8 8.6M9.7 21.7l5.7-9.8M3.1 15.1h11.4M4.5 5.6l5.7 9.8"/></svg>';
 // Phones and tablets: the target and how far along it is (the desktop row has it in its line of stats)
 function drawPlan(box, s) {
   const a = s.app, p = a && a.plan;
@@ -388,11 +414,12 @@ function drawPlan(box, s) {
   const bar = box.querySelector(".pbar"), flt = box.querySelector(".flt");
   bar.hidden = !p.target_total;
   if (p.target_total) {     // a planned total (ASIAIR, or N.I.N.A. with Target Scheduler): a bar
-    flt.textContent = a.filter || "Subs";
+    flt.innerHTML = a.filter ? APERTURE + esc(a.filter) : "Subs";
     bar.querySelector("i").style.width = Math.min(100, 100 * (p.target_done || 0) / p.target_total) + "%";
     bar.querySelector("b").textContent = `${p.target_done || 0}/${p.target_total}`;
   } else {
-    flt.textContent = [a.filter, p.target_done != null ? `${p.target_done} tonight` : null].filter(Boolean).join(" · ");
+    const t = [a.filter, p.target_done != null ? `${p.target_done} tonight` : null].filter(Boolean).join(" · ");
+    flt.innerHTML = (a.filter ? APERTURE : "") + esc(t);
   }
 }
 // Desktop only: a few more figures on the row. The rest stays on the rig's own page.
