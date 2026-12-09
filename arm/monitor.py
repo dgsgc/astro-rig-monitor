@@ -299,7 +299,7 @@ class RigMonitor:
         self._next_bucket = now + TREND_STEP_S
 
         self.dew = DewWatch(settings, now) if settings.dew_url else None
-        self.relay_clients: dict = {}          # "guiding" / "app" -> tools connected through the relay now
+        self.relay_clients: dict = {}          # "guiding" / "app" -> tool addresses connected through the relay now
 
         self.asleep = self._sleep_due(now)    # daytime sleep: connections to the rig closed
         if self.asleep:
@@ -921,11 +921,12 @@ class RigMonitor:
         if s.relay_port is None and s.relay_app_port is None:
             return None
         return {"port": s.relay_port, "app_port": s.relay_app_port,
-                "tools": sum(self.relay_clients.values())}
+                "tools": len(set().union(*self.relay_clients.values()))}
 
-    def set_relay_count(self, label: str, n: int):
+    def set_relay_count(self, label: str, who: set):
+        """Tool addresses connected through the relay now, per port ("guiding" / "app")."""
         with self.lock:
-            self.relay_clients[label] = n
+            self.relay_clients[label] = set(who)
 
     def _link_label(self, now: float) -> str:
         if self.asleep and self.link == "down":

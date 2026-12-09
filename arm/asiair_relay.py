@@ -19,12 +19,17 @@ import ipaddress
 import logging
 import socket
 import threading
-from typing import Callable, Optional
+import time
+from typing import Callable, Optional, Set
+
+from .source import _keepalive
 
 log = logging.getLogger(__name__)
 
 MAX_CLIENTS = 8          # per relay port
 CONNECT_TIMEOUT_S = 10
+QUIET_S = 600            # a tool reconnects every ~16 s (the ASIAIR drops silent clients): log
+                         # each tool, and each kind of trouble, at most once in this long
 TAILSCALE_V4 = ipaddress.ip_network("100.64.0.0/10")
 TAILSCALE_V6 = ipaddress.ip_network("fd7a:115c:a1e0::/48")
 
@@ -66,12 +71,14 @@ class Relay(threading.Thread):
 
     def __init__(self, rig_id: str, label: str, listen_port: int, host: str, port: int,
                  stop: threading.Event, bind: str = "0.0.0.0",
-                 on_count: Optional[Callable[[str, int], None]] = None):
+                 on_count: Optional[Callable[[str, Set[str]], None]] = None):
         super().__init__(name=f"relay-{rig_id}-{label}", daemon=True)
         self.rig_id, self.label = rig_id, label
         self.listen_port, self.host, self.port = listen_port, host, port
         self.stop, self.bind, self.on_count = stop, bind, on_count
         self.clients = 0
+        self._who: dict = {}          # tool address -> connections open now
+        self._said: dict = {}         # log key -> when last logged
         self._lock = threading.Lock()
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -93,7 +100,7 @@ class Relay(threading.Thread):
                         break
                     continue
                 if not allowed(addr[0]):
-                    log.warning("[%s] relay %d: refused %s (home network only)", self.rig_id, self.listen_port, addr[0])
+                    self._say(log.warning, ("refused", addr[0]), "refused %s (home network only)", addr[0])
                     client.close()
                     continue
                 with self._lock:
@@ -101,24 +108,38 @@ class Relay(threading.Thread):
                     if not full:
                         self.clients += 1
                 if full:
-                    log.warning("[%s] relay %d: refused %s (already %d tools)", self.rig_id, self.listen_port,
-                                addr[0], MAX_CLIENTS)
+                    self._say(log.warning, ("full",), "refused %s (already %d connections)", addr[0], MAX_CLIENTS)
                     client.close()
                     continue
                 threading.Thread(target=self._serve, args=(client, addr[0]), daemon=True,
                                  name=f"{self.name}-{addr[0]}").start()
-                self._counted()
         finally:
             self.sock.close()
+
+    def _say(self, level, key, msg, *args):
+        """Log, but each key at most once per QUIET_S (else at debug level)."""
+        now = time.time()
+        with self._lock:
+            quiet = now - self._said.get(key, 0) < QUIET_S
+            if not quiet:
+                self._said[key] = now
+        (log.debug if quiet else level)("[%s] relay %d: " + msg, self.rig_id, self.listen_port, *args)
 
     def _counted(self):
         if self.on_count:
             with self._lock:
-                n = self.clients
+                who = {ip for ip, n in self._who.items() if n > 0}
             try:
-                self.on_count(self.label, n)
+                self.on_count(self.label, who)
             except Exception:
                 log.exception("relay count callback failed")
+
+    def _track(self, who: str, d: int):
+        with self._lock:
+            self._who[who] = self._who.get(who, 0) + d
+            if self._who[who] <= 0:
+                del self._who[who]
+        self._counted()
 
     def _serve(self, client: socket.socket, who: str):
         upstream = None
@@ -126,17 +147,23 @@ class Relay(threading.Thread):
             try:
                 upstream = socket.create_connection((self.host, self.port), timeout=CONNECT_TIMEOUT_S)
             except OSError as e:
-                log.info("[%s] relay %d: %s connected, but %s:%d didn't answer (%s)", self.rig_id,
-                         self.listen_port, who, self.host, self.port, e)
+                self._say(log.info, ("no answer",), "%s connected, but %s:%d didn't answer (%s)",
+                          who, self.host, self.port, e)
                 return
             upstream.settimeout(None)
             client.settimeout(None)
-            log.info("[%s] relay %d: %s connected", self.rig_id, self.listen_port, who)
-            back = threading.Thread(target=_pump, args=(upstream, client), daemon=True)
-            back.start()
-            _pump(client, upstream)
-            back.join()
-            log.info("[%s] relay %d: %s done", self.rig_id, self.listen_port, who)
+            for s in (upstream, client):    # notice a side that went silently dead (an ASIAIR restart)
+                _keepalive(s)
+            self._say(log.info, ("tool", who), "%s connected", who)
+            self._track(who, +1)
+            try:
+                back = threading.Thread(target=_pump, args=(upstream, client), daemon=True)
+                back.start()
+                _pump(client, upstream)
+                back.join()
+            finally:
+                self._track(who, -1)
+            log.debug("[%s] relay %d: %s done", self.rig_id, self.listen_port, who)
         finally:
             for s in (client, upstream):
                 if s is not None:
@@ -146,7 +173,6 @@ class Relay(threading.Thread):
                         pass
             with self._lock:
                 self.clients -= 1
-            self._counted()
 
     def close(self):
         try:

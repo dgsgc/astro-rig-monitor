@@ -1,6 +1,7 @@
 """Tests for the bridge logic. Run:  python -m unittest discover -s tests"""
 
 import json
+import logging
 import time
 import math
 import os
@@ -1735,8 +1736,11 @@ class RelayTests(unittest.TestCase):
             rig(relay_port=80)
         with self.assertRaises(ValueError):
             rig(relay_port=14400, relay_app_port=14400)
-        p = RigMonitor(rig(relay_port=14400), T0).state_payload(T0)["relay"]
-        self.assertEqual(p, {"port": 14400, "app_port": None, "tools": 0})
+        m = RigMonitor(rig(relay_port=14400, relay_app_port=14700), T0)
+        self.assertEqual(m.state_payload(T0)["relay"], {"port": 14400, "app_port": 14700, "tools": 0})
+        m.set_relay_count("guiding", {"192.168.1.5"})
+        m.set_relay_count("app", {"192.168.1.5", "192.168.1.9"})     # one tool on both ports counts once
+        self.assertEqual(m.state_payload(T0)["relay"]["tools"], 2)
         self.assertIsNone(RigMonitor(rig(), T0).state_payload(T0)["relay"])
 
     def test_config_ports_must_not_clash(self):
@@ -1795,8 +1799,98 @@ class RelayTests(unittest.TestCase):
                 if counts and counts[-1] == 0:
                     break
                 time.sleep(0.05)
-            self.assertEqual((max(counts), counts[-1]), (1, 0))
+            self.assertEqual((max(len(c) for c in counts), counts[-1]), (1, set()))
         finally:
             stop.set()
             r.join(3)
             rig_srv.close()
+
+    def _relay(self, upstream_port, stop, **kw):
+        import socket
+        from arm.asiair_relay import Relay
+        probe = socket.socket()
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+        probe.close()
+        r = Relay("t", "guiding", port, "127.0.0.1", upstream_port, stop, bind="127.0.0.1", **kw)
+        r.start()
+        return r, port
+
+    def test_asiair_off_closes_the_tool_and_the_relay_carries_on(self):
+        import socket
+        import threading
+        dead = socket.socket()
+        dead.bind(("127.0.0.1", 0))
+        dead_port = dead.getsockname()[1]
+        dead.close()                              # nothing listens there: the ASIAIR is off
+        stop = threading.Event()
+        r, port = self._relay(dead_port, stop)
+        try:
+            for _ in range(3):                    # the listener survives each failure
+                tool = socket.create_connection(("127.0.0.1", port), timeout=5)
+                self.assertEqual(tool.recv(10), b"")
+                tool.close()
+            for _ in range(50):
+                if r.clients == 0:
+                    break
+                time.sleep(0.05)
+            self.assertEqual(r.clients, 0)
+        finally:
+            stop.set()
+            r.join(3)
+
+    def test_too_many_tools_are_turned_away(self):
+        import socket
+        import threading
+        from arm import asiair_relay
+        srv = socket.socket()
+        srv.bind(("127.0.0.1", 0))
+        srv.listen(16)
+        held = []
+
+        def accept():
+            try:
+                while True:
+                    held.append(srv.accept()[0])
+            except OSError:
+                pass                              # closed at the end of the test
+
+        threading.Thread(target=accept, daemon=True).start()
+        stop = threading.Event()
+        old, asiair_relay.MAX_CLIENTS = asiair_relay.MAX_CLIENTS, 2
+        r, port = self._relay(srv.getsockname()[1], stop)
+        tools = []
+        try:
+            for _ in range(2):
+                tools.append(socket.create_connection(("127.0.0.1", port), timeout=5))
+            for _ in range(50):
+                if r.clients == 2 and len(held) == 2:
+                    break
+                time.sleep(0.05)
+            third = socket.create_connection(("127.0.0.1", port), timeout=5)
+            self.assertEqual(third.recv(10), b"")     # closed at once
+            third.close()
+            self.assertEqual(r.clients, 2)
+        finally:
+            asiair_relay.MAX_CLIENTS = old
+            for t in tools:
+                t.close()
+            for c in held:
+                c.close()
+            stop.set()
+            r.join(3)
+            srv.close()
+
+    def test_a_reconnecting_tool_is_logged_once(self):
+        import threading
+        from arm.asiair_relay import Relay
+        stop = threading.Event()
+        r = Relay("t", "guiding", 0, "127.0.0.1", 9, stop, bind="127.0.0.1")
+        try:
+            with self.assertLogs("arm.asiair_relay", level="DEBUG") as cm:
+                for _ in range(5):
+                    r._say(logging.getLogger("arm.asiair_relay").info, ("tool", "192.168.1.9"), "%s connected", "192.168.1.9")
+            levels = [x.split(":")[0] for x in cm.output]
+            self.assertEqual(levels, ["INFO"] + ["DEBUG"] * 4)
+        finally:
+            r.close()
