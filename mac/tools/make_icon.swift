@@ -1,4 +1,5 @@
-// Draws the app icon: a night-sky tile with a guide-star reticle and a calm guiding trace.
+// Draws the app icon: the suite's green crosshair on a dark tile, as on the iPhone app, the Windows app
+// and the web page (design: dgsgc.github.io design/README.md).
 //
 //     swift mac/tools/make_icon.swift      → mac/Resources/AppIcon.icns
 //
@@ -15,14 +16,6 @@ func color(_ hex: UInt32, _ a: CGFloat = 1) -> CGColor {
             blue: CGFloat(hex & 0xff) / 255, alpha: a)
 }
 
-struct Seeded {
-    var state: UInt64
-    mutating func next() -> CGFloat {
-        state = state &* 6364136223846793005 &+ 1442695040888963407
-        return CGFloat((state >> 33) & 0xffffff) / CGFloat(0xffffff)
-    }
-}
-
 /// Draws on a 1024-point canvas (y up), scaled to `size` pixels.
 func draw(size: Int) -> CGImage {
     let ctx = CGContext(data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0,
@@ -37,46 +30,19 @@ func draw(size: Int) -> CGImage {
     ctx.setShadow(offset: CGSize(width: 0, height: -10), blur: 24, color: color(0x000000, 0.35))
     ctx.addPath(path); ctx.setFillColor(color(0x0b1020)); ctx.fillPath()
     ctx.restoreGState()
-    ctx.saveGState()
-    ctx.addPath(path); ctx.clip()
-    let grad = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB)!,
-                          colors: [color(0x1b2a4a), color(0x0b1020)] as CFArray, locations: [0, 1])!
-    ctx.drawLinearGradient(grad, start: CGPoint(x: 512, y: 924), end: CGPoint(x: 512, y: 100), options: [])
+    ctx.addPath(path); ctx.setFillColor(color(0x171b21)); ctx.fillPath()
 
-    // Faint stars.
-    var rnd = Seeded(state: 42)
-    for _ in 0..<70 {
-        let x = 100 + rnd.next() * 824, y = 330 + rnd.next() * 594, r = 1.5 + rnd.next() * 3.5
-        ctx.setFillColor(color(0xffffff, 0.25 + rnd.next() * 0.5))
-        ctx.fillEllipse(in: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r))
-    }
-
-    // Guide star in a reticle.
-    let c = CGPoint(x: 512, y: 610)
-    let glow = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB)!,
-                          colors: [color(0xfff6d8, 1), color(0xfff6d8, 0)] as CFArray, locations: [0, 1])!
-    ctx.drawRadialGradient(glow, startCenter: c, startRadius: 0, endCenter: c, endRadius: 70, options: [])
-    ctx.setStrokeColor(color(0x97c459)); ctx.setLineWidth(16)
-    ctx.strokeEllipse(in: CGRect(x: c.x - 150, y: c.y - 150, width: 300, height: 300))
-    ctx.setLineWidth(14); ctx.setLineCap(.round)
+    // Crosshair, in the iPhone icon's proportions (line 70/1024 of its full tile), scaled to the 824 tile.
+    let c = CGPoint(x: 512, y: 512), k: CGFloat = 824.0 / 1024.0
+    let line = 70 * k, ring = 256 * k, tickIn = 140 * k, tickOut = 328 * k
+    ctx.setStrokeColor(color(0x4fb06d)); ctx.setLineWidth(line)
+    ctx.strokeEllipse(in: CGRect(x: c.x - ring, y: c.y - ring, width: 2 * ring, height: 2 * ring))
+    ctx.setLineCap(.butt)
     for (dx, dy) in [(0.0, 1.0), (0.0, -1.0), (1.0, 0.0), (-1.0, 0.0)] {
-        ctx.move(to: CGPoint(x: c.x + 180 * dx, y: c.y + 180 * dy))
-        ctx.addLine(to: CGPoint(x: c.x + 95 * dx, y: c.y + 95 * dy))
+        ctx.move(to: CGPoint(x: c.x + tickIn * dx, y: c.y + tickIn * dy))
+        ctx.addLine(to: CGPoint(x: c.x + tickOut * dx, y: c.y + tickOut * dy))
     }
     ctx.strokePath()
-
-    // Guiding trace: RA (blue) and Dec (orange), small and steady.
-    for (hex, phase, amp) in [(UInt32(0x378add), 0.0, 26.0), (UInt32(0xd85a30), 1.7, 18.0)] {
-        ctx.setStrokeColor(color(hex)); ctx.setLineWidth(12); ctx.setLineJoin(.round)
-        var first = true
-        for i in stride(from: 0.0, through: 1.0, by: 1.0 / 60) {
-            let x = 170 + i * 684
-            let y = 255 + amp * sin(i * 19 + phase) * (0.6 + 0.4 * sin(i * 5 + phase))
-            if first { ctx.move(to: CGPoint(x: x, y: y)); first = false } else { ctx.addLine(to: CGPoint(x: x, y: y)) }
-        }
-        ctx.strokePath()
-    }
-    ctx.restoreGState()
     return ctx.makeImage()!
 }
 

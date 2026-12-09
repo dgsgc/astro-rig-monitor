@@ -1,5 +1,10 @@
 # Changes
 
+## Unreleased
+
+**Changed**
+- The Mac app and the web page (browser tab and Home Screen) use the monitor's green crosshair icon, like the iPhone and Windows apps. Adding the web page to an iPhone's Home Screen now shows that icon rather than a picture of the page.
+
 ## 0.3.25 (9 December 2026)
 
 With Mac app `mac-v0.1.25` and Windows app `win-v0.1.21`.

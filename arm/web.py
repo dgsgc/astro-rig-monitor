@@ -253,7 +253,7 @@ def _handler(hub: WebHub, stop: threading.Event, reports_dir: Optional[str], all
                     self.send_header("Content-Length", "0")
                     self.end_headers()
                     return
-                if path not in ("/icon.svg", "/manifest.webmanifest"):
+                if path not in ("/icon.svg", "/icon-180.png", "/manifest.webmanifest"):
                     return self._body(404, "text/plain", b"not set up yet: open /setup")
             if path in ("/", "/index.html"):
                 return self._static("index.html", "text/html; charset=utf-8")
@@ -261,6 +261,8 @@ def _handler(hub: WebHub, stop: threading.Event, reports_dir: Optional[str], all
                 return self._static("manifest.webmanifest", "application/manifest+json")
             if path == "/icon.svg":
                 return self._static("icon.svg", "image/svg+xml", cache="max-age=86400")
+            if path == "/icon-180.png":          # the iPhone's Add to Home Screen (it ignores SVG)
+                return self._static("icon-180.png", "image/png", cache="max-age=86400")
             if path == "/events":
                 return self._events()
             if path == "/state.json":
