@@ -42,9 +42,9 @@ REASON_TEXT = {
     "unsafe": "Unsafe: parked",
     "unsafe_unparked": "Unsafe, not parked",
 }
-# Shown red like any ALERT, but nothing is sent to phones, ntfy or Discord: the observatory
-# closed for the weather and N.I.N.A. parked the mount, so nothing needs doing.
-QUIET_REASONS = {"unsafe"}
+# Notified once, without the reminders other ALERTs repeat: the observatory closed for the weather
+# and N.I.N.A. parked the mount, which can last all night and needs nothing doing.
+ONCE_REASONS = {"unsafe"}
 # Reasons not raised for a few minutes after the roof reopens, while N.I.N.A. starts up again.
 REOPEN_HELD = {"stopped", "star_lost", "data_stale", "rig_offline", "task_too_long"}
 # When two conditions have the same severity, the earlier reason wins.
@@ -739,7 +739,7 @@ class RigMonitor:
     def _conditions(self, now: float):
         s = self.s
         if self.unsafe_since is not None:
-            # Closed for the weather: N.I.N.A. parks the mount. Quiet while it does; loud only if it doesn't.
+            # Closed for the weather: N.I.N.A. parks the mount. A worse ALERT only if it doesn't.
             if self.safety.get("parked") or now - self.unsafe_since <= s.planned_stop_grace_s:
                 return [("alert", "unsafe")]
             return [("alert", "unsafe_unparked")]
@@ -828,7 +828,7 @@ class RigMonitor:
                 "link": self._link_label(now), "state": self.state, "task": self.task,
                 "level": self.level, "reason": self.reason,
                 "reason_text": self._reason_text(),
-                "quiet": self.reason in QUIET_REASONS,     # red, but no notifications
+                "notify_once": self.reason in ONCE_REASONS,   # one notification, no reminders
                 "since": round(self.since), "armed": self.armed, "acked": self.acked,
                 "screen": screen,
                 "alert_total": r2(self._alert_total()),

@@ -25,18 +25,18 @@ def guiding_rig():
 
 
 class SafetyTest(unittest.TestCase):
-    def test_unsafe_and_parked_is_red_but_quiet(self):
+    def test_unsafe_and_parked_is_red_and_notified_once(self):
         m = guiding_rig()
         m.feed_line('{"Event":"StarLost"}', 1100.0)                 # the roof closes over the scope
         nina(m, 1105.0, safe=False)
         p = m.state_payload(1106.0)
-        self.assertEqual((p["level"], p["reason"], p["reason_text"], p["quiet"]),
+        self.assertEqual((p["level"], p["reason"], p["reason_text"], p["notify_once"]),
                          ("alert", "unsafe", "Unsafe: parking", True))
         m.feed_line('{"Event":"GuidingStopped"}', 1150.0)
         nina(m, 1200.0, safe=False, parked=True)
-        m.tick(3000.0)                                               # hours later: still quiet, not "stopped"
+        m.tick(3000.0)                                               # hours later: still unsafe, not "stopped"
         p = m.state_payload(3000.0)
-        self.assertEqual((p["level"], p["reason_text"], p["quiet"]), ("alert", "Unsafe: parked", True))
+        self.assertEqual((p["level"], p["reason_text"], p["notify_once"]), ("alert", "Unsafe: parked", True))
 
     def test_unsafe_but_not_parked_alerts(self):
         m = guiding_rig()
@@ -45,7 +45,7 @@ class SafetyTest(unittest.TestCase):
         self.assertEqual(m.reason, "unsafe")
         m.tick(1410.0)                                               # 5 min and still not parked
         p = m.state_payload(1410.0)
-        self.assertEqual((p["level"], p["reason_text"], p["quiet"]), ("alert", "Unsafe, not parked", False))
+        self.assertEqual((p["level"], p["reason_text"], p["notify_once"]), ("alert", "Unsafe, not parked", False))
 
     def test_reopening_gives_the_sequence_time(self):
         m = guiding_rig()
@@ -84,8 +84,8 @@ class Recorder:
         return 200, ""
 
 
-class QuietOnThePhoneTest(unittest.TestCase):
-    def test_no_banner_or_notification_but_red(self):
+class OnceOnThePhoneTest(unittest.TestCase):
+    def test_one_notification_and_the_reason_instead_of_the_figure(self):
         d = tempfile.mkdtemp()
         rec, now = Recorder(), [1000.0]
         live = LiveActivities(IosSettings(devices_file=os.path.join(d, "dev.json")), rec, {"k": "KKRO"},
@@ -96,37 +96,61 @@ class QuietOnThePhoneTest(unittest.TestCase):
         def run(dt, **st):
             now[0] += dt
             live.publish("bridge/main/heartbeat", {"ts": now[0]})
-            live.publish("rig/k/state", {"name": "KKRO", "state": "guiding", "armed": True, "ts": now[0], **st})
+            live.publish("rig/k/state", {"name": "KKRO", "state": "guiding", "armed": True, "ts": now[0],
+                                         "screen": {"total": 0.61}, **st})
             live.step(now[0])
+
+        def rigs():
+            return [p["aps"]["content-state"]["rigs"][0] for k, p in rec.sent if k == "liveactivity"]
 
         run(5, level="ok")
         live.register({"device": "p", "activity_id": "x", "activity_token": "bb" * 32})
+        run(70, level="ok")
+        self.assertEqual(rigs()[-1]["figure"], "0.61")                 # guiding: the figure
         rec.sent.clear()
-        run(70, level="alert", reason="unsafe", reason_text="Unsafe: parked", quiet=True)
-        self.assertTrue(rec.sent)
-        for kind, p in rec.sent:
-            self.assertEqual(kind, "liveactivity")                   # no ordinary notification
-            self.assertNotIn("alert", p["aps"])                      # no banner, no sound
-        self.assertEqual(rec.sent[-1][1]["aps"]["content-state"]["rigs"][0]["look"], "alert")
-        self.assertNotIn("quiet", rec.sent[-1][1]["aps"]["content-state"]["rigs"][0])   # the relay's fields only
+        unsafe = dict(state="busy", task="Paused by NINA", level="alert", reason="unsafe", notify_once=True)
+        run(70, reason_text="Unsafe: parking", **unsafe)
+        self.assertEqual([k for k, _ in rec.sent].count("alert"), 1)    # notified once
+        self.assertEqual((rigs()[-1]["figure"], rigs()[-1]["text"]), (None, "Unsafe: parking"))
         rec.sent.clear()
-        run(70, level="alert", reason="unsafe_unparked", reason_text="Unsafe, not parked")
-        self.assertIn("alert", {k for k, _ in rec.sent})             # a real problem still notifies
+        for _ in range(5):
+            run(400, reason_text="Unsafe: parked", **unsafe)
+        self.assertNotIn("alert", [k for k, _ in rec.sent])             # and not again
+        self.assertTrue(all("alert" not in p["aps"] for _, p in rec.sent))
+        self.assertEqual(rigs()[-1]["text"], "Unsafe: parked")
+
+
+class OnceForNtfyTest(unittest.TestCase):
+    def test_no_reminders(self):
+        from arm.config import NotifySettings
+        from arm.notify import Notifier
+        now = [0.0]
+        n = Notifier(NotifySettings(enabled=True, ntfy_url="http://127.0.0.1:9/t", repeat_min=10),
+                     clock=lambda: now[0], start=False)
+        sent = []
+        n._queue = lambda *a: sent.append(a)
+        n.observe("k", {"name": "KKRO", "level": "ok"})
+        st = {"name": "KKRO", "level": "alert", "reason": "unsafe", "notify_once": True}
+        n.observe("k", {**st, "reason_text": "Unsafe: parking"})
+        for _ in range(6):
+            now[0] += 900
+            n.observe("k", {**st, "reason_text": "Unsafe: parked"})
+        self.assertEqual(len(sent), 1)
+        n.observe("k", {"name": "KKRO", "level": "alert", "reason": "unsafe_unparked"})
+        self.assertEqual(len(sent), 2)                                  # a real problem still notifies
+
+
+class FigureTest(unittest.TestCase):
+    def test_figure_only_while_guiding_normally(self):
+        from arm.live import rig_row
+        base = {"name": "R", "armed": True, "ts": 100, "screen": {"total": 0.7}, "level": "ok", "state": "guiding"}
+        row = lambda **k: rig_row("r", "R", {**base, **k}, 100, 100)
+        self.assertEqual(row()["figure"], "0.70")
+        self.assertEqual(row(level="warn", reason="rms_high")["figure"], "0.70")
+        self.assertIsNone(row(state="star_lost", level="alert", reason="star_lost", reason_text="Star lost")["figure"])
+        self.assertIsNone(row(state="stopped")["figure"])
+        self.assertEqual(row(state="stopped")["text"], "Stopped")
 
 
 if __name__ == "__main__":
     unittest.main()
-
-
-class QuietForNtfyTest(unittest.TestCase):
-    def test_quiet_alert_sends_nothing(self):
-        from arm.notify import Notifier
-        from arm.config import NotifySettings
-        n = Notifier(NotifySettings(enabled=True, ntfy_url="http://127.0.0.1:9/t"), start=False)
-        sent = []
-        n._queue = lambda *a: sent.append(a)
-        n.observe("k", {"name": "KKRO", "level": "ok"})
-        n.observe("k", {"name": "KKRO", "level": "alert", "reason": "unsafe", "quiet": True})
-        self.assertEqual(sent, [])
-        n.observe("k", {"name": "KKRO", "level": "alert", "reason": "unsafe_unparked"})
-        self.assertEqual(len(sent), 1)

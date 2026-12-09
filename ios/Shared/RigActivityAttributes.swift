@@ -97,7 +97,7 @@ extension RigActivityAttributes.ContentState {
               trend: wave(0.6, 0.06), lim: 1.5),
         .init(id: "b", name: "Newtonian", look: "warn", figure: "1.21", text: "RMS high for 30 s",
               trend: rising, lim: 1.5),
-        .init(id: "c", name: "RC8", look: "alert", figure: "1.84", text: "Star lost",
+        .init(id: "c", name: "RC8", look: "alert", figure: nil, text: "Star lost",
               trend: lost, lim: 1.5),
         .init(id: "d", name: "Tracker", look: "ok", figure: "12/40", text: "Imaging"),
     ], worst: "alert", ts: sampleTime) }

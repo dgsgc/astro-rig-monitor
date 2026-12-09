@@ -100,15 +100,13 @@ class Notifier:
     def observe(self, rid: str, st: dict):
         now = self.clock()
         level, reason = st.get("level", "idle"), st.get("reason")
-        if st.get("quiet"):
-            return      # shown red (closed for the weather, mount parked) but not worth a message
         rank = RANK.get(level, 0)
         prev = self.seen.get(rid)
         kind = None
         if rank >= self.min_rank:
             if prev is None or rank > prev["rank"] or (level == "alert" and reason != prev["reason"]):
                 kind = "problem"
-            elif (self.cfg.repeat_min and level == "alert"
+            elif (self.cfg.repeat_min and level == "alert" and not st.get("notify_once")
                   and now - prev["sent_at"] >= self.cfg.repeat_min * 60):
                 kind = "reminder"
         elif prev is not None and prev["rank"] >= self.min_rank and self.cfg.clear:

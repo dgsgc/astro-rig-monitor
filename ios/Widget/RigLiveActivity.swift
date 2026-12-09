@@ -133,7 +133,7 @@ struct LockScreenView: View {
 }
 
 /// One line per rig in fixed columns, so short and long names line up: dot, name (all the room left),
-/// a small 10-minute graph, the figure. The colour says how the rig is doing; the words (why) are in
+/// a small 10-minute graph and the figure while guiding, or what the rig is doing instead. The colour says how the rig is doing; the words (why) are in
 /// the alert banner and the app. The Lock Screen gives an activity about 160 points, so one line
 /// each keeps four rigs well inside it.
 struct RigRows: View {
@@ -150,11 +150,19 @@ struct RigRows: View {
                     LookDot(look: stale ? "idle" : r.look)
                     Text(r.name).font(.subheadline.weight(.semibold)).lineLimit(1).truncationMode(.tail)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    Sparkline(points: stale ? nil : r.trend, lim: r.lim, color: r.color)
-                        .frame(width: compact ? 54 : 70, height: 16)
-                    Text(r.figureText ?? "").font(.subheadline.monospacedDigit().weight(.semibold))
-                        .foregroundStyle(stale ? .gray : r.color)
-                        .lineLimit(1).frame(width: 54, alignment: .trailing)
+                    if let f = r.figureText, !stale {
+                        Sparkline(points: r.trend, lim: r.lim, color: r.color)
+                            .frame(width: compact ? 54 : 70, height: 16)
+                        Text(f).font(.subheadline.monospacedDigit().weight(.semibold))
+                            .foregroundStyle(r.color)
+                            .lineLimit(1).frame(width: 54, alignment: .trailing)
+                    } else {
+                        // not guiding normally (idle, paused, star lost, closed for the weather): say so
+                        Text(stale ? "–" : r.text).font(.subheadline.weight(.semibold))
+                            .foregroundStyle(stale ? .gray : (r.look == "ok" || r.look == "idle" ? .secondary : r.color))
+                            .lineLimit(1).minimumScaleFactor(0.8)
+                            .frame(width: compact ? 116 : 132, alignment: .trailing)
+                    }
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel("\(r.name), \(r.text)\(r.figureText.map { ", " + $0 } ?? "")")

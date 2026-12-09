@@ -5,7 +5,10 @@
 With Mac app `mac-v0.1.22` and Windows app `win-v0.1.18`.
 
 **Added**
-- N.I.N.A.'s safety monitor. When it says unsafe (roof closed for the weather), an armed rig shows red with "Unsafe: parking", then "Unsafe: parked" once the mount is parked, without sending anything to phones, ntfy or Discord. It alerts "Unsafe, not parked" if the mount isn't parked within 5 minutes. When it's safe again, the sequence gets 5 minutes to restart before a stop alerts.
+- N.I.N.A.'s safety monitor. When it says unsafe (roof closed for the weather), an armed rig shows red with "Unsafe: parking", then "Unsafe: parked" once the mount is parked. That sends one notification, without reminders. It alerts "Unsafe, not parked" if the mount isn't parked within 5 minutes. When it's safe again, the sequence gets 5 minutes to restart before a stop alerts.
+
+**Changed**
+- iPhone Live Activity: a rig that isn't guiding normally (paused, star lost, stopped, closed for the weather) shows what's going on in place of its guiding figure. The figure and small graph come back when it's guiding again. Needs the next iPhone app build; until then those rigs show no figure.
 
 **Fixed**
 - The push relay accepts the Live Activity graph added in 0.3.14. It had refused those updates, so Live Activities stopped updating (relay redeployed; no monitor change needed).

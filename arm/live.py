@@ -53,6 +53,17 @@ ATTRIBUTES_TYPE = "RigActivityAttributes"    # the Swift type name in the app; m
 TREND_KEEP = 30         # the last 10 minutes of the rig's trend (one point every 20 s)
 
 
+# While guiding normally the phone shows the rig's total RMS; otherwise (idle, paused, star lost,
+# closed for the weather...) the figure gives way to what's going on (the row's text).
+GUIDING_STATES = {"guiding", "dithering", "settling"}
+
+
+def showing_figure(s: dict) -> bool:
+    if s.get("state") not in GUIDING_STATES or s.get("link") == "down":
+        return False
+    return s.get("level") not in ("warn", "alert") or s.get("reason") == "rms_high"
+
+
 def rig_row(rid: str, name: str, s: Optional[dict], beat_ts: float, now: float,
             trend: Optional[list] = None) -> dict:
     """One rig as the phone shows it. Same rules as the web page, the Mac menu bar and the tray.
@@ -67,7 +78,7 @@ def rig_row(rid: str, name: str, s: Optional[dict], beat_ts: float, now: float,
     tr = s.get("tracker") or {}
     if not stale and s.get("kind") == "tracker" and tr.get("frame") is not None and tr.get("total"):
         figure = f"{tr['frame']}/{tr['total']}"
-    elif not stale and (s.get("screen") or {}).get("total") is not None:
+    elif not stale and (s.get("screen") or {}).get("total") is not None and showing_figure(s):
         figure = f"{s['screen']['total']:.2f}"
     state = s.get("state") or ""
     if not s:
@@ -86,8 +97,6 @@ def rig_row(rid: str, name: str, s: Optional[dict], beat_ts: float, now: float,
         text = STATE_LABEL.get(state, state.capitalize())
     row = {"id": rid, "name": s.get("name") or name, "look": look, "figure": figure, "text": text[:40],
            "armed": armed}
-    if not stale and s.get("quiet"):
-        row["quiet"] = True         # red on the Lock Screen, but no banner, sound or notification
     if trend and not stale and s.get("kind") != "tracker":
         pts = [None if v is None else round(float(v), 2) for v in trend[-TREND_KEEP:]]
         if any(v is not None for v in pts):
@@ -104,11 +113,6 @@ def pick(rows: List[dict], n: int) -> List[dict]:
         return rows
     keep = sorted(range(len(rows)), key=lambda i: (-RANK[rows[i]["look"]], i))[:n]
     return [rows[i] for i in sorted(keep)]
-
-
-def loud(rows: List[dict]) -> List[dict]:
-    """The rows worth a banner, sound or notification."""
-    return [r for r in rows if not r.get("quiet")]
 
 
 def worst(rows: List[dict]) -> str:
@@ -251,8 +255,6 @@ class LiveActivities:
         level, token = d.get("alerts", "off"), d.get("alert_token")
         need = RANK["warn"] if level == "warn" else RANK["alert"]
         for r in rows:
-            if r.get("quiet"):
-                continue        # not worth a notification; a later real ALERT still gets one
             cur, old = RANK[r["look"]], seen.get(r["id"], 0)
             if level != "off" and token and cur >= need and cur > old:
                 status, reason = self.apns.send(token, self._note(r), d["env"], priority=10, push_type="alert")
@@ -284,8 +286,8 @@ class LiveActivities:
         return RANK[look] >= need
 
     def _start(self, dev: str, d: dict, rows: List[dict], now: float):
-        alert = self._alert(loud(rows))
-        if self._sound(worst(loud(rows))):
+        alert = self._alert(rows)
+        if self._sound(worst(rows)):
             alert["sound"] = "default"
         payload = {"aps": {"timestamp": int(now), "event": "start", "attributes-type": ATTRIBUTES_TYPE,
                            "attributes": {"title": "Astro Rig Monitor"},
@@ -306,23 +308,21 @@ class LiveActivities:
                            round(float(r["figure"]), 1) if r["figure"] and "/" not in r["figure"] else r["figure"],
                            [None if v is None else round(v, 1) for v in r.get("trend") or []])
                           for r in rows])
-        w, wl = worst(rows), worst(loud(rows))
+        w = worst(rows)
         rose = RANK[w] > RANK[act.get("last_worst", "idle")] and RANK[w] >= RANK["warn"]
-        loud_rose = RANK[wl] > RANK[act.get("last_loud", "idle")] and RANK[wl] >= RANK["warn"]
         gap = now - act.get("last_sent", 0)
         if not rose and not (key != act.get("last_key") and gap >= MIN_GAP_S) and gap < REFRESH_S:
             act["last_worst"] = w if RANK[w] < RANK[act.get("last_worst", "idle")] else act.get("last_worst", w)
-            act["last_loud"] = wl if RANK[wl] < RANK[act.get("last_loud", "idle")] else act.get("last_loud", wl)
             return
         aps = {"timestamp": int(now), "event": "update", "content-state": self._content(rows, now),
                "stale-date": int(now + STALE_AFTER_S)}
-        if loud_rose and self._lights_up(d, wl):
-            aps["alert"] = self._alert(loud(rows))
-            if self._sound(wl):
+        if rose and self._lights_up(d, w):
+            aps["alert"] = self._alert(rows)
+            if self._sound(w):
                 aps["alert"]["sound"] = "default"
         status, reason = self.apns.send(act["token"], {"aps": aps}, d["env"], priority=10 if rose else 5)
         if status == 200:
-            act.update(last_sent=now, last_key=key, last_worst=w, last_loud=wl)
+            act.update(last_sent=now, last_key=key, last_worst=w)
         elif status == 410 or reason in ("BadDeviceToken", "Unregistered"):
             log.info("iPhone %s: Live Activity has gone (%s)", d.get("name") or dev[:8], reason or status)
             d["activity"] = None
