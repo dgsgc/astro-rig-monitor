@@ -2,5 +2,7 @@
 *
 !arm/
 !requirements.txt
+!LICENSE
+!THIRD-PARTY-NOTICES.md
 arm/__pycache__/
 arm/**/__pycache__/
