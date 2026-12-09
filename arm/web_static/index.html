@@ -844,7 +844,7 @@ async function loadReports() {
 loadReports();
 setInterval(loadReports, 30 * 60 * 1000);
 
-// Frames captured per ASIAIR plan target, and each rig's latest plate solve (camera
+// The rigs, frames captured per ASIAIR plan target, and each rig's latest plate solve (camera
 // angle and field of view), handed to the Astro Target Planner in its address (after
 // the #, so it never leaves the browser), to tick off panels and set camera angles.
 const PLANNER = "https://astroimagingtools.com/astro-target-planner/app/";
@@ -853,8 +853,9 @@ async function loadProgress() {
     const p = await (await fetch("progress.json", { cache: "no-store" })).json();
     const names = Object.keys(p.targets || {});
     const rigs = Object.keys(p.solves || {});
+    const watched = p.rigs || [];      // [name, kind, address, lat, lon]: the planner offers to add the ones it lacks
     const box = $("progress");
-    box.hidden = !names.length && !rigs.length;
+    box.hidden = !names.length && !rigs.length && !watched.length;
     if (box.hidden) return;
     const slim = {};
     for (const n of names) slim[n] = [p.targets[n].frames, p.targets[n].nights, p.targets[n].last];
@@ -863,15 +864,16 @@ async function loadProgress() {
       const s = p.solves[r];
       solves[r] = [s.angle, ...(s.fov || [null, null]), s.t];
     }
-    const data = btoa(unescape(encodeURIComponent(JSON.stringify({ v: 1, t: slim, s: solves, at: Math.round(Date.now() / 1000) }))))
+    const data = btoa(unescape(encodeURIComponent(JSON.stringify({ v: 1, t: slim, s: solves, r: watched, at: Math.round(Date.now() / 1000) }))))
       .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     const total = names.reduce((a, n) => a + p.targets[n].frames, 0);
     const parts = [];
     if (names.length) parts.push(`Captured: ${total} light frames for ${names.length} plan target${names.length > 1 ? "s" : ""}`);
     if (rigs.length) parts.push(`camera angle${rigs.length > 1 ? "s" : ""} ${rigs.map((r) => `${esc(r)} ${p.solves[r].angle.toFixed(1)}°`).join(", ")}`);
+    if (!parts.length) parts.push(`Plan targets for your ${watched.length > 1 ? "rigs" : "rig"}`);
     const text = parts.join("; ");
     box.innerHTML = `<span>${text.charAt(0).toUpperCase() + text.slice(1)}</span>` +
-      `<a href="${PLANNER}#progress=${data}" target="_blank" rel="noopener" title="Open the Target Planner with what's been captured and each rig's last plate-solve angle">Show in Target Planner</a>`;
+      `<a href="${PLANNER}#progress=${data}" target="_blank" rel="noopener" title="Open the Target Planner with your rigs, what's been captured and each rig's last plate-solve angle">Show in Target Planner</a>`;
   } catch (e) {}
 }
 loadProgress();

@@ -24,6 +24,7 @@ from .setup_web import SetupService
 from .sky import SkyFetcher
 from .source import RigReader
 from .asiair_relay import Relay, Running
+from .progress import planner_rigs
 from .tracker import TrackerMonitor, TrackerReader
 from .web import Tee, WebHub, WebServer
 
@@ -129,7 +130,7 @@ def main(argv=None):
                             ios=live,
                             command=lambda rid, action: monitors[rid].command(action, time.time())
                             if rid in monitors else None,
-                            relays=relays)
+                            relays=relays, planner=planner_rigs(cfg.rigs))
             web.start()
             listeners.append(hub)
             if cfg.web.announce and cfg.web.host not in ("127.0.0.1", "localhost", "::1"):

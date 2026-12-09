@@ -1916,3 +1916,19 @@ class RelayTests(unittest.TestCase):
         finally:
             stop.set()
             srv.close()
+
+
+class PlannerRigsTest(unittest.TestCase):
+    def test_kinds_and_addresses(self):
+        from types import SimpleNamespace as R
+        from arm.progress import planner_rigs
+        rigs = [R(id="sqa55", name="SQA55", dialect="asiair", host="192.168.1.228", lat=51.5, lon=0.3, nina_url=None),
+                R(id="kkro", name="KKRO", dialect="phd2", host="100.1.2.3", lat=-32.7, lon=19.6,
+                  nina_url="http://astro-pc.local:1888/v2/api"),
+                R(id="pc", name=None, dialect="phd2", host="10.0.0.5", lat=None, lon=None, nina_url=None),
+                R(id="sa", name="Star Adv", dialect="tracker", host="rig.local", lat=None, lon=None, nina_url=None)]
+        self.assertEqual(planner_rigs(rigs), [
+            ["SQA55", "asiair", "192.168.1.228", 51.5, 0.3],
+            ["KKRO", "nina", "astro-pc.local", -32.7, 19.6],
+            ["pc", "nina", "10.0.0.5", None, None],
+            ["Star Adv", "tracker", "rig.local", None, None]])

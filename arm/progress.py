@@ -127,6 +127,23 @@ def recordings(dirs: Iterable[str]) -> Dict[Tuple[str, str], str]:
     return found
 
 
+def planner_rigs(rigs) -> list:
+    """The rigs as the Astro Target Planner adds them: [name, kind, address, lat, lon] each. kind is "asiair",
+    "nina" (PHD2 rigs: the planner sends to N.I.N.A. on that PC) or "tracker"; address is the controller's host
+    (for N.I.N.A. the host in nina_url, else the PHD2 host)."""
+    from urllib.parse import urlparse
+    out = []
+    for r in rigs:
+        kind = {"asiair": "asiair", "phd2": "nina", "tracker": "tracker"}.get(r.dialect)
+        if kind is None:
+            continue
+        host = r.host or ""
+        if kind == "nina" and getattr(r, "nina_url", None):
+            host = urlparse(r.nina_url).hostname or host
+        out.append([r.name or r.id, kind, host, r.lat, r.lon])
+    return out
+
+
 def captured(dirs: Iterable[str], rig_names: Optional[Dict[str, str]] = None) -> dict:
     """Light frames per plan target name, over every recorded night.
 
