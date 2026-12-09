@@ -307,7 +307,24 @@ def make_rig(ans: dict, taken: Iterable[str]) -> dict:
     rig["filter_wheel"] = bool(ans.get("filter_wheel"))
     if sky:
         rig["sky_image_url"] = sky
+    if ans.get("relay") and dialect == "asiair":
+        rig["relay_port"] = True        # given real port numbers by assign_relay_ports()
     return rig
+
+
+RELAY_BASE, RELAY_APP_BASE = 14400, 14700
+
+
+def assign_relay_ports(rigs: List[dict], used: set):
+    """Rigs that asked for a relay get the next free pair: 14400/14700, 14401/14701..."""
+    k = 0
+    for r in rigs:
+        if r.get("relay_port") is not True:
+            continue
+        while RELAY_BASE + k in used or RELAY_APP_BASE + k in used:
+            k += 1
+        r["relay_port"], r["relay_app_port"] = RELAY_BASE + k, RELAY_APP_BASE + k
+        used.update((RELAY_BASE + k, RELAY_APP_BASE + k))
 
 
 def render_rigs(rigs: List[dict]) -> str:

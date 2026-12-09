@@ -153,6 +153,11 @@ class RigSettings:
     # "EMMC" on a Mini), for the last sub's thumbnail. Read-only, as a guest; needs the smbprotocol package.
     share: Optional[str] = None
     share_poll_s: float = 60.0
+    # Optional, ASIAIR rigs (arm/asiair_relay.py): ports on this computer through which other tools reach the ASIAIR's
+    # port 4400 (relay_port) and app port (relay_app_port), so they share the monitor's place in the ASIAIR's
+    # two-device limit. Home network only. The monitor itself still sends nothing to the rig.
+    relay_port: Optional[int] = None
+    relay_app_port: Optional[int] = None
 
     def __post_init__(self):
         if not self.name:
@@ -191,6 +196,15 @@ class RigSettings:
             self.day_sleep = self.dialect == "asiair"
         if self.dialect == "tracker":
             self.day_sleep = False
+        for k in ("relay_port", "relay_app_port"):
+            v = getattr(self, k)
+            if v is not None:
+                if self.dialect != "asiair":
+                    raise ValueError(f"{self.id}: {k} is for ASIAIR rigs only")
+                if not isinstance(v, int) or not 1024 <= v <= 65535:
+                    raise ValueError(f"{self.id}: {k} must be a port number from 1024 to 65535")
+        if self.relay_port is not None and self.relay_port == self.relay_app_port:
+            raise ValueError(f"{self.id}: relay_port and relay_app_port must differ")
         if not 1 <= self.links <= 4:
             raise ValueError(f"{self.id}: links must be 1 to 4 (or 0 for automatic)")
         try:
@@ -285,6 +299,7 @@ class RigMonitor:
         self._next_bucket = now + TREND_STEP_S
 
         self.dew = DewWatch(settings, now) if settings.dew_url else None
+        self.relay_clients: dict = {}          # "guiding" / "app" -> tools connected through the relay now
 
         self.asleep = self._sleep_due(now)    # daytime sleep: connections to the rig closed
         if self.asleep:
@@ -898,7 +913,19 @@ class RigMonitor:
                 "ended": self.ended,
                 "app": self._app_payload(now),
                 "dew": self.dew.payload(now) if self.dew else None,
+                "relay": self._relay_payload(),
             }
+
+    def _relay_payload(self) -> Optional[dict]:
+        s = self.s
+        if s.relay_port is None and s.relay_app_port is None:
+            return None
+        return {"port": s.relay_port, "app_port": s.relay_app_port,
+                "tools": sum(self.relay_clients.values())}
+
+    def set_relay_count(self, label: str, n: int):
+        with self.lock:
+            self.relay_clients[label] = n
 
     def _link_label(self, now: float) -> str:
         if self.asleep and self.link == "down":

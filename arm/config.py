@@ -137,4 +137,13 @@ def load(path: str) -> BridgeConfig:
         cfg.rigs.append(_rig(rig_id, rig_raw, defaults))
     if not cfg.rigs:
         raise ValueError("no enabled rigs in config")
+    used = {cfg.web.port: "[web] port"} if cfg.web.enabled else {}
+    for r in cfg.rigs:
+        for k in ("relay_port", "relay_app_port"):
+            p = getattr(r, k)
+            if p is None:
+                continue
+            if p in used:
+                raise ValueError(f"rig {r.id}: {k} {p} is already used by {used[p]}")
+            used[p] = f"rig {r.id} {k}"
     return cfg

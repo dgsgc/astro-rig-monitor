@@ -28,7 +28,7 @@ import threading
 import time
 from typing import Callable, Dict, Optional
 
-from .setup import listen, make_rig, render, render_rigs
+from .setup import assign_relay_ports, listen, make_rig, render, render_rigs
 
 log = logging.getLogger(__name__)
 
@@ -246,6 +246,11 @@ class SetupService:
             except ValueError as e:
                 raise ValueError(f"Rig {i}: {e}") from None
 
+        used = set()
+        if mode == "add":
+            for r in load(self.path).rigs:
+                used.update(p for p in (r.relay_port, r.relay_app_port) if p)
+        assign_relay_ports(rigs, used)
         if mode == "add":
             text = old.rstrip("\n") + "\n\n# Added by the setup page, " + time.strftime("%Y-%m-%d") + "\n" \
                 + render_rigs(rigs)

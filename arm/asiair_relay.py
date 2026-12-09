@@ -1,0 +1,155 @@
+"""Optional ASIAIR relay: other tools reach an ASIAIR through the computer running the monitor.
+
+An ASIAIR lets only two client devices connect at once (ports 4400 and 4700). It counts devices
+(addresses), not connections, and the ASIAIR app on a phone usually holds one place and the monitor
+the other, so a third tool (a solar finder, a plan sender on another computer, a second phone) is
+refused with "Exceed the maximum number of connections".
+
+With relay_port (and relay_app_port) set for a rig, the monitor listens on those ports and, for
+each tool that connects, opens its own connection to the ASIAIR and passes the bytes both ways,
+unchanged. All of them reach the ASIAIR from this one computer, so they share the monitor's place.
+
+The monitor itself still sends nothing to a rig: the relay only carries what the user's own tools
+send. Nothing passing through is read, logged or recorded. Only devices on the home network may
+connect (private addresses; not Tailscale or the internet), because the ASIAIR's port 4400 takes
+mount commands without a password.
+"""
+
+import ipaddress
+import logging
+import socket
+import threading
+from typing import Callable, Optional
+
+log = logging.getLogger(__name__)
+
+MAX_CLIENTS = 8          # per relay port
+CONNECT_TIMEOUT_S = 10
+TAILSCALE_V4 = ipaddress.ip_network("100.64.0.0/10")
+TAILSCALE_V6 = ipaddress.ip_network("fd7a:115c:a1e0::/48")
+
+
+def allowed(addr: str) -> bool:
+    """Home network only: loopback and private LAN addresses; not Tailscale or the internet."""
+    try:
+        ip = ipaddress.ip_address(addr.split("%", 1)[0])
+    except ValueError:
+        return False
+    if getattr(ip, "ipv4_mapped", None):
+        ip = ip.ipv4_mapped
+    if ip in TAILSCALE_V4 or (ip.version == 6 and ip in TAILSCALE_V6):
+        return False
+    return ip.is_loopback or ip.is_link_local or ip.is_private
+
+
+def _pump(src: socket.socket, dst: socket.socket):
+    try:
+        while True:
+            data = src.recv(65536)
+            if not data:
+                break
+            dst.sendall(data)
+    except OSError:
+        pass
+    finally:
+        # Either side gone ends the whole relay (and wakes the other direction's recv): the ASIAIR
+        # drops a silent client after about 16 s, and the tool should see that as it would directly.
+        for s in (src, dst):
+            try:
+                s.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+
+
+class Relay(threading.Thread):
+    """Listens on listen_port and relays each connection to (host, port)."""
+
+    def __init__(self, rig_id: str, label: str, listen_port: int, host: str, port: int,
+                 stop: threading.Event, bind: str = "0.0.0.0",
+                 on_count: Optional[Callable[[str, int], None]] = None):
+        super().__init__(name=f"relay-{rig_id}-{label}", daemon=True)
+        self.rig_id, self.label = rig_id, label
+        self.listen_port, self.host, self.port = listen_port, host, port
+        self.stop, self.bind, self.on_count = stop, bind, on_count
+        self.clients = 0
+        self._lock = threading.Lock()
+        self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        self.sock.bind((bind, listen_port))      # raises OSError if the port is taken
+        self.sock.listen(16)
+        self.sock.settimeout(1.0)
+
+    def run(self):
+        log.info("[%s] relay for other tools: port %d → %s:%d (home network only)",
+                 self.rig_id, self.listen_port, self.host, self.port)
+        try:
+            while not self.stop.is_set():
+                try:
+                    client, addr = self.sock.accept()
+                except socket.timeout:
+                    continue
+                except OSError:
+                    if self.stop.is_set():
+                        break
+                    continue
+                if not allowed(addr[0]):
+                    log.warning("[%s] relay %d: refused %s (home network only)", self.rig_id, self.listen_port, addr[0])
+                    client.close()
+                    continue
+                with self._lock:
+                    full = self.clients >= MAX_CLIENTS
+                    if not full:
+                        self.clients += 1
+                if full:
+                    log.warning("[%s] relay %d: refused %s (already %d tools)", self.rig_id, self.listen_port,
+                                addr[0], MAX_CLIENTS)
+                    client.close()
+                    continue
+                threading.Thread(target=self._serve, args=(client, addr[0]), daemon=True,
+                                 name=f"{self.name}-{addr[0]}").start()
+                self._counted()
+        finally:
+            self.sock.close()
+
+    def _counted(self):
+        if self.on_count:
+            with self._lock:
+                n = self.clients
+            try:
+                self.on_count(self.label, n)
+            except Exception:
+                log.exception("relay count callback failed")
+
+    def _serve(self, client: socket.socket, who: str):
+        upstream = None
+        try:
+            try:
+                upstream = socket.create_connection((self.host, self.port), timeout=CONNECT_TIMEOUT_S)
+            except OSError as e:
+                log.info("[%s] relay %d: %s connected, but %s:%d didn't answer (%s)", self.rig_id,
+                         self.listen_port, who, self.host, self.port, e)
+                return
+            upstream.settimeout(None)
+            client.settimeout(None)
+            log.info("[%s] relay %d: %s connected", self.rig_id, self.listen_port, who)
+            back = threading.Thread(target=_pump, args=(upstream, client), daemon=True)
+            back.start()
+            _pump(client, upstream)
+            back.join()
+            log.info("[%s] relay %d: %s done", self.rig_id, self.listen_port, who)
+        finally:
+            for s in (client, upstream):
+                if s is not None:
+                    try:
+                        s.close()
+                    except OSError:
+                        pass
+            with self._lock:
+                self.clients -= 1
+            self._counted()
+
+    def close(self):
+        try:
+            self.sock.close()
+        except OSError:
+            pass

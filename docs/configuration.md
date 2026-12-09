@@ -42,6 +42,7 @@ A section is on when it's present: delete or comment out its `[...]` line to tur
 | `lat`, `lon` | none | Site position, degrees (north and east positive). See [End of the night](#end-of-the-night) |
 | `dawn_sun_alt` | -18 | Sun altitude that counts as dawn |
 | `day_sleep` | on for ASIAIR rigs | With `lat` and `lon`: no connection to the rig while the Sun is up and it isn't armed. See [Daytime](#daytime) |
+| `relay_port`, `relay_app_port` | none | ASIAIR rigs: ports on this computer that pass other tools' connections to the ASIAIR's port 4400 and 4700. See [Other tools through the monitor](#other-tools-through-the-monitor-optional-relay_port) |
 | `filter_wheel` | none | For report labels: `true` if the plan changes filters, `false` for a one-shot colour camera |
 | `sky_image_url` | none | An all-sky camera's latest image, shown in the rig's detail view. Needs Pillow (in requirements.txt). The setup page can check it. For Dropbox use a share link ending `raw=1` (the setup page changes `dl=0` for you) |
 | `sky_every_s` | 120 | How often to fetch it (also fetched straight away on ALERT) |
@@ -97,6 +98,33 @@ share = "EMMC Images"     # "EMMC" on an ASIAIR Mini; Finder → Go → Connect 
 ```
 
 It looks every `share_poll_s` (60 s) while the rig is on, as a guest, and only lists folders and reads the thumbnails: nothing is mounted, written or deleted, and the FITS files are never opened. With `app_port` it looks in the current target's folder first. It needs the `smbprotocol` package (included in the Mac and Windows apps and the Docker image; `pip install smbprotocol` otherwise). A share that can't be read just means no picture. Frames saved to a USB drive in the ASIAIR are on its `UDISK` share instead.
+
+### Other tools through the monitor (optional, `relay_port`)
+
+An ASIAIR lets only two devices connect at once (see [Daytime](#daytime)). The ASIAIR app on your phone usually
+holds one place and the monitor the other, so at night any other tool is turned away with “Exceed the maximum
+number of connections”: a solar finder, a plan sender on another computer, a second phone.
+
+The ASIAIR counts devices, not connections, so the monitor can pass other tools' connections through its own
+place. Turn it on for a rig with **More → Let other tools reach this ASIAIR through this computer** on the setup
+page, or by hand:
+
+```toml
+relay_port = 14400        # tools use <this computer>:14400 for the ASIAIR's port 4400
+relay_app_port = 14700    # and <this computer>:14700 for its port 4700
+```
+
+Then point the tool at the monitor's computer and those ports instead of the ASIAIR. The rig's page shows the
+ports under **Relay ports for tools**; the address is the one you open the monitor's page with. Each tool gets its own connection to the ASIAIR from this computer, and
+everything is passed both ways unchanged.
+
+- **The monitor itself still sends nothing to the rig.** The relay only carries what your own tools send, and
+  nothing passing through is logged or recorded.
+- **Home network only:** devices on your local network can use it. Tailscale and internet addresses are refused,
+  because port 4400 takes mount commands without a password.
+- It works day and night, also while the monitor's own connections sleep in the daytime.
+- The ASIAIR app itself can't use it (it finds the ASIAIR by itself); it keeps its own place.
+- **Docker:** publish the relay ports too (`-p 14400:14400 -p 14700:14700`).
 
 ### Trackers without guiding
 

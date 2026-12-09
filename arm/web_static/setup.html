@@ -198,6 +198,10 @@ a { color: var(--accent); }
         <label class="check"><input type="checkbox" class="fw">
           <span>It has a filter wheel. Only used in the morning report, to name pauses "Autofocus or filter
             change" rather than "Autofocus".</span></label>
+        <label class="check"><input type="checkbox" class="relay">
+          <span>Let other tools reach this ASIAIR through this computer (a solar finder, the Plan Sender on another
+            computer). An ASIAIR lets in only two devices, usually the ASIAIR app and this monitor; tools that connect
+            through here share the monitor's place. Home network only. The page shows the ports to use.</span></label>
       </details>
       <p class="hint full trackerHint">For a <a href="https://astroimagingtools.com/star-tracker-controller/" target="_blank" rel="noopener">Star Tracker Controller</a>, or any tracker controller with a status page: the monitor reads <code>http://&lt;address&gt;/status</code> every 10 s and never sends it commands.</p>
     </div>
@@ -351,7 +355,7 @@ function rigAnswers() {
       name: q("name").value.trim(), host: q("host").value.trim(), dialect: q("dialect").value,
       port: q("port").value, units: q("units").value, guide_scale: q("scale").value,
       warn: q("warn").value, alert: q("alert").value, nina: q("nina").checked, filter_wheel: q("fw").checked,
-      sky_image_url: q("sky").value.trim(),
+      sky_image_url: q("sky").value.trim(), relay: q("relay").checked,
     };
   });
 }

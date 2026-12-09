@@ -120,6 +120,18 @@ class SetupPage(unittest.TestCase):
         with open(backup) as f:
             self.assertEqual(f.read(), text)
 
+    def test_relay_gets_free_ports(self):
+        with open(self.path, "w") as f:
+            f.write('[web]\nport = 8080\n\n[rigs.old]\nhost = "10.0.0.1"\nrelay_port = 14400\nrelay_app_port = 14700\n')
+        code, r = self.call("/setup/api/save", {"mode": "add", "rigs": [dict(RIG, relay=True),
+                                                                        dict(RIG, name="Widefield", relay=True),
+                                                                        dict(RIG, name="Plain")]})
+        self.assertEqual(code, 200, r)
+        by = {x.id: x for x in load(self.path).rigs}
+        self.assertEqual((by["refractor"].relay_port, by["refractor"].relay_app_port), (14401, 14701))
+        self.assertEqual((by["widefield"].relay_port, by["widefield"].relay_app_port), (14402, 14702))
+        self.assertIsNone(by["plain"].relay_port)
+
     def test_bad_answers_change_nothing(self):
         code, r = self.call("/setup/api/save", {"mode": "new", "rigs": [dict(RIG, alert="0.5")]})
         self.assertEqual(code, 400)

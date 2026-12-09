@@ -1716,3 +1716,87 @@ class Progress(unittest.TestCase):
         self.assertEqual(s["t"], round(T0 + 600))
         self.assertAlmostEqual(s["ra"], 312.879, places=3)
         self.assertEqual(got["targets"]["M 31"]["frames"], 1)
+
+
+class RelayTests(unittest.TestCase):
+    def test_home_network_only(self):
+        from arm.asiair_relay import allowed
+        for ok in ("127.0.0.1", "192.168.1.185", "10.0.0.5", "172.20.1.1", "::1", "fe80::1%en0",
+                   "::ffff:192.168.1.9"):
+            self.assertTrue(allowed(ok), ok)
+        for no in ("100.94.133.122", "fd7a:115c:a1e0::1", "8.8.8.8", "2a00:1450::1", "nonsense"):
+            self.assertFalse(allowed(no), no)
+
+    def test_settings(self):
+        self.assertEqual(rig(relay_port=14400, relay_app_port=14700).relay_port, 14400)
+        with self.assertRaises(ValueError):
+            rig(dialect="phd2", relay_port=14400)
+        with self.assertRaises(ValueError):
+            rig(relay_port=80)
+        with self.assertRaises(ValueError):
+            rig(relay_port=14400, relay_app_port=14400)
+        p = RigMonitor(rig(relay_port=14400), T0).state_payload(T0)["relay"]
+        self.assertEqual(p, {"port": 14400, "app_port": None, "tools": 0})
+        self.assertIsNone(RigMonitor(rig(), T0).state_payload(T0)["relay"])
+
+    def test_config_ports_must_not_clash(self):
+        with tempfile.NamedTemporaryFile("w", suffix=".toml", delete=False) as f:
+            f.write('[web]\nport = 8080\n[rigs.a]\nhost = "1.2.3.4"\nrelay_port = 14400\n'
+                    '[rigs.b]\nhost = "1.2.3.5"\nrelay_port = 14400\n')
+        try:
+            with self.assertRaisesRegex(ValueError, "already used"):
+                load(f.name)
+        finally:
+            os.unlink(f.name)
+
+    def test_relays_both_ways_and_follows_a_drop(self):
+        """A tool talks through the relay as if to the ASIAIR; the ASIAIR's drop reaches the tool."""
+        import socket
+        import threading
+        from arm.asiair_relay import Relay
+        rig_srv = socket.socket()
+        rig_srv.bind(("127.0.0.1", 0))
+        rig_srv.listen(4)
+        seen = []
+
+        def fake_asiair():
+            c, _ = rig_srv.accept()
+            c.sendall(b'{"Event":"Version"}\r\n')
+            seen.append(c.recv(100))            # what the tool sent
+            c.sendall(b'{"id":1,"result":0}\r\n')
+            c.close()                            # like the ASIAIR's routine drop
+
+        threading.Thread(target=fake_asiair, daemon=True).start()
+        stop = threading.Event()
+        counts = []
+        probe = socket.socket()
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+        probe.close()
+        r = Relay("t", "guiding", port, "127.0.0.1", rig_srv.getsockname()[1], stop, bind="127.0.0.1",
+                  on_count=lambda label, n: counts.append(n))
+        r.start()
+        try:
+            tool = socket.create_connection(("127.0.0.1", port), timeout=5)
+            got = b""
+            while b"Version" not in got:
+                got += tool.recv(100)
+            tool.sendall(b'{"method":"test_connection","id":1}\r\n')
+            rest = b""
+            while True:
+                d = tool.recv(100)
+                if not d:
+                    break                         # the drop came through
+                rest += d
+            tool.close()
+            self.assertIn(b"result", rest)
+            self.assertEqual(seen, [b'{"method":"test_connection","id":1}\r\n'])
+            for _ in range(50):
+                if counts and counts[-1] == 0:
+                    break
+                time.sleep(0.05)
+            self.assertEqual((max(counts), counts[-1]), (1, 0))
+        finally:
+            stop.set()
+            r.join(3)
+            rig_srv.close()

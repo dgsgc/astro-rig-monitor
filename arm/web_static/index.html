@@ -538,6 +538,13 @@ function dewStat(d) {
     stat("Air · humidity", d.t != null ? `${fmt(d.t, 1)}° <small>${d.rh != null ? Math.round(d.rh) + "%" : ""}</small>` : "–") +
     stat("Straps", ch);
 }
+function relayStat(rl) {
+  // Other tools reach this ASIAIR through the monitor's computer (relay_port / relay_app_port).
+  if (!rl) return "";
+  const ports = [rl.port, rl.app_port].filter(Boolean).join(" · ");
+  // The tools use this page's own address (the monitor's computer) with these ports.
+  return stat("Relay ports for tools", ports + (rl.tools ? ` <small>${rl.tools} on</small>` : ""));
+}
 function stat(k, v, unit = "") { return `<div class="stat"><div class="k">${esc(k)}</div><div class="v num">${v}${unit && v !== "–" ? `<small> ${unit}</small>` : ""}</div></div>`; }
 // From the ASIAIR app port (app_port) or N.I.N.A.'s Advanced API (nina_url), when the rig has one set
 function appStats(a) {
@@ -575,7 +582,7 @@ function drawDetail() {
     stat("Dithers", s.dithers ?? "–") +
     stat("Failed settles", s.settle_fails ?? "–") +
     stat("Alerts", s.armed ? "Armed" : "Off") +
-    appStats(s.app) + dewStat(s.dew);
+    appStats(s.app) + dewStat(s.dew) + relayStat(s.relay);
   drawGraph(r);
 }
 const LEGEND_GUIDED = `<span><i style="background:var(--ra)"></i>RA</span><span><i style="background:var(--dec)"></i>Dec</span><span><i style="background:#ffffff22;height:9px"></i>dither / settle</span>`;

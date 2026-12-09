@@ -23,6 +23,7 @@ from .recorder import NightRecorder
 from .setup_web import SetupService
 from .sky import SkyFetcher
 from .source import RigReader
+from .asiair_relay import Relay
 from .tracker import TrackerMonitor, TrackerReader
 from .web import Tee, WebHub, WebServer
 
@@ -158,6 +159,13 @@ def main(argv=None):
             TrackerReader(m, stop, recorder).start()
             continue
         RigReader(m, stop, recorder).start()
+        for listen, upstream, label in ((m.s.relay_port, m.s.port, "guiding"),
+                                        (m.s.relay_app_port, m.s.app_port or 4700, "app")):
+            if listen:
+                try:
+                    Relay(m.s.id, label, listen, m.s.host, upstream, stop, on_count=m.set_relay_count).start()
+                except OSError as e:     # port taken: monitoring matters more than the relay
+                    log.error("[%s] relay on port %d not started: %s", m.s.id, listen, e)
         if m.s.app_port:
             log.info("[%s] also reading the ASIAIR app port %s (unofficial, read-only)", m.s.id, m.s.app_port)
             RigReader(m, stop, recorder, app=True).start()
