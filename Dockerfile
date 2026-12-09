@@ -10,8 +10,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends tzdata \
 
 WORKDIR /app
 COPY requirements.txt .
-RUN pip install --no-cache-dir --disable-pip-version-check -r requirements.txt
+RUN pip install --no-cache-dir --disable-pip-version-check -r requirements.txt "zeroconf>=0.130,<1"
 COPY arm ./arm
+COPY LICENSE THIRD-PARTY-NOTICES.md ./
 
 # /config holds config.toml and everything the monitor writes next to it (log, nights/, reports/,
 # the iPhones' registrations): relative paths in config.toml are relative to it.

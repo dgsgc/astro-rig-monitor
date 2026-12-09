@@ -54,6 +54,7 @@ Set-Content -Path (Join-Path $Stage "python\Lib\site-packages\astro-rig-monitor.
 $Version = (Get-Content (Join-Path $PSScriptRoot "VERSION")).Trim()
 if (-not $Build) { $Build = (git -C $Root rev-list --count HEAD).Trim() }
 Set-Content -Path (Join-Path $Stage "VERSION") -Value $Version -Encoding ascii
+Copy-Item (Join-Path $Root "LICENSE"), (Join-Path $Root "THIRD-PARTY-NOTICES.md") $Stage
 Set-Content -Path (Join-Path $Stage "BUILD") -Value $Build -Encoding ascii
 
 # The icon, from the Mac app's (the same picture).
@@ -62,7 +63,7 @@ Set-Content -Path (Join-Path $Stage "BUILD") -Value $Build -Encoding ascii
 if ($LASTEXITCODE -ne 0) { throw "icon failed" }
 
 # Check it works before packing it.
-& $Py -s -B -c "import arm, armwin.tray, armwin.launcher, armwin.task, pystray, qrcode, PIL, paho.mqtt, certifi; print('imports OK, monitor', arm.__version__)"
+& $Py -s -B -c "import arm, armwin.tray, armwin.launcher, armwin.task, pystray, qrcode, PIL, paho.mqtt, certifi, zeroconf; print('imports OK, monitor', arm.__version__)"
 if ($LASTEXITCODE -ne 0) { throw "the bundled Python can't import everything" }
 
 Write-Host "Installer"

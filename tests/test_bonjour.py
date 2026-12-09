@@ -5,6 +5,7 @@ import stat
 import tempfile
 import threading
 import time
+import types
 import unittest
 
 from arm.bonjour import SERVICE, Announcer, command
@@ -53,10 +54,53 @@ class AnnouncerTest(unittest.TestCase):
         self.assertIsNotNone(a.proc.poll())          # the tool was stopped too
 
     def test_nothing_to_run(self):
-        a = Announcer(8080, threading.Event(), which=lambda t: None)
+        a = Announcer(8080, threading.Event(), which=lambda t: None, use_zeroconf=False)
         a.start()
         a.join(5)
         self.assertIsNone(a.proc)
+
+    def test_zeroconf_when_there_is_no_tool(self):
+        calls = []
+
+        class Info:
+            def __init__(self, type_, name, **kw):
+                self.type, self.name, self.kw = type_, name, kw
+                self.addresses = []
+
+        class Zc:
+            def __init__(self, **kw):
+                calls.append(("open", kw))
+
+            def register_service(self, info, allow_name_change=False):
+                calls.append(("register", info, allow_name_change))
+
+            def update_service(self, info):
+                calls.append(("update", info))
+
+            def unregister_service(self, info):
+                calls.append(("unregister", info))
+
+            def close(self):
+                calls.append(("close",))
+
+        mod = types.SimpleNamespace(ServiceInfo=Info, Zeroconf=Zc, IPVersion=types.SimpleNamespace(V4Only=4))
+        stop = threading.Event()
+        a = Announcer(8085, stop, name="Test monitor", which=lambda t: None, relay=True, zeroconf_mod=mod)
+        a.use_zeroconf = True          # also when the tests run in a container
+        a.start()
+        for _ in range(50):
+            if any(c[0] == "register" for c in calls):
+                break
+            time.sleep(0.05)
+        stop.set()
+        a.join(5)
+        reg = next(c for c in calls if c[0] == "register")
+        info = reg[1]
+        self.assertEqual((info.type, info.name), ("_arm._tcp.local.", "Test monitor._arm._tcp.local."))
+        self.assertEqual(info.kw["port"], 8085)
+        self.assertEqual(info.kw["properties"]["relay"], "1")
+        self.assertTrue(reg[2])                                    # a second monitor gets "(2)", not an error
+        self.assertEqual([c[0] for c in calls][-2:], ["unregister", "close"])
 
 
 if __name__ == "__main__":

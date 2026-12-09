@@ -88,7 +88,7 @@ build_one() {
 
   echo "[$label] the monitor"
   rsync -a --exclude __pycache__ $repo/arm "$res/"
-  cp $repo/LICENSE $repo/config.example.toml "$res/"
+  cp $repo/LICENSE $repo/THIRD-PARTY-NOTICES.md $repo/config.example.toml "$res/"
   $run "$py" -m compileall -q -j 0 "$res/arm" "$lib" >/dev/null || true   # no writes needed at run time
 
   echo "[$label] the app"

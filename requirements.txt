@@ -2,3 +2,6 @@ paho-mqtt>=2,<3
 pillow>=10            # only for rigs with sky_image_url
 certifi               # HTTPS root certificates for sky images and notifications
 smbprotocol>=1.13,<2  # only for ASIAIR rigs with share (the last sub's thumbnail)
+# Announces the web page where there's no dns-sd (Windows without Apple's Bonjour). LGPL: see THIRD-PARTY-NOTICES.md.
+# Not on Linux: a Raspberry Pi has Avahi, and an old Pi would have to compile it (the Docker image adds it itself).
+zeroconf>=0.130,<1; sys_platform != "linux"

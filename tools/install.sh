@@ -94,6 +94,7 @@ cp -r "$src/arm" "$DEST/arm.new"
 find "$DEST/arm.new" -name __pycache__ -type d -prune -exec rm -rf {} +
 rm -rf "$DEST/arm" && mv "$DEST/arm.new" "$DEST/arm"
 cp "$src/requirements.txt" "$DEST/requirements.txt"
+cp "$src/LICENSE" "$src/THIRD-PARTY-NOTICES.md" "$DEST/" 2>/dev/null || true
 cp "$src/tools/install.sh" "$DEST/install.sh" 2>/dev/null || true
 chmod +x "$DEST/install.sh" 2>/dev/null || true
 
