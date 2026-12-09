@@ -126,7 +126,11 @@ struct StatusLine: View {
     var now: Double
     var body: some View {
         let bad = ["warn", "alert", "fault"].contains(row.look)
-        let since = row.look != "fault" && state?.armed == true ? state?.since : nil
+        // As the web page: a problem counts from when it began, guiding from when guiding started
+        let running = state?.state == "guiding" || (state?.isTracker == true && state?.armed == true)
+        let since: Double? = row.look == "fault" ? nil
+            : ["warn", "alert"].contains(row.look) ? state?.since
+            : running ? state?.guiding_since : nil
         let text = row.text + (since.map { " · " + elapsed(now - $0) } ?? "")
         return Text(text)
             .font(.subheadline.weight(bad ? .semibold : .regular))
