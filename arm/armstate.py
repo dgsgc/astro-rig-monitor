@@ -8,7 +8,8 @@ those that were armed, if the file is at most ARM_KEEP_S old. A rig disarmed by 
 the end of its plan, stays disarmed. An older file is ignored: the night may have moved on.
 
 The same file keeps each guiding rig's start time and its trend line, so after a quick restart the
-page still says "Guiding · 3 h" and the sparkline isn't empty.
+page still says "Guiding · 3 h" and the sparkline isn't empty, and a planned pause (autofocus, filter
+change, flip) that was running, so it keeps its longer grace instead of alerting "Guiding stopped".
 """
 
 import json
@@ -38,6 +39,8 @@ def save(path: str, monitors: dict, now: float):
             continue
         with m.lock:
             data["rigs"][i] = {"guiding_since": m.guiding_since if m.state in ("guiding", "star_lost") else None,
+                               # a planned pause (autofocus, filter change, flip) still running
+                               "planned_since": m.state_since if m.planned else None, "task": m.task,
                                "trend": list(m.trend), "next_bucket": m._next_bucket}
     tmp = path + ".tmp"
     try:
@@ -65,6 +68,11 @@ def restore(path: str, monitors: dict, now: float) -> list:
             continue
         try:
             with m.lock:
+                if r.get("planned_since") and i in ids:
+                    # Mid-pause when it stopped: after reconnecting PHD2 only says "Stopped", so
+                    # carry on with the planned pause and its grace, from when it began.
+                    m._set_state("busy", now, task=r.get("task"), planned=True)
+                    m.state_since = float(r["planned_since"])
                 if r.get("guiding_since"):
                     m.resume_guiding_since = float(r["guiding_since"])     # used if guiding is back soon
                     m.resume_until = now + ARM_KEEP_S

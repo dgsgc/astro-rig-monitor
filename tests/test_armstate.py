@@ -117,3 +117,26 @@ class ResumeTest(unittest.TestCase):
             restore(path, after, 1010.0)
             after["a"]._guiding_started(1010.0 + ARM_KEEP_S + 5)
             self.assertEqual(after["a"].guiding_since, 1010.0 + ARM_KEEP_S + 5)
+
+
+class PlannedPauseTest(unittest.TestCase):
+    def test_a_planned_pause_keeps_its_grace_after_a_restart(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "armed.json")
+            st = dict(id="k", host="x", dialect="phd2", planned_stop_grace_s=300)
+            before = {"k": RigMonitor(RigSettings(**st), 1000.0)}
+            k = before["k"]
+            k.command("arm", 1000.0)
+            k.feed_line('{"Event":"StartGuiding"}', 1000.0)
+            k.feed_line('{"Event":"GuidingStopped"}', 1100.0)       # a filter change starts
+            self.assertTrue(k.planned)
+            save(path, before, 1110.0)
+            after = {"k": RigMonitor(RigSettings(**st), 1120.0)}
+            restore(path, after, 1120.0)
+            a = after["k"]
+            a.set_link(True, 1121.0)
+            a.feed_line('{"Event":"AppState","State":"Stopped"}', 1121.0)   # what PHD2 says on connect
+            a.tick(1160.0)
+            self.assertEqual(a.level, "ok")                                   # 60 s in: still inside the grace
+            a.tick(1405.0)
+            self.assertEqual(a.level, "alert")                                # past 300 s from the real stop

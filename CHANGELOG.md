@@ -1,5 +1,12 @@
 # Changes
 
+## 0.3.20 (9 December 2026)
+
+With Mac app `mac-v0.1.20` and Windows app `win-v0.1.16`.
+
+**Fixed**
+- A restart of the monitor during a planned pause (an autofocus, filter change or flip in a N.I.N.A. or ASIAIR plan) no longer alerts "Guiding stopped" after 20 seconds. The pause keeps its longer grace, counted from when it began. Seen on a real rig: a restart during a filter change sent a false ALERT.
+
 ## 0.3.19 (9 December 2026)
 
 With Mac app `mac-v0.1.19` and Windows app `win-v0.1.15`.
