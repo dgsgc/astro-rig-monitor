@@ -104,7 +104,7 @@ body.detail header h1 .logo { display: none; }
 .rig.compact .right { justify-content: flex-start; padding: 14px 16px 14px 0; gap: 8px; }
 .rig.compact .big { font-size: 40px; font-weight: 600; font-family: ui-rounded, -apple-system, system-ui, sans-serif; letter-spacing: 0; }
 .rig.compact .big small { font-size: 16px; vertical-align: 0.9em; }
-.rig.compact .big.none { color: var(--grey); }
+.rig .big.none { color: var(--grey); }
 .rig.compact canvas.spark { width: 130px; height: 30px; }
 .rig.compact .rd { margin-top: auto; padding-top: 6px; font-size: 15px; color: var(--muted); display: flex; gap: 14px; white-space: nowrap; }
 .rig.compact .rd[hidden] { display: none; }
@@ -395,7 +395,7 @@ function drawRow(r) {
   const big = el.querySelector(".big"), tr = s.kind === "tracker" ? (s.tracker || {}) : null;
   const sub = (cls, label, v) => { el.querySelector("." + cls).innerHTML = `${label} <b>${v}</b>`; };
   if (tr) {   // tracker without guiding: frames instead of RMS, stars instead of RA/Dec
-    big.innerHTML = tr.frame != null && tr.total ? `${tr.frame}<small>/${tr.total}</small>` : compact ? "--" : "–";
+    big.innerHTML = tr.frame != null && tr.total ? `${tr.frame}<small>/${tr.total}</small>` : "--";
     sub("ra", "Stars", tr.star_size != null ? fmt(tr.star_size, 0) + "″" : "–");
     sub("dec", "Found", tr.stars ?? "–");
     sub("snr", tr.panel ? "Panel" : "Left", tr.panel ? `${tr.panel}/${tr.panels}` : (tr.remaining_s != null && s.armed ? elapsed(tr.remaining_s) : "–"));
@@ -406,7 +406,7 @@ function drawRow(r) {
       if (!el.querySelector(".snr").hidden) sub("snr", "Left", elapsed(tr.remaining_s));
     } else el.querySelector(".snr").hidden = false;
   } else {
-    big.innerHTML = sc ? `${fmt(sc.total)}<small>″</small>` : compact ? "--" : "–";
+    big.innerHTML = sc ? `${fmt(sc.total)}<small>″</small>` : "--";
     el.querySelector(".snr").hidden = false;
     sub("ra", "RA", sc ? fmt(sc.ra) : "–");
     sub("dec", "Dec", sc ? fmt(sc.dec) : "–");
@@ -415,7 +415,7 @@ function drawRow(r) {
   const dw = el.querySelector(".dew"), dt = dewText(s.dew);
   dw.hidden = !dt; if (dt) dw.innerHTML = dt;
   el.querySelector(".sub").hidden = compact && !trk;     // compact rows: RA/Dec sit under the figure instead
-  big.classList.toggle("none", compact && (tr ? !(tr.frame != null && tr.total) : !sc));
+  big.classList.toggle("none", tr ? !(tr.frame != null && tr.total) : !sc);
   const rd = el.querySelector(".rd");
   rd.hidden = !compact || !sc;
   if (compact && sc) {

@@ -1,5 +1,15 @@
 # Changes
 
+## 0.3.21 (9 December 2026)
+
+With Mac app `mac-v0.1.21` and Windows app `win-v0.1.17`.
+
+**Changed**
+- Web page on small phones (under 360 px wide): RA sits over Dec so the target's progress bar fits, and long rig names end in "…" instead of wrapping.
+- No Keep screen on button for phones held sideways either.
+- The sky picture's caption reads "Sky, 2 m old", as in the iPhone app.
+- A rig with no figure shows a grey "--" at every screen size.
+
 ## 0.3.20 (9 December 2026)
 
 With Mac app `mac-v0.1.20` and Windows app `win-v0.1.16`.
