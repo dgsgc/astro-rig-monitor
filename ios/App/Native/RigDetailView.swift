@@ -386,7 +386,7 @@ struct SkyCard: View {
             if let caption {
                 Text(caption).font(.footnote).foregroundStyle(Theme.muted)
             } else if info?.ok == false {
-                Text("Sky camera not answering").font(.footnote).foregroundStyle(Theme.amberLt)
+                Text("All-sky camera not answering").font(.footnote).foregroundStyle(Theme.amberLt)
             } else if let t = info?.image_ts ?? info?.ts {
                 Text("Image \(elapsed(now - t)) old").font(.footnote).foregroundStyle(Theme.muted)
             }
@@ -395,7 +395,7 @@ struct SkyCard: View {
 }
 
 func skyCaption(_ info: SkyInfo?, now: Double) -> String {
-    if info?.ok == false { return "Sky camera not answering" }
+    if info?.ok == false { return "All-sky camera not answering" }
     if let t = info?.image_ts ?? info?.ts { return "Sky, \(elapsed(now - t)) old" }
     return "Sky"
 }

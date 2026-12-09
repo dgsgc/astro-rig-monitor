@@ -11,7 +11,7 @@ a few tens of MB of memory and almost no processor time.
 
 | Works | Doesn't |
 |---|---|
-| Synology "+" models (DS224+, DS423+, DS923+ and so on), with Container Manager | Synology value and "j" models (DS223j, DS124 and similar): Synology doesn't offer Container Manager on most of them |
+| Synology “+” models (DS224+, DS423+, DS923+ and so on), with Container Manager | Synology value and “j” models (DS223j, DS124 and similar): Synology doesn't offer Container Manager on most of them |
 | QNAP, Intel and ARM models, with Container Station | Older NAS boxes with 32-bit ARM processors |
 | Asustor (Docker app), TerraMaster (TOS 5 or later) | TrueNAS CORE (no Docker; TrueNAS SCALE works) |
 | Unraid, TrueNAS SCALE, OpenMediaVault | WD My Cloud Home and similar boxes without containers |
@@ -72,7 +72,7 @@ docker run -d --name astro-rig-monitor --restart unless-stopped \
   start it with `docker compose --profile display up -d` and give the broker on the setup page as `mosquitto`, port
   `1883`. It has no passwords, so keep it on your home network.
 - **A remote observatory over Tailscale:** the NAS needs Tailscale too, set up so other apps can reach your
-  tailnet. On a Synology that means Tailscale's "outbound connections" step from its Synology guide; otherwise the
+  tailnet. On a Synology that means Tailscale's “outbound connections” step from its Synology guide; otherwise the
   container can't reach the remote PC's 100.x address.
 - **Anyone on your home network can change its settings,** as with any NAS app. Don't forward port 8080 (or 1883)
   through your router; use a VPN such as Tailscale to look in from elsewhere.

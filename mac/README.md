@@ -1,6 +1,6 @@
 # Astro Rig Monitor for Mac
 
-The monitor as an ordinary Mac app: download it, open it, and set up your rigs in its own window. You don't need Terminal or Python. It runs the same monitor as every other way of installing it, with the same settings file, web page, alerts, reports and MQTT.
+The monitor as an ordinary Mac app: download it, open it and set up your rigs in its own window. You don't need Terminal or Python. It runs the same monitor as every other way of installing it, with the same settings file, web page, alerts, reports and MQTT.
 
 It sits in the menu bar: the crosshair icon, then a dot for each rig (green OK, amber WARN, red flashing ALERT, a red ring when an armed rig can't be seen, grey when idle). The monitor runs in the background on its own: it starts when you log in, restarts if it stops, and keeps the Mac from sleeping while it runs (the screen can still sleep). Quitting the menu doesn't stop it.
 
@@ -10,14 +10,14 @@ Needs macOS 13 Ventura or later.
 
 | Your Mac | Download |
 |---|---|
-| Apple Silicon (M1 and later) | [Astro-Rig-Monitor-Apple-Silicon.zip](https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v0.1.12/Astro-Rig-Monitor-Apple-Silicon.zip) |
-| Intel | [Astro-Rig-Monitor-Intel.zip](https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v0.1.12/Astro-Rig-Monitor-Intel.zip) |
+| Apple Silicon (M1 and later) | [Astro-Rig-Monitor-Apple-Silicon.zip](https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v0.1.23/Astro-Rig-Monitor-Apple-Silicon.zip) |
+| Intel | [Astro-Rig-Monitor-Intel.zip](https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v0.1.23/Astro-Rig-Monitor-Intel.zip) |
 
-Not sure which? Apple menu → About This Mac: "Chip: Apple M…" is Apple Silicon, "Processor: … Intel" is Intel.
+Not sure which? Apple menu → About This Mac: “Chip: Apple M…” is Apple Silicon, “Processor: … Intel” is Intel.
 
 1. **Download** the zip for your Mac.
 2. **Unzip it and drag Astro Rig Monitor into Applications.** The first time, macOS asks whether to open an app downloaded from the internet: press **Open**. (The app is signed with a Developer ID and notarised by Apple.)
-3. **Set up:** the setup window opens by itself. Add your rigs (use **Listen to detect its settings** while a rig is guiding), choose your phone alerts, and press **Save and start**.
+3. **Set up:** the setup window opens by itself. Add your rigs (use **Listen to detect its settings** while a rig is guiding), choose your phone alerts and press **Save and start**.
 
 When macOS asks, allow it:
 - **Background Items Added:** that's the monitor (it shows under System Settings → General → Login Items).
@@ -30,7 +30,7 @@ Then choose **Open on Your Phone…** in the menu and scan the QR code.
 
 | | |
 |---|---|
-| Status | Running and how many rigs, not set up yet, or stopped |
+| Status | Running and how many rigs, not set up yet or stopped |
 | A line per rig | What it's doing and its total RMS (frames for a tracker), with its colour. Click one to open that rig's page. |
 | Show Guiding Figures in the Menu Bar | Each rig's total RMS in its colour, instead of the dots |
 | Open in Browser on This Mac | The live web page |
@@ -46,7 +46,7 @@ Then choose **Open on Your Phone…** in the menu and scan the QR code.
 
 ## Updating
 
-**Check for Updates…** in the menu says when there's a new version. Download it, choose **Quit** in the menu, replace the app in Applications with the new one, and open it. It restarts the monitor with the new version. Your settings stay.
+**Check for Updates…** in the menu says when there's a new version. Download it, choose **Quit** in the menu, replace the app in Applications with the new one and open it. It restarts the monitor with the new version. Your settings stay.
 
 ## Uninstall
 

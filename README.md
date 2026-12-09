@@ -2,11 +2,11 @@
 
 **All your rigs on one screen, and an alert on your phone only when guiding goes wrong.** It reads the guiding of
 every rig on your network from an **ASIAIR** or **PHD2** (including PHD2 driven by **N.I.N.A.**) and tells you when RMS
-creeps up, the guide star is lost, guiding stops and doesn't come back, or a rig goes offline.
+creeps up, the guide star is lost, guiding stops and doesn't come back or a rig goes offline.
 
-- **Web page** for your phone, tablet or computer: every rig at a glance, a guide graph per rig, and a red night mode.
+- **Web page** for your phone, tablet or computer: every rig at a glance, a guide graph per rig and a red night mode.
 - **Phone alerts** through the free [ntfy](https://ntfy.sh) app or Discord.
-- **A report every morning:** each rig's guiding through the night, every alert, and why each pause happened.
+- **A report every morning:** each rig's guiding through the night, every alert and why each pause happened.
 - **Works with the other tools:** it shows how many frames each [Astro Target Planner](https://astroimagingtools.com/astro-target-planner/)
   mosaic panel has had (**Show in Target Planner**), and watches [Star Tracker Controller](https://github.com/dgsgc/star-tracker-controller)
   runs too (frames, star size, cloud and focus warnings).
@@ -24,8 +24,8 @@ Run it on a computer that stays on through the night, on the same network as you
 
 | Computer | Get it | Step by step |
 |---|---|---|
-| **Mac** (macOS 13+) | [Apple Silicon](https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v0.1.12/Astro-Rig-Monitor-Apple-Silicon.zip) · [Intel](https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v0.1.12/Astro-Rig-Monitor-Intel.zip) | [Mac guide](mac/README.md) |
-| **Windows** 10 or 11 | [Installer](https://github.com/dgsgc/astro-rig-monitor/releases/download/win-v0.1.8/Astro-Rig-Monitor-Setup.exe) | [Windows guide](windows/README.md) |
+| **Mac** (macOS 13+) | [Apple Silicon](https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v0.1.23/Astro-Rig-Monitor-Apple-Silicon.zip) · [Intel](https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v0.1.23/Astro-Rig-Monitor-Intel.zip) | [Mac guide](mac/README.md) |
+| **Windows** 10 or 11 | [Installer](https://github.com/dgsgc/astro-rig-monitor/releases/download/win-v0.1.19/Astro-Rig-Monitor-Setup.exe) | [Windows guide](windows/README.md) |
 | **Raspberry Pi** or Linux | `curl -fsSL https://raw.githubusercontent.com/dgsgc/astro-rig-monitor/main/tools/install.sh \| bash` | [Raspberry Pi guide](docs/raspberry-pi.md) |
 | **NAS** with Docker (Synology, QNAP, Unraid…) | `ghcr.io/dgsgc/astro-rig-monitor` | [NAS guide](docs/docker.md) |
 
@@ -48,10 +48,10 @@ frames taken ([`nina_url`](docs/configuration.md#what-nina-is-imaging-optional-n
 |---|---|
 | OK | Guiding, total RMS below your WARN level |
 | WARN | Total RMS above WARN for about 20 s |
-| ALERT | RMS above ALERT for about 20 s; star lost or guiding stopped for more than 20 s; a goto, autofocus or meridian flip that takes too long; settling failing 3 times in a row; the rig going offline |
+| ALERT | RMS above ALERT for about 20 s; star lost or guiding stopped for more than 20 s; a slew, autofocus or meridian flip that takes too long; settling failing 3 times in a row; the rig going offline |
 
-One bad frame never alerts, and dithers don't count. Routine pauses (gotos, autofocus, filter changes, flips) show as
-"Paused by plan". A rig disarms itself when its plan finishes or the sun comes up, so it doesn't alert all morning.
+One bad frame never alerts, and dithers don't count. Routine pauses (slews, autofocus, filter changes, flips) show as
+“Paused by plan”. A rig disarms itself when its plan finishes or the sun comes up, so it doesn't alert all morning.
 
 <p>
 <img src="docs/screenshots/phone-overview.png" width="30%" alt="Every rig on a phone">

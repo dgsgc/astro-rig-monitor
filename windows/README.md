@@ -1,6 +1,6 @@
 # Astro Rig Monitor for Windows
 
-The monitor as an ordinary Windows program: download the installer, run it, and set up your rigs in its own window. You don't need Python or PowerShell. It runs the same monitor as every other way of installing it, with the same settings file, web page, alerts, reports and MQTT.
+The monitor as an ordinary Windows program: download the installer, run it and set up your rigs in its own window. You don't need Python or PowerShell. It runs the same monitor as every other way of installing it, with the same settings file, web page, alerts, reports and MQTT.
 
 It sits in the system tray (by the clock). A dot on its icon shows the worst rig: green OK, amber WARN, red ALERT, a red ring when an armed rig can't be seen, none while every rig is idle. Point at the icon to see each rig. The monitor runs in the background on its own: it starts when you log in, restarts if it stops, and keeps the PC from sleeping while it runs (the screen can still sleep). Quitting the tray icon doesn't stop it.
 
@@ -8,10 +8,10 @@ Needs 64-bit Windows 10 or 11.
 
 ## Install
 
-**Download:** [Astro-Rig-Monitor-Setup.exe](https://github.com/dgsgc/astro-rig-monitor/releases/download/win-v0.1.8/Astro-Rig-Monitor-Setup.exe)
+**Download:** [Astro-Rig-Monitor-Setup.exe](https://github.com/dgsgc/astro-rig-monitor/releases/download/win-v0.1.19/Astro-Rig-Monitor-Setup.exe)
 
 1. **Run the installer.** If Windows says **"Windows protected your PC"**, click **More info**, then **Run anyway** (it isn't signed with a paid certificate). It installs for your user only and doesn't need administrator rights.
-2. **Set up:** the setup window opens by itself (an Edge window without tabs; your usual browser if Edge isn't there). Add your rigs (use **Listen to detect its settings** while a rig is guiding), choose your phone alerts, and press **Save and start**.
+2. **Set up:** the setup window opens by itself (an Edge window without tabs; your usual browser if Edge isn't there). Add your rigs (use **Listen to detect its settings** while a rig is guiding), choose your phone alerts and press **Save and start**.
 3. **Allow the firewall:** when Windows Defender Firewall asks about Python (`pythonw.exe`), allow it on **private networks**, so your phone can open the web page.
 
 Then right-click the tray icon, choose **Open on Your Phone…** and scan the QR code. The icon may be under the **^** arrow by the clock: drag it out to keep it visible.
@@ -22,7 +22,7 @@ Right-click the icon. Left-click opens the web page.
 
 | | |
 |---|---|
-| Status | Running and how many rigs, not set up yet, or stopped |
+| Status | Running and how many rigs, not set up yet or stopped |
 | A line per rig | What it's doing and its total RMS (frames for a tracker). Click one to open that rig's page. |
 | Open in Browser on This PC | The live web page |
 | Open on Your Phone… | A page with a QR code to scan with your phone's camera, and the address to type. The phone must be on the same WiFi. |
@@ -53,8 +53,8 @@ You don't need anything below to use the app.
 
 - **The program:** `%LOCALAPPDATA%\Programs\Astro Rig Monitor\`.
 - **Your settings and data:** `%LOCALAPPDATA%\Astro Rig Monitor\`, with `config.toml`, `arm.log`, `console.log` (startup messages), `nights\` and `reports\`.
-- **The background task:** "Astro Rig Monitor" in Task Scheduler. The tray icon writes it, so don't edit it.
-- **The firewall rule** Windows made when you allowed it stays after uninstalling (removing it needs administrator rights). It does nothing once the program is gone. To remove it: search Start for "Windows Defender Firewall with Advanced Security" → Inbound Rules → the `pythonw.exe` rules whose program is in `...\Programs\Astro Rig Monitor\`.
+- **The background task:** “Astro Rig Monitor” in Task Scheduler. The tray icon writes it, so don't edit it.
+- **The firewall rule** Windows made when you allowed it stays after uninstalling (removing it needs administrator rights). It does nothing once the program is gone. To remove it: search Start for “Windows Defender Firewall with Advanced Security” → Inbound Rules → the `pythonw.exe` rules whose program is in `...\Programs\Astro Rig Monitor\`.
 
 ### Coming from the PowerShell install
 

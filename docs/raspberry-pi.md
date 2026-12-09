@@ -14,7 +14,7 @@ your rigs.
    curl -fsSL https://raw.githubusercontent.com/dgsgc/astro-rig-monitor/main/tools/install.sh | bash
    ```
 
-   It downloads the newest release, sets it up with its own Python, and starts it as a service.
+   It downloads the newest release, sets it up with its own Python and starts it as a service.
 
 2. **Open the address it prints** (`http://<the Pi's address>:8080/setup`) on your phone or computer, add your rigs
    and press **Save and start**. [Getting started](getting-started.md) shows each step.

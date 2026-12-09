@@ -386,7 +386,7 @@ function drawRow(r) {
     const img = el.querySelector(".skyth img"), src = `sky/large/${encodeURIComponent(r.id)}.jpg?at=${r.skyAt}`;
     if (img.getAttribute("src") !== src) img.setAttribute("src", src);
     const i = r.skyInfo || {}, t = i.image_ts || i.ts;
-    el.querySelector(".skyth .cap").textContent = i.ok === false ? "Sky camera not answering" : t ? "Sky, " + elapsed(nowS() - t) + " old" : "";
+    el.querySelector(".skyth .cap").textContent = i.ok === false ? "All-sky camera not answering" : t ? "Sky, " + elapsed(nowS() - t) + " old" : "";
   }
   el.querySelector(".more").innerHTML = DESKTOP.matches ? moreText(s, sc) : "";
   drawPlan(el.querySelector(".plan"), s);
@@ -695,7 +695,7 @@ function drawSky() {
   picBox($("sub"), "sub", r.subAt ? `sub/${id}.jpg?at=${r.subAt}` : null, "last sub",
     r.subAt ? "Last sub, " + elapsed(nowS() - r.subAt) + " ago" : "");
   picBox($("sky"), "sky", r.skyAt ? `sky/large/${id}.jpg?at=${r.skyAt}` : null, "all-sky picture",
-    i.ok === false ? "Sky camera not answering" : t ? "Sky, " + elapsed(nowS() - t) + " old" : "Sky");
+    i.ok === false ? "All-sky camera not answering" : t ? "Sky, " + elapsed(nowS() - t) + " old" : "Sky");
 }
 
 // ---- data ----

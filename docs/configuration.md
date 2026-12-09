@@ -32,7 +32,7 @@ A section is on when it's present: delete or comment out its `[...]` line to tur
 | `hysteresis` | 0.05 | How far below an edge the RMS must fall to leave a band, so it doesn't flicker |
 | `persist_s` | 20 | How long a new RMS band must hold before it counts |
 | `stopped_grace_s` | 20 | Guiding stopped or star lost longer than this → ALERT |
-| `planned_stop_grace_s` | none | A clean stop by the plan or sequencer (goto, autofocus, flip) shows as "Paused by plan" and alerts only after this long. Suggested: 600 for ASIAIR, 300 for NINA |
+| `planned_stop_grace_s` | none | A clean stop by the plan or sequencer (slew, autofocus, flip) shows as "Paused by plan" and alerts only after this long. Suggested: 600 for ASIAIR, 300 for NINA |
 | `offline_grace_s` | 30 | Rig unreachable longer than this while armed → ALERT |
 | `frame_timeout_s` | 30 | Guiding but no guide frames for this long → ALERT. Use 60 for NINA |
 | `task_limit_s` | 600 | A known task (calibration, or with `app_port` an autofocus or filter change) running longer than this → ALERT |
@@ -56,7 +56,7 @@ A section is on when it's present: delete or comment out its `[...]` line to tur
 
 - **Units:** ASIAIRs report RA/Dec errors in arcsec, at the guide scale the ASIAIR worked out. Use `units = "arcsec"`; no guide scale is needed. `setup` checks this from live frames (the ratio between the RA/Dec error and the camera-pixel error is the guide scale).
 - **Telling ASIAIRs apart:** every ASIAIR calls itself "ASI AIR guider", so each rig is known by its address. Give each one a DHCP reservation on your router.
-- **Plans:** an ASIAIR plan stops guiding for each goto, autofocus and meridian flip, while the guide camera keeps looping. With `planned_stop_grace_s = 600` these show as "Paused by plan" and only alert if guiding isn't back within 10 minutes.
+- **Plans:** an ASIAIR plan stops guiding for each slew, autofocus and meridian flip, while the guide camera keeps looping. With `planned_stop_grace_s = 600` these show as "Paused by plan" and only alert if guiding isn't back within 10 minutes.
 - **End of a plan:** the plan stops the guide camera only when it has finished. The rig then disarms itself and shows "Plan finished".
 - **Connections:** an ASIAIR drops each port 4400 connection about 16 s after it opens, and after an ASIAIR restart an old connection can go silently dead. The program reconnects at once and, by default, keeps two connections opened half a cycle apart, so one is always listening and no guide frames are missed (each line is used once). It also re-opens a link that has been silent for 90 s.
 

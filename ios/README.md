@@ -30,7 +30,7 @@ for now, you build the app yourself: pushes have to come from the same developer
 3. **Xcode:** Settings → Accounts → add your Apple ID. Open `ios/AstroRigMonitor.xcodeproj`, plug in the iPhone
    (or pair it over Wi-Fi), pick it at the top and press Run. Xcode registers the app ID with push notifications
    itself. On the phone, allow Developer Mode (Settings → Privacy & Security) when asked.
-4. **The monitor:** add an `[ios]` section (docs/configuration.md, "iPhone Live Activity") with the key file, Key
+4. **The monitor:** add an `[ios]` section (docs/configuration.md, “iPhone Live Activity”) with the key file, Key
    ID, Team ID and the same bundle ID, and restart it.
 5. **The app:** open it on your home network (or Tailscale), check the address in Settings and tap
    *Register with the monitor*. Allow Live Activities when asked. For alerts that stay until you clear them,

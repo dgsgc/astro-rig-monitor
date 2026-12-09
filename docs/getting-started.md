@@ -8,7 +8,7 @@ page can check each one as you add it.
 
 ![A rig on the setup page: name, ASIAIR, its address, Listen to detect its settings, and the WARN and ALERT levels](screenshots/setup-rig.png)
 
-- **Name:** what the web page calls it, for example "Refractor".
+- **Name:** what the web page calls it, for example “Refractor”.
 - **What it is:** **ASIAIR**, or **PHD2** for a rig guided by PHD2 (on its own or with N.I.N.A.).
 - **Address:** the ASIAIR's IP address (the ASIAIR app shows it under Settings → About), or the PC running PHD2.
   Leave the port at 4400.
@@ -52,7 +52,7 @@ graph, stats and sky picture. **Night mode** turns the page red.
 ## 4. The next morning
 
 At 08:00 the monitor makes a one-page report of the night, linked at the bottom of the web page: each rig's guiding
-through the night, every alert, and why each pause happened. Use it to fine-tune the WARN and ALERT levels.
+through the night, every alert and why each pause happened. Use it to fine-tune the WARN and ALERT levels.
 
 ## Later
 
