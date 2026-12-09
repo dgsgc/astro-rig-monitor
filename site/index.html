@@ -106,6 +106,23 @@ header nav a:hover { color: var(--text); }
 .phone { aspect-ratio: 600 / 1298; }
 .phone img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
 
+/* feature cards, as on the Target Planner page */
+.feats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 30px 24px; margin-top: 8px; }
+.feat { display: flex; flex-direction: column; gap: 12px; }
+.feat .shot { aspect-ratio: 16 / 10; }
+.feat .shot img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; }
+.feat.tall .shot { background: #11151a; }
+.feat.tall .shot img { object-fit: contain; object-position: center; }
+.feat h3 { margin: 0 0 4px; }
+.feat p { color: var(--text2); margin: 0; }
+@media (max-width: 820px) { .feats { grid-template-columns: 1fr; } }
+a.zoom { display: block; cursor: zoom-in; position: relative; }
+dialog#zoom { width: min(96vw, 1500px); max-height: 94vh; padding: 0; border: 1px solid var(--line); border-radius: var(--r); background: #0f1216; color: var(--text); overflow: auto; }
+dialog#zoom::backdrop { background: rgba(5,7,9,.82); }
+dialog#zoom img { display: block; width: 100%; height: auto; cursor: zoom-out; }
+dialog#zoom .zbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px; font-size: 14.5px; color: var(--text2); position: sticky; bottom: 0; background: #0f1216; }
+dialog#zoom .zbar button { background: none; border: 1px solid var(--line); color: var(--text2); border-radius: 8px; width: 34px; height: 34px; font-size: 22px; line-height: 1; cursor: pointer; flex: none; }
+
 /* points */
 .points { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px 34px; margin-top: 8px; }
 .point { padding-left: 16px; border-left: 3px solid var(--line); }
@@ -269,7 +286,7 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
   <div class="wrap">
     <a class="short" href="#" style="--c:#4fb06d"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="none" stroke="#4fb06d" stroke-width="3"/><path d="M16 2v8M16 22v8M2 16h8M22 16h8" stroke="#4fb06d" stroke-width="3"/></svg><span><b>ARM</b><small>Astro Rig Monitor</small></span></a>
     <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-nav"><svg class="bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
-    <nav id="site-nav"><a href="#features">Features</a><a href="#use">How you use it</a><a href="#install">Get started</a><a href="#faq">Questions</a><a href="https://astroimagingtools.com/">More tools</a></nav>
+    <nav id="site-nav"><a href="#features">Features</a><a href="#use">How you use it</a><a href="#where">Where you see it</a><a href="#install">Get started</a><a href="#faq">Questions</a><a href="https://astroimagingtools.com/">More tools</a></nav>
   </div>
 </header>
 
@@ -295,19 +312,22 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
 <section id="features">
   <div class="wrap">
     <h2>Features</h2>
+    <div class="feats">
+      <article class="feat"><a class="shot zoom" href="img/feat-overview.jpg" aria-label="Show larger: The web page on a computer: four rigs, three guiding well and one that has lost its star"><img src="img/feat-overview.jpg" width="1600" height="1000" alt="The web page on a computer: four rigs, three guiding well and one that has lost its star" loading="lazy"></a><div><h3>All rigs at a glance</h3><p>Total RMS, RA/Dec, guide-star SNR and a 10-minute trend for every rig, on your phone, tablet or computer. ASIAIR and N.I.N.A. rigs side by side, with no switching between apps or devices.</p></div></article>
+      <article class="feat tall"><a class="shot zoom" href="img/iphone-lock.jpg" aria-label="Show larger: iPhone Lock Screen with a Live Activity listing four example rigs and their total RMS"><img src="img/iphone-lock.jpg" width="600" height="1304" alt="iPhone Lock Screen with a Live Activity listing four example rigs and their total RMS" loading="lazy"></a><div><h3>Alerts only when it matters</h3><p>RMS too high, star lost, guiding stopped and not back, the mount not moving, settling failing again and again, a rig gone offline. One bad frame never alerts. On your Lock Screen with the iPhone app, or free phone alerts through ntfy, or Discord.</p></div></article>
+      <article class="feat"><a class="shot zoom" href="img/feat-detail.jpg" aria-label="Show larger: A rig's page: the last 100 frames with dither markers, its figures, and the sky picture"><img src="img/feat-detail.jpg" width="1600" height="1175" alt="A rig's page: the last 100 frames with dither markers, its figures, and the sky picture" loading="lazy"></a><div><h3>Knows a routine pause from a problem</h3><p>Dithers, autofocus, filter changes, gotos and meridian flips don't set it off. An autofocus or flip that never finishes does. When N.I.N.A.'s safety monitor closes the observatory for the weather, the rig turns red with the reason and you're told once, with no false “guiding stopped” alarms. If the mount hasn't parked within 5 minutes, it alerts.</p></div></article>
+      <article class="feat tall"><a class="shot zoom" href="img/feat-sky.jpg" aria-label="Show larger: A rig in ALERT after losing its star, with its all-sky camera's latest picture"><img src="img/feat-sky.jpg" width="1164" height="727" alt="A rig in ALERT after losing its star, with its all-sky camera's latest picture" loading="lazy"></a><div><h3>Is it cloud?</h3><p>Add your all-sky camera and its latest picture sits with the rig, refreshed the moment an alert fires, so you can see at once whether it's cloud or the rig.</p></div></article>
+      <article class="feat tall"><a class="shot zoom" href="img/iphone-detail.jpg" aria-label="Show larger: A rig's screen in the iPhone app: the last 100 frames, its figures, target, sub count and filter"><img src="img/iphone-detail.jpg" width="600" height="1304" alt="A rig's screen in the iPhone app: the last 100 frames, its figures, target, sub count and filter" loading="lazy"></a><div><h3>What each rig is doing</h3><p>The target, sub count and filter beside the guiding. From an ASIAIR's app port (optional, listen-only), the last autofocus too. From N.I.N.A. with its Advanced API plugin, a preview of the last sub, and a progress bar from Target Scheduler.</p></div></article>
+      <article class="feat tall"><a class="shot zoom" href="img/setup-rig.jpg" aria-label="Show larger: The settings page: adding a rig"><img src="img/setup-rig.jpg" width="1200" height="1238" alt="The settings page: adding a rig" loading="lazy"></a><div><h3>Free and open source</h3><p>MIT licence, no account and nothing to pay. Runs on a Mac, a Windows PC, a Raspberry Pi or a NAS, with each rig set up on one settings page.</p></div></article>
+    </div>
+    <h3 class="sub">Also</h3>
     <div class="points">
-      <div class="point"><h3>All rigs at a glance</h3><p>Total RMS, RA/Dec, guide-star SNR and a 10-minute trend for every rig, on your phone, tablet or computer. ASIAIR and N.I.N.A. rigs side by side, with no switching between apps or devices.</p></div>
-      <div class="point"><h3>Alerts only when it matters</h3><p>RMS too high, star lost, guiding stopped and not back, the mount not moving, settling failing again and again, a rig gone offline. One bad frame never alerts. On your Lock Screen with the iPhone app, or free phone alerts through ntfy, or Discord.</p></div>
-      <div class="point"><h3>Knows a routine pause from a problem</h3><p>Dithers, autofocus, filter changes, gotos and meridian flips don't set it off. An autofocus or flip that never finishes does. When N.I.N.A.'s safety monitor closes the observatory for the weather, the rig turns red with the reason and you're told once, with no false “guiding stopped” alarms. If the mount hasn't parked within 5 minutes, it alerts.</p></div>
       <div class="point"><h3>Quiet when the night's done</h3><p>A rig disarms itself when its plan finishes or the sun comes up, so you're not woken by a rig that's simply parked. Or disarm it yourself on the web page.</p></div>
-      <div class="point"><h3>Is it cloud?</h3><p>Add your all-sky camera and its latest picture sits with the rig, refreshed the moment an alert fires, so you can see at once whether it's cloud or the rig.</p></div>
-      <div class="point"><h3>What each rig is doing</h3><p>The target, sub count and filter beside the guiding. From an ASIAIR's app port (optional, listen-only), the last autofocus too. From N.I.N.A. with its Advanced API plugin, a preview of the last sub, and a progress bar from Target Scheduler.</p></div>
       <div class="point"><h3>A report every morning</h3><p>One page per night: each rig's guiding through the night, every alert, and why each pause happened. Nights are kept for 30 days.</p></div>
       <div class="point"><h3>In your menu bar</h3><p>On a Mac, each rig's total RMS in its level colour, right in the menu bar. On Windows, the tray icon shows the worst rig's colour.</p></div>
       <div class="point"><h3>Never controls a rig</h3><p>It only listens to your rigs and never sends them a command, so it can't upset a running plan. Arm and Disarm only switch a rig's alerts.</p></div>
       <div class="point"><h3>Remote observatories too</h3><p>Watch a rig at a remote site over Tailscale or another VPN, alongside the ones in your garden.</p></div>
       <div class="point"><h3>Works with the other tools</h3><p>See how many frames each <a href="https://astroimagingtools.com/astro-target-planner/">Astro Target Planner</a> mosaic panel has had, watch <a href="https://astroimagingtools.com/star-tracker-controller/">Star Tracker Controller</a> runs, and read an <a href="https://astroimagingtools.com/automatic-dew-controller/">Automatic Dew Controller</a>'s dew spread and strap power, all on the same page.</p></div>
-      <div class="point"><h3>Free and open source</h3><p>MIT licence, no account and nothing to pay. Runs on a Mac, a Windows PC or a Raspberry Pi.</p></div>
     </div>
     <p class="small" style="margin-top:22px">Works with any ASIAIR, and with PHD2 on its own or driven by N.I.N.A.</p>
   </div>
@@ -316,7 +336,13 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
 <section id="use">
   <div class="wrap">
     <h2>How you use it</h2>
-    <p class="muted">Leave it running on a computer at home. It watches every rig all night, and you look whenever you like, or when it tells you to.</p>
+    <ol class="steps">
+      <li><h3>Install it on a computer at home</h3><p>A Mac, a Windows PC, a Raspberry Pi or a NAS that stays on through the night. <a href="#install">Get started</a> shows how.</p></li>
+      <li><h3>Add your rigs</h3><p>Each ASIAIR or PHD2 by its address, with your warning and alert levels.</p></li>
+      <li><h3>Image as usual</h3><p>A rig arms itself when guiding starts, and disarms when its plan finishes or the sun comes up.</p></li>
+      <li><h3>Look when you like, or when it tells you</h3><p>Every rig is OK, WARN or ALERT. Only a real problem alerts you.</p></li>
+    </ol>
+    <h3 class="sub">What the levels mean</h3>
     <div class="levelbox">
       <table class="levels">
       <tr><td><span class="tag ok">OK</span></td><td>Guiding, with total RMS below your warning level.</td></tr>
@@ -326,7 +352,13 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
       <p class="small" style="margin-top:12px">You set the levels for each rig. A good start is WARN at about half your imaging pixel scale.</p>
     </div>
 
-    <h3 class="sub" id="iphone">On your iPhone</h3>
+  </div>
+</section>
+
+<section id="where">
+  <div class="wrap">
+    <h2>Where you see it</h2>
+    <h3 class="sub" id="iphone" style="margin-top:6px">On your iPhone</h3>
     <p class="muted">Your armed rigs on the Lock Screen, a card for each rig in the app, and an alert when one needs you.</p>
     <div class="grid4">
       <figure><div class="handset"><div class="screen"><img src="img/iphone-lock.jpg" width="600" height="1304" alt="iPhone Lock Screen with a Live Activity listing four example rigs and their total RMS" loading="lazy"></div></div><figcaption class="cap">Lock Screen</figcaption></figure>
@@ -601,6 +633,24 @@ document.getElementById("copy").addEventListener("click", async e => {
   h.querySelectorAll('nav a').forEach(function (a) { a.addEventListener('click', function () { set(false); }); });
   document.addEventListener('click', function (e) { if (!h.contains(e.target)) set(false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') set(false); });
+})();
+</script>
+<dialog id="zoom" aria-label="Larger picture"><img alt=""><div class="zbar"><span id="zoomCap"></span><button type="button" id="zoomClose" aria-label="Close">×</button></div></dialog>
+<script>
+(() => {
+  const d = document.getElementById("zoom");
+  if (!d || typeof d.showModal !== "function") return;
+  const img = d.querySelector("img"), cap = document.getElementById("zoomCap");
+  document.querySelectorAll("a.zoom").forEach(a => a.addEventListener("click", e => {
+    e.preventDefault();
+    img.src = a.href; img.alt = a.querySelector("img").alt;
+    const h = a.parentElement.querySelector("h3"); cap.textContent = h ? h.textContent : "";
+    d.showModal(); d.scrollTop = 0;
+  }));
+  const close = () => d.close();
+  document.getElementById("zoomClose").addEventListener("click", close);
+  img.addEventListener("click", close);
+  d.addEventListener("click", e => { if (e.target === d) close(); });
 })();
 </script>
 </body>
