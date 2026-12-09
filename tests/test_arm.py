@@ -574,14 +574,17 @@ class AppPort(unittest.TestCase):
                        {"Event": "AutoFocus", "state": "working", "result": {}},
                        {"Event": "FocuserMove", "position": 1}, {"Event": "Temperature", "value": 1},
                        {"Event": "PiStatus", "is_undervolt": False}, {"Event": "PiStatus", "is_undervolt": True},
-                       {"Event": "WheelMove", "state": "start"}):
+                       {"Event": "WheelMove", "state": "start"},
+                       {"Event": "PlateSolve", "state": "solving"},
+                       {"Event": "PlateSolve", "state": "complete", "result": {"angle": 92.9}}):
                 rec.app_line("r", json.dumps(ev), T0)
             rec.close()
             (night,) = os.listdir(d)
             with open(os.path.join(d, night, "r.jsonl")) as f:
                 lines = [json.loads(json.loads(x)["app"]) for x in f]
         self.assertEqual([(e["Event"], e.get("state")) for e in lines],
-                         [("AutoFocus", "start"), ("PiStatus", None), ("WheelMove", "start")])
+                         [("AutoFocus", "start"), ("PiStatus", None), ("WheelMove", "start"),
+                          ("PlateSolve", "complete")])
 
     def test_report_names_the_pause(self):
         from arm import report
@@ -1582,3 +1585,35 @@ class Progress(unittest.TestCase):
         self.assertEqual(got["NGC 7000_1-1"]["rigs"], ["Rig one"])
         self.assertEqual(got["NGC 7000_1-2"]["frames"], 1)
         self.assertEqual(round(got["NGC 7000_1-2"]["last"]), round(T0 + 900))
+
+    def _solve(self, t, angle, state="complete"):
+        ev = {"Event": "PlateSolve", "state": state,
+              "result": {"ra_dec": [20.8586, 44.4443], "fov": [0.907, 0.907], "focal_len": 714.3,
+                         "angle": angle, "star_number": 300}}
+        return json.dumps({"t": t, "app": json.dumps(ev)}) + "\n"
+
+    def test_latest_plate_solve_per_rig(self):
+        import gzip
+        from arm.progress import captured
+        with tempfile.TemporaryDirectory() as d:
+            for night in ("2026-11-10", "2026-11-20"):
+                os.makedirs(os.path.join(d, night))
+            with gzip.open(os.path.join(d, "2026-11-10", "r1.jsonl.gz"), "wt") as f:
+                f.write(self._solve(T0 - 864000, 10.0))
+            with open(os.path.join(d, "2026-11-20", "r1.jsonl"), "w") as f:
+                f.write(self._solve(T0, 92.96))
+                f.write(self._solve(T0 + 600, 93.5))
+                f.write(self._solve(T0 + 900, 50.0, state="solving"))     # not finished
+                f.write(json.dumps({"t": T0 + 950, "app": json.dumps(
+                    {"Event": "PlateSolve", "state": "complete", "result": {}})}) + "\n")   # failed: no angle
+            with open(os.path.join(d, "2026-11-20", "r2.jsonl"), "w") as f:
+                f.write(self._seq(T0, "M 31", 1))
+            got = captured([d], {"r1": "Rig one", "r2": "Rig two"})
+        self.assertEqual(set(got["solves"]), {"Rig one"})
+        s = got["solves"]["Rig one"]
+        self.assertEqual(s["angle"], 93.5)
+        self.assertEqual(s["fov"], [0.907, 0.907])
+        self.assertEqual(s["focal"], 714.3)
+        self.assertEqual(s["t"], round(T0 + 600))
+        self.assertAlmostEqual(s["ra"], 312.879, places=3)
+        self.assertEqual(got["targets"]["M 31"]["frames"], 1)

@@ -1,5 +1,10 @@
 # Changes
 
+## Unreleased
+
+**Added**
+- Camera angles for the Astro Target Planner. Each ASIAIR rig's finished plate solves are recorded, and the web page's Show in Target Planner link now carries each rig's latest one (camera angle and field of view). The planner offers to set a rig of the same name to that angle, and its rig settings show the last solve with a Use it button. Solves are only recorded from this version on.
+
 ## 0.3.22 (9 December 2026)
 
 With Mac app `mac-v0.1.22` and Windows app `win-v0.1.18`.

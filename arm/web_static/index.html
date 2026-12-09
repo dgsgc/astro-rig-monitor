@@ -414,7 +414,7 @@ function drawRow(r) {
   }
   const dw = el.querySelector(".dew"), dt = dewText(s.dew);
   dw.hidden = !dt; if (dt) dw.innerHTML = dt;
-  el.querySelector(".sub").hidden = compact && !trk;     // compact rows: RA/Dec sit under the figure instead
+  el.querySelector(".sub").hidden = compact && (!trk || (tr.stars == null && tr.star_size == null && !(tr.remaining_s != null && s.armed)));   // offline tracker: no row of dashes     // compact rows: RA/Dec sit under the figure instead
   big.classList.toggle("none", tr ? !(tr.frame != null && tr.total) : !sc);
   const rd = el.querySelector(".rd");
   rd.hidden = !compact || !sc;
@@ -492,6 +492,7 @@ function drawSpark(c, r) {
   }
   const top = Math.max(th.alert * 1.25, ...vals, 0.1);
   const y = (v) => h - 2 - ((v - bottom) / (top - bottom)) * (h - 4);
+  if (!vals.length) return;     // no data yet: an empty box, not lone limit lines (as in the app)
   const k = gscale();
   g.setLineDash([3 * k, 3 * k]); g.lineWidth = k;
   for (const [v, col] of lines) {
@@ -835,23 +836,34 @@ async function loadReports() {
 loadReports();
 setInterval(loadReports, 30 * 60 * 1000);
 
-// Frames captured per ASIAIR plan target, handed to the Astro Target Planner in its
-// address (after the #, so it never leaves the browser), to tick off panels.
+// Frames captured per ASIAIR plan target, and each rig's latest plate solve (camera
+// angle and field of view), handed to the Astro Target Planner in its address (after
+// the #, so it never leaves the browser), to tick off panels and set camera angles.
 const PLANNER = "https://astroimagingtools.com/astro-target-planner/app/";
 async function loadProgress() {
   try {
     const p = await (await fetch("progress.json", { cache: "no-store" })).json();
     const names = Object.keys(p.targets || {});
+    const rigs = Object.keys(p.solves || {});
     const box = $("progress");
-    box.hidden = !names.length;
-    if (!names.length) return;
+    box.hidden = !names.length && !rigs.length;
+    if (box.hidden) return;
     const slim = {};
     for (const n of names) slim[n] = [p.targets[n].frames, p.targets[n].nights, p.targets[n].last];
-    const data = btoa(unescape(encodeURIComponent(JSON.stringify({ v: 1, t: slim, at: Math.round(Date.now() / 1000) }))))
+    const solves = {};
+    for (const r of rigs) {
+      const s = p.solves[r];
+      solves[r] = [s.angle, ...(s.fov || [null, null]), s.t];
+    }
+    const data = btoa(unescape(encodeURIComponent(JSON.stringify({ v: 1, t: slim, s: solves, at: Math.round(Date.now() / 1000) }))))
       .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     const total = names.reduce((a, n) => a + p.targets[n].frames, 0);
-    box.innerHTML = `<span>Captured: ${total} light frames for ${names.length} plan target${names.length > 1 ? "s" : ""}</span>` +
-      `<a href="${PLANNER}#progress=${data}" target="_blank" rel="noopener" title="Open the Target Planner with these counts, to see which panels still need time">Show in Target Planner</a>`;
+    const parts = [];
+    if (names.length) parts.push(`Captured: ${total} light frames for ${names.length} plan target${names.length > 1 ? "s" : ""}`);
+    if (rigs.length) parts.push(`camera angle${rigs.length > 1 ? "s" : ""} ${rigs.map((r) => `${esc(r)} ${p.solves[r].angle.toFixed(1)}°`).join(", ")}`);
+    const text = parts.join("; ");
+    box.innerHTML = `<span>${text.charAt(0).toUpperCase() + text.slice(1)}</span>` +
+      `<a href="${PLANNER}#progress=${data}" target="_blank" rel="noopener" title="Open the Target Planner with what's been captured and each rig's last plate-solve angle">Show in Target Planner</a>`;
   } catch (e) {}
 }
 loadProgress();

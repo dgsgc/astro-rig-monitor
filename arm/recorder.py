@@ -20,7 +20,7 @@ log = logging.getLogger(__name__)
 SKIP_EVENTS = ('"Event":"Version"', '"Event":"INDIServer"', '"Event": "Version"', '"Event": "INDIServer"')
 
 
-APP_KEEP = ("AutoFocus", "WheelMove", "Sequence", "RestartGuide", "PiStatus")
+APP_KEEP = ("AutoFocus", "WheelMove", "Sequence", "RestartGuide", "PiStatus", "PlateSolve")
 
 
 def night_of(t: float) -> str:
@@ -75,6 +75,8 @@ class NightRecorder:
             return
         if '"PiStatus"' in text and "true" not in text:
             return                       # only a power or heat problem is worth keeping
+        if '"PlateSolve"' in text and '"state":"complete"' not in text.replace(" ", ""):
+            return                       # only the result (camera angle, field of view) is used
         self._write(rig, t, {"t": round(t, 3), "app": text})
 
     def line(self, rig: str, text: str, t: float):
