@@ -14,7 +14,7 @@ for now, you build the app yourself: pushes have to come from the same developer
 
 ## Steps
 
-1. **APNs key:** [developer account](https://developer.apple.com/account/resources/authkeys/list) › Keys › +,
+1. **APNs key:** [developer account](https://developer.apple.com/account/resources/authkeys/list) → Keys → +,
    tick *Apple Push Notifications service*, environment *Sandbox & Production*. Download the `.p8` (you can only
    do this once) and keep it somewhere private on the monitor's computer, e.g. `~/.arm-apns/`. Never put it in a
    repository.
@@ -27,9 +27,9 @@ for now, you build the app yourself: pushes have to come from the same developer
    ```
 
    (`$()` stops `//` being read as a comment. The address is only the app's starting value.)
-3. **Xcode:** Settings › Accounts › add your Apple ID. Open `ios/AstroRigMonitor.xcodeproj`, plug in the iPhone
+3. **Xcode:** Settings → Accounts → add your Apple ID. Open `ios/AstroRigMonitor.xcodeproj`, plug in the iPhone
    (or pair it over Wi-Fi), pick it at the top and press Run. Xcode registers the app ID with push notifications
-   itself. On the phone, allow Developer Mode (Settings › Privacy & Security) when asked.
+   itself. On the phone, allow Developer Mode (Settings → Privacy & Security) when asked.
 4. **The monitor:** add an `[ios]` section (docs/configuration.md, "iPhone Live Activity") with the key file, Key
    ID, Team ID and the same bundle ID, and restart it.
 5. **The app:** open it on your home network (or Tailscale), check the address in Settings and tap

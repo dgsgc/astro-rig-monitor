@@ -5,7 +5,7 @@
 import SwiftUI
 import UserNotifications
 
-/// Receives the address for ordinary notifications (Settings › Alerts), and shows them while the
+/// Receives the address for ordinary notifications (Settings → Alerts), and shows them while the
 /// app is open too.
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     func application(_ app: UIApplication,
@@ -117,7 +117,7 @@ struct LinkDot: View {
 
     private var look: (color: Color, word: String, about: String) {
         if demo {
-            return (Theme.grey, "Demo", "Demo mode: the rigs are made up. Turn it off in Settings › Demo to see your own.")
+            return (Theme.grey, "Demo", "Demo mode: the rigs are made up. Turn it off in Settings → Demo to see your own.")
         }
         switch link {
         case .live:

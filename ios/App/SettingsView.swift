@@ -68,7 +68,7 @@ struct SettingsView: View {
                             set: { on in Task { await reg.setAlerts(on ? "warn" : "alert") } }))
                     }
                     if reg.notificationsDenied {
-                        Text("Notifications are off for this app: Settings › Rig Monitor › Notifications.")
+                        Text("Notifications are off for this app: Settings → Rig Monitor → Notifications.")
                             .foregroundStyle(.orange)
                     }
                 } header: {
@@ -78,7 +78,7 @@ struct SettingsView: View {
                 }
                 Section {
                     if !ActivityAuthorizationInfo().areActivitiesEnabled {
-                        Text("Live Activities are off for this app: Settings › Rig Monitor › Live Activities.")
+                        Text("Live Activities are off for this app: Settings → Rig Monitor → Live Activities.")
                             .foregroundStyle(.orange)
                     }
                     if reg.running.isEmpty {
@@ -100,7 +100,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Demo")
                 } footer: {
-                    Text("Made-up rigs on the main screen, to try the app without a monitor. With demo mode on, Live Activity › Show a sample puts made-up rigs on the Lock Screen.")
+                    Text("Made-up rigs on the main screen, to try the app without a monitor. With demo mode on, Live Activity → Show a sample puts made-up rigs on the Lock Screen.")
                 }
             }
             .tint(Theme.green)

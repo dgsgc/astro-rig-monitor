@@ -92,7 +92,7 @@ An ASIAIR saves a small JPEG beside each light frame on its network share (`..._
 [rigs.refractor]
 host = "192.168.1.50"
 app_port = 4700
-share = "EMMC Images"     # "EMMC" on an ASIAIR Mini; Finder › Go › Connect to Server › smb://<address> shows it
+share = "EMMC Images"     # "EMMC" on an ASIAIR Mini; Finder → Go → Connect to Server → smb://<address> shows it
 ```
 
 It looks every `share_poll_s` (60 s) while the rig is on, as a guest, and only lists folders and reads the thumbnails: nothing is mounted, written or deleted, and the FITS files are never opened. With `app_port` it looks in the current target's folder first. It needs the `smbprotocol` package (included in the Mac and Windows apps and the Docker image; `pip install smbprotocol` otherwise). A share that can't be read just means no picture. Frames saved to a USB drive in the ASIAIR are on its `UDISK` share instead.
@@ -131,7 +131,7 @@ host = "tracker.local"
 
 #### What N.I.N.A. is imaging (optional, `nina_url`)
 
-PHD2 only knows about guiding. To also see the target, filter, sub length and frames taken, install N.I.N.A.'s free **Advanced API** plugin (N.I.N.A. › Plugins › Available, "Advanced API"; turn it on in its settings) and point the monitor at it:
+PHD2 only knows about guiding. To also see the target, filter, sub length and frames taken, install N.I.N.A.'s free **Advanced API** plugin (N.I.N.A. → Plugins → Available, "Advanced API"; turn it on in its settings) and point the monitor at it:
 
 ```toml
 [rigs.observatory]
@@ -148,7 +148,7 @@ If N.I.N.A. has a **safety monitor** connected (a roof, a cloud sensor, or an ob
 
 ##### How far along each target is (optional, `ts_url`, Target Scheduler)
 
-If the rig runs **Target Scheduler** (5.x), it knows how many frames each target wants. Turn on its read-only API (in Target Scheduler's preferences for your N.I.N.A. profile, at the bottom: **API Preferences** › Enable API; note the API port) and add it next to `nina_url`:
+If the rig runs **Target Scheduler** (5.x), it knows how many frames each target wants. Turn on its read-only API (in Target Scheduler's preferences for your N.I.N.A. profile, at the bottom: **API Preferences** → Enable API; note the API port) and add it next to `nina_url`:
 
 ```toml
 nina_url = "http://100.64.0.12:1888"
@@ -229,7 +229,7 @@ bundle_id = "com.yourname.rigmonitor"            # as you built the app
 - **Registering:** open the app on the same network as the monitor (or Tailscale) and enter the web page's address; it hands over its tokens (`POST /api/ios/register`, refused from outside your network and Tailscale). After that it works anywhere.
 - **The push relay (for the App Store version of the app, not released yet):** an App Store app can only be reached with its publisher's key, so with no `key_file` the monitor sends its pushes to the project's push relay instead (`relay/` in this repository, a Cloudflare Worker), which signs them and passes them to Apple. Then `[ios]` needs nothing else. The relay only passes on this monitor's own kinds of push, keeps nothing, and is rate-limited; `relay = "https://…"` points at another one. It only reaches the project's own build of the app, so an app you build yourself needs your own key as above.
 - **With your own key, needs `curl` with HTTP/2 and `openssl`** on the monitor's computer (macOS has both). The phones' tokens are kept in `ios-devices.json` next to the other data.
-- **Lasting alerts (optional, in the app's Settings › Alerts):** a Live Activity alert only lights the screen for a moment. Turn on **Notify on ALERT** (and **Also on WARN** if you like) and the phone also gets an ordinary notification when a rig goes red, once each time: it stays in Notification Center until you clear it, and gets through Focus as Time Sensitive. Nothing to set in the monitor.
+- **Lasting alerts (optional, in the app's Settings → Alerts):** a Live Activity alert only lights the screen for a moment. Turn on **Notify on ALERT** (and **Also on WARN** if you like) and the phone also gets an ordinary notification when a rig goes red, once each time: it stays in Notification Center until you clear it, and gets through Focus as Time Sensitive. Nothing to set in the monitor.
 - ntfy stays the alert to rely on (it can also remind you, `repeat_min`): the Live Activity is for glancing.
 
 ## Web page
