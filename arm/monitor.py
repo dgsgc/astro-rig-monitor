@@ -6,6 +6,7 @@ See docs/mqtt-spec.md for the meaning of the published fields.
 """
 
 import json
+import logging
 import math
 import re
 import threading
@@ -17,6 +18,8 @@ from .dew import DewWatch, dew_urls
 from .nina import nina_base, ts_base
 from .stats import axis_rms, r2
 from .sun import is_dawn
+
+log = logging.getLogger("arm.monitor")
 
 SEVERITY = {"idle": 0, "ok": 1, "warn": 2, "alert": 3}
 
@@ -36,9 +39,16 @@ REASON_TEXT = {
     "data_stale": "No guide frames",
     "asiair_health": "ASIAIR power/heat",
     "dew": "Dew strap at max",
+    "unsafe": "Unsafe: parked",
+    "unsafe_unparked": "Unsafe, not parked",
 }
+# Shown red like any ALERT, but nothing is sent to phones, ntfy or Discord: the observatory
+# closed for the weather and N.I.N.A. parked the mount, so nothing needs doing.
+QUIET_REASONS = {"unsafe"}
+# Reasons not raised for a few minutes after the roof reopens, while N.I.N.A. starts up again.
+REOPEN_HELD = {"stopped", "star_lost", "data_stale", "rig_offline", "task_too_long"}
 # When two conditions have the same severity, the earlier reason wins.
-REASON_PRIORITY = ["rig_offline", "data_stale", "mount_failed", "star_lost", "stopped",
+REASON_PRIORITY = ["unsafe_unparked", "unsafe", "rig_offline", "data_stale", "mount_failed", "star_lost", "stopped",
                    "task_too_long", "settle_failed", "asiair_health", "dew", "rms_high"]
 
 APP_LINK_STALE_S = 60    # app port (4700) silent this long: forget what it said was running
@@ -199,6 +209,9 @@ class RigMonitor:
         self.state_since = now
         self.task: Optional[str] = None
         self.planned = False             # the current "busy" is a planned pause (has its own grace)
+        self.safety: Optional[dict] = None   # N.I.N.A.'s safety monitor: {"safe", "parked"}; None: unknown
+        self.unsafe_since: Optional[float] = None
+        self.safe_again_at: Optional[float] = None
         self.star_lost_since: Optional[float] = None
         self.star_seen = deque()          # (t, lost?) per frame, last STAR_WINDOW_S
         self.mount_fails = deque()        # times of PHD2's pulse-guide failures, last MOUNT_FAIL_WINDOW_S
@@ -278,6 +291,22 @@ class RigMonitor:
             if info is not None:
                 self.plan, self.filter, self.exposure_s = info["plan"], info["filter"], info["exposure_s"]
                 self.last_frame, self.last_af = info["last_frame"], info["last_af"]
+            if info is not None or now - self.app_link_since > APP_LINK_STALE_S:
+                self._set_safety(info.get("safety") if info is not None else None, now)
+            # (a short API outage keeps the last safety reading, so a closed roof doesn't "reopen")
+            self._evaluate(now)
+
+    def _set_safety(self, safety: Optional[dict], now: float):
+        """The observatory's safety monitor, as N.I.N.A. sees it. Unknown (no safety monitor, or the
+        API down) counts as safe, so a rig without one behaves exactly as before."""
+        unsafe = bool(safety) and safety.get("safe") is False
+        if unsafe and self.unsafe_since is None:
+            self.unsafe_since = now
+            log.info("[%s] safety monitor says unsafe%s", self.s.id, " (mount parked)" if safety.get("parked") else "")
+        elif not unsafe and self.unsafe_since is not None:
+            self.unsafe_since, self.safe_again_at = None, now
+            log.info("[%s] safety monitor says safe again", self.s.id)
+        self.safety = safety
 
     def set_link(self, up: bool, now: float):
         with self.lock:
@@ -709,6 +738,18 @@ class RigMonitor:
 
     def _conditions(self, now: float):
         s = self.s
+        if self.unsafe_since is not None:
+            # Closed for the weather: N.I.N.A. parks the mount. Quiet while it does; loud only if it doesn't.
+            if self.safety.get("parked") or now - self.unsafe_since <= s.planned_stop_grace_s:
+                return [("alert", "unsafe")]
+            return [("alert", "unsafe_unparked")]
+        conds = self._rig_conditions(now)
+        if self.safe_again_at is not None and now - self.safe_again_at <= s.planned_stop_grace_s:
+            conds = [c for c in conds if c[1] not in REOPEN_HELD]   # give the sequence time to restart
+        return conds
+
+    def _rig_conditions(self, now: float):
+        s = self.s
         conds = []
         if self.link == "down":
             if now - self.link_since >= s.offline_grace_s:
@@ -787,6 +828,7 @@ class RigMonitor:
                 "link": self._link_label(now), "state": self.state, "task": self.task,
                 "level": self.level, "reason": self.reason,
                 "reason_text": self._reason_text(),
+                "quiet": self.reason in QUIET_REASONS,     # red, but no notifications
                 "since": round(self.since), "armed": self.armed, "acked": self.acked,
                 "screen": screen,
                 "alert_total": r2(self._alert_total()),
@@ -811,6 +853,8 @@ class RigMonitor:
 
     def _reason_text(self) -> Optional[str]:
         task = self.activity if self.activity_running else self.task
+        if self.reason == "unsafe" and not (self.safety or {}).get("parked"):
+            return "Unsafe: parking"
         if self.reason == "task_too_long" and task:
             return f"{task.replace('_', ' ')[:1].upper()}{task.replace('_', ' ')[1:]} too long"[:20]
         return REASON_TEXT.get(self.reason)

@@ -100,6 +100,8 @@ class Notifier:
     def observe(self, rid: str, st: dict):
         now = self.clock()
         level, reason = st.get("level", "idle"), st.get("reason")
+        if st.get("quiet"):
+            return      # shown red (closed for the weather, mount parked) but not worth a message
         rank = RANK.get(level, 0)
         prev = self.seen.get(rid)
         kind = None

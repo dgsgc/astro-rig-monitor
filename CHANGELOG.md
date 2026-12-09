@@ -1,5 +1,15 @@
 # Changes
 
+## 0.3.22 (9 December 2026)
+
+With Mac app `mac-v0.1.22` and Windows app `win-v0.1.18`.
+
+**Added**
+- N.I.N.A.'s safety monitor. When it says unsafe (roof closed for the weather), an armed rig shows red with "Unsafe: parking", then "Unsafe: parked" once the mount is parked, without sending anything to phones, ntfy or Discord. It alerts "Unsafe, not parked" if the mount isn't parked within 5 minutes. When it's safe again, the sequence gets 5 minutes to restart before a stop alerts.
+
+**Fixed**
+- The push relay accepts the Live Activity graph added in 0.3.14. It had refused those updates, so Live Activities stopped updating (relay redeployed; no monitor change needed).
+
 ## 0.3.21 (9 December 2026)
 
 With Mac app `mac-v0.1.21` and Windows app `win-v0.1.17`.

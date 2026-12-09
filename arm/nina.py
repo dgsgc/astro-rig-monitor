@@ -236,6 +236,7 @@ class NinaReader(threading.Thread):
         self.ts_base = ts_base(ts_url) if ts_url else None
         self.ts = TargetScheduler(self._ts_get) if self.ts_base else None
         self.planned: Optional[tuple] = None    # Target Scheduler's (taken, wanted) for the current target
+        self.safety: Optional[dict] = None      # {"safe", "parked"}; None: no safety monitor connected
         self._ts_up = None
 
     def _get(self, path: str, timeout: float = 10, limit: int = 2_000_000):
@@ -284,10 +285,29 @@ class NinaReader(threading.Thread):
             self.hist.add(rows if isinstance(rows, list) else [], i)
             self.hist.count = i + 1
         self._sub()
+        self.safety = self._safety()
         try:
             self.hist.set_af(self._get("/equipment/focuser/last-af"))
         except (OSError, ValueError):
             pass                                  # no focuser or no autofocus yet
+
+    def _safety(self) -> Optional[dict]:
+        """The observatory's safety monitor, and whether the mount is parked. None when there's no
+        safety monitor (or it isn't connected): then the monitor behaves as before."""
+        try:
+            sm = self._get("/equipment/safetymonitor/info")
+        except (OSError, ValueError):
+            return None
+        if not isinstance(sm, dict) or not sm.get("Connected") or not isinstance(sm.get("IsSafe"), bool):
+            return None
+        parked = None
+        try:
+            mount = self._get("/equipment/mount/info")
+            if isinstance(mount, dict) and mount.get("Connected"):
+                parked = bool(mount.get("AtPark"))
+        except (OSError, ValueError):
+            pass
+        return {"safe": sm["IsSafe"], "parked": parked}
 
     def _sub(self):
         """A preview of the newest light frame, once per frame."""
@@ -324,7 +344,10 @@ class NinaReader(threading.Thread):
             now = time.time()
             if up:
                 self._planned(now)
-            self.m.set_nina(self.hist.info(now, self.planned) if up else None, self.version, now)
+            info = self.hist.info(now, self.planned) if up else None
+            if info is not None:
+                info["safety"] = self.safety
+            self.m.set_nina(info, self.version, now)
             if up != self._was_up:
                 log.info("[%s] N.I.N.A. Advanced API %s", self.m.s.id,
                          f"reachable (version {self.version})" if up else "not reachable")
