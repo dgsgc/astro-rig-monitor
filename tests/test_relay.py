@@ -104,7 +104,9 @@ class RelayAcceptsMonitorPushes(unittest.TestCase):
                 live.publish(f"rig/{rid}/state", {"state": "guiding", "ts": now[0], **s})
             live.step(now[0])
 
-        a = {"name": "Refractor", "armed": True, "level": "ok", "screen": {"total": 0.61}}
+        live.publish("rig/a/trend", {"total": [None] * 10 + [0.6, 0.71, 0.58] * 10})   # the Live Activity graph
+        a = {"name": "Refractor", "armed": True, "level": "ok", "screen": {"total": 0.61},
+             "thresholds": {"warn": 1.0, "alert": 1.5}}
         t = {"name": "Tracker", "armed": True, "level": "ok", "kind": "tracker", "tracker": {"frames": 12, "of": 40}}
         run(5, a=a, b=t)                                            # start
         live.register({"device": "p", "activity_id": "x", "activity_token": "bb" * 32})
@@ -112,6 +114,8 @@ class RelayAcceptsMonitorPushes(unittest.TestCase):
         run(70, a={**a, "level": "alert", "reason_text": "Star lost for 40 s, not recovered"})  # rise + alert
         run(70, a={**a, "armed": False, "ended": "plan"}, b={**t, "armed": False})              # end
         kinds = {(x["push_type"], x["payload"]["aps"].get("event")) for x in rec.sent}
+        self.assertTrue(any("trend" in r and "lim" in r for x in rec.sent
+                            for r in x["payload"]["aps"].get("content-state", {}).get("rigs", [])))
         self.assertTrue({("liveactivity", "start"), ("liveactivity", "update"), ("liveactivity", "end"),
                          ("alert", None)} <= kinds, kinds)
         path = os.path.join(d, "pushes.json")

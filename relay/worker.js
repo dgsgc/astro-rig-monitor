@@ -46,7 +46,11 @@ function checkState(s) {
   return s.rigs.every((r) => typeof r === 'object' && r !== null
     && str(r.id, 64) && str(r.name, 64) && LOOKS.has(r.look) && str(r.text, 120)
     && (r.figure === null || r.figure === undefined || str(r.figure, 16))
-    && Object.keys(r).every((k) => ['id', 'name', 'look', 'figure', 'text'].includes(k)));
+    // the graph: up to 30 recent figures (null for gaps) and the rig's alert level
+    && (r.trend === undefined || (Array.isArray(r.trend) && r.trend.length <= 30
+        && r.trend.every((v) => v === null || (num(v) && v >= 0 && v < 1000))))
+    && (r.lim === undefined || (num(r.lim) && r.lim > 0 && r.lim < 1000))
+    && Object.keys(r).every((k) => ['id', 'name', 'look', 'figure', 'text', 'trend', 'lim'].includes(k)));
 }
 
 // Returns an error message, or '' if the push is one the monitor really sends.
