@@ -98,6 +98,7 @@ class AnnouncerTest(unittest.TestCase):
         info = reg[1]
         self.assertEqual((info.type, info.name), ("_arm._tcp.local.", "Test monitor._arm._tcp.local."))
         self.assertEqual(info.kw["port"], 8085)
+        self.assertEqual(info.kw["other_ttl"], 120)          # a killed monitor drops out of lists quickly
         self.assertEqual(info.kw["properties"]["relay"], "1")
         self.assertTrue(reg[2])                                    # a second monitor gets "(2)", not an error
         self.assertEqual([c[0] for c in calls][-2:], ["unregister", "close"])

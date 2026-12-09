@@ -26,6 +26,8 @@ log = logging.getLogger(__name__)
 
 SERVICE = "_arm._tcp"
 RESTART_S = 60
+TTL_S = 120          # zeroconf's listing lifetime (its default is 75 min): a monitor that's killed or
+                     # uninstalled without its goodbye drops out of other devices' lists within 2 min
 
 
 def instance_name() -> str:
@@ -89,7 +91,7 @@ class ZeroconfAnnouncement:
         self.ips = addresses()
         self.info = zc_mod.ServiceInfo(f"{SERVICE}.local.", f"{name}.{SERVICE}.local.", port=port,
                                        properties=txt_record(relay), server=f"{host}.local.",
-                                       parsed_addresses=self.ips)
+                                       parsed_addresses=self.ips, other_ttl=TTL_S, host_ttl=TTL_S)
         self.zc = zc_mod.Zeroconf(ip_version=zc_mod.IPVersion.V4Only)
         self.zc.register_service(self.info, allow_name_change=True)
 
