@@ -12,6 +12,9 @@ version carry over as they are.
 **Changed**
 - The Mac app and the web page (browser tab and Home Screen) use the monitor's green crosshair icon, like the iPhone and Windows apps. Adding the web page to an iPhone's Home Screen now shows that icon rather than a picture of the page.
 
+**Added**
+- **Show in Target Planner** brings your rigs too: the Astro Target Planner offers to add each rig it doesn't have yet, filled in with its controller, address, site and (for an ASIAIR) the last plate-solve angle. The link now shows whenever there are rigs, even before the first night is recorded.
+
 **Fixed**
 - A Windows monitor that's uninstalled or stops unexpectedly drops out of phones' and tools' lists within 2 minutes (it could stay listed for 75).
 
