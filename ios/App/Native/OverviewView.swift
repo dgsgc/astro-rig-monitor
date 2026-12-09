@@ -116,6 +116,7 @@ struct RigCard: View {
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .contentShape(RoundedRectangle(cornerRadius: 12))
         .accessibilityElement(children: .combine)
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)     // bigger text would push the row off the screen
     }
 }
 

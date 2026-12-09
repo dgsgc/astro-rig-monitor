@@ -55,6 +55,7 @@ struct RigDetailView: View {
                         }
                     }
                     .padding(16)
+                    .dynamicTypeSize(...DynamicTypeSize.xLarge)   // larger text breaks the graph's header and the figures
                 }
                 .background(Theme.bg)
                 .navigationTitle(rig.name)
@@ -156,6 +157,8 @@ struct GuideGraph: View {
                         .font(.footnote.monospacedDigit())
                 }
             }
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)        // shrink a little rather than break "Dec" over two lines
             if let h = history, !h.ra.isEmpty {
                 let n0 = h.n0 ?? 0
                 let all = (h.ra + h.dec).compactMap { $0 }.map(abs)

@@ -47,7 +47,7 @@ body.detail header h1 .logo { display: none; }
 .dot.off { background: var(--red); animation: blink 1s steps(2) infinite; }
 .status { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .tools { display: flex; gap: 6px; }
-@media (max-width: 759px) { #wake { display: none !important; } }   /* phones: the iPhone app's Live Activity does that job */
+@media (max-width: 759px), (max-height: 500px) and (pointer: coarse) { #wake { display: none !important; } }   /* phones: the iPhone app's Live Activity does that job */
 .tool { border: 1px solid var(--line); background: none; border-radius: 8px; padding: 5px 9px; font-size: 13px; color: var(--text2); cursor: pointer; }
 .tool[aria-pressed="true"] { border-color: var(--text2); color: var(--text); }
 .tool[hidden] { display: none; }
@@ -110,7 +110,13 @@ body.detail header h1 .logo { display: none; }
 .rig.compact .rd[hidden] { display: none; }
 .rig.compact .rd b { font-weight: 400; }
 .rig.compact .plan .flt { flex: none; }
-.rig.compact .pbar { flex: 0 1 110px; min-width: 64px; }
+.rig.compact .pbar { flex: 0 1 110px; min-width: 48px; }
+.rig.compact .main { overflow: hidden; }
+.rig.compact .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+@media (max-width: 359px) {      /* small phones: a shorter trend line leaves the bar room */
+  .rig.compact canvas.spark { width: 96px; }
+  .rig.compact .rd { flex-direction: column; align-items: flex-end; gap: 0; }
+}
 .rig .ra b { color: var(--ra); }
 .rig .dec b { color: var(--dec); }
 .rig .right { padding: 10px 14px 10px 0; display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 6px; }
@@ -380,7 +386,7 @@ function drawRow(r) {
     const img = el.querySelector(".skyth img"), src = `sky/large/${encodeURIComponent(r.id)}.jpg?at=${r.skyAt}`;
     if (img.getAttribute("src") !== src) img.setAttribute("src", src);
     const i = r.skyInfo || {}, t = i.image_ts || i.ts;
-    el.querySelector(".skyth .cap").textContent = i.ok === false ? "Sky camera not answering" : t ? "Sky " + elapsed(nowS() - t) + " old" : "";
+    el.querySelector(".skyth .cap").textContent = i.ok === false ? "Sky camera not answering" : t ? "Sky, " + elapsed(nowS() - t) + " old" : "";
   }
   el.querySelector(".more").innerHTML = DESKTOP.matches ? moreText(s, sc) : "";
   drawPlan(el.querySelector(".plan"), s);
@@ -688,7 +694,7 @@ function drawSky() {
   picBox($("sub"), "sub", r.subAt ? `sub/${id}.jpg?at=${r.subAt}` : null, "last sub",
     r.subAt ? "Last sub, " + elapsed(nowS() - r.subAt) + " ago" : "");
   picBox($("sky"), "sky", r.skyAt ? `sky/large/${id}.jpg?at=${r.skyAt}` : null, "all-sky picture",
-    (i.ok === false ? "Camera not answering · " : "") + (t ? "Image " + elapsed(nowS() - t) + " old" : ""));
+    i.ok === false ? "Sky camera not answering" : t ? "Sky, " + elapsed(nowS() - t) + " old" : "Sky");
 }
 
 // ---- data ----
