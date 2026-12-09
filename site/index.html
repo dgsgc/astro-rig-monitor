@@ -421,8 +421,8 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
                 <li>Open it. The first time, macOS asks whether to open an app downloaded from the internet: press <b>Open</b>. It's signed and notarised by Apple.</li>
               </ol>
               <div class="btns">
-              <a class="btn primary" data-asset="mac-arm" href="https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v0.1.23/Astro-Rig-Monitor-Apple-Silicon.zip">Apple Silicon <span class="sub">M1 and later</span></a>
-              <a class="btn" data-asset="mac-intel" href="https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v0.1.23/Astro-Rig-Monitor-Intel.zip">Intel</a>
+              <a class="btn primary" data-asset="mac-arm" href="https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v0.1.24/Astro-Rig-Monitor-Apple-Silicon.zip">Apple Silicon <span class="sub">M1 and later</span></a>
+              <a class="btn" data-asset="mac-intel" href="https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v0.1.24/Astro-Rig-Monitor-Intel.zip">Intel</a>
               </div>
               <p class="small" style="margin-top:10px">Which Mac? Apple menu → About This Mac. It lives in the menu bar, showing each rig's total RMS in its level colour.</p>
             </div>
@@ -433,7 +433,7 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
                 <li>Download and run the installer. If Windows warns you, click <b>More info</b> → <b>Run anyway</b>.</li>
                 <li>Allow it through the firewall on private networks.</li>
               </ol>
-              <div class="btns"><a class="btn primary" data-asset="win" href="https://github.com/dgsgc/astro-rig-monitor/releases/download/win-v0.1.19/Astro-Rig-Monitor-Setup.exe">Download installer</a></div>
+              <div class="btns"><a class="btn primary" data-asset="win" href="https://github.com/dgsgc/astro-rig-monitor/releases/download/win-v0.1.20/Astro-Rig-Monitor-Setup.exe">Download installer</a></div>
               <p class="small" style="margin-top:10px">It lives in the system tray, its icon showing the worst rig's colour.</p>
             </div>
             <div class="card" id="pi">
@@ -548,6 +548,7 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
     <h3>Extras</h3>
     <dl>
       <dt>Location</dt><dd>Latitude and longitude (town level is plenty). A rig that stops as the sun comes up disarms itself and shows “Finished at dawn” instead of alerting all morning.</dd>
+      <dt>Daytime sleep</dt><dd>From dawn to dusk the monitor leaves an ASIAIR alone unless it's armed. An ASIAIR lets in only one outside device besides its app, so in the day another tool can use that place. It reconnects by itself at dusk, and arming a rig wakes it.</dd>
       <dt>All-sky camera</dt><dd>The address of its latest picture, shown on the rig's page and refreshed at once on an alert, so you can see if it's cloud. Dropbox share links work.</dd>
       <dt>ASIAIR app port</dt><dd>Also listen on the ASIAIR's port 4700 for target, sub count, filter and autofocus, and to tell an autofocus from a problem. Listen-only.</dd>
     </dl>
