@@ -20,6 +20,11 @@ class CommandTest(unittest.TestCase):
         cmd = command(8091, "x", which=lambda t: "/usr/bin/avahi-publish-service" if t.startswith("avahi") else None)
         self.assertEqual(cmd[:4], ["/usr/bin/avahi-publish-service", "x", SERVICE, "8091"])
 
+    def test_relay_key(self):
+        dns = lambda t: "/usr/bin/dns-sd" if t == "dns-sd" else None      # noqa: E731
+        self.assertNotIn("relay=1", command(8080, "x", which=dns))
+        self.assertIn("relay=1", command(8080, "x", which=dns, relay=True))
+
     def test_none(self):
         self.assertIsNone(command(8080, "x", which=lambda t: None))
 

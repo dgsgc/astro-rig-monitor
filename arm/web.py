@@ -9,6 +9,7 @@ The bridge serves it itself (Python's standard library, no extra packages):
   /sub/<rig>.jpg  a preview of the rig's last light frame (N.I.N.A. rigs with nina_url)
   /progress.json  light frames captured per ASIAIR plan target, from the night recordings (arm/progress.py)
   /api/ios/register  the iPhone app hands over its push tokens (arm/live.py; only with [ios])
+  /api/relay    which ASIAIRs other tools can reach through this computer, and on which ports (arm/asiair_relay.py)
   /setup        the setup page (arm/setup_web.py): only from this computer unless setup_from_lan
 
 Apart from the setup page, nothing here can change anything: there are no commands, so a tap on
@@ -202,7 +203,7 @@ def _private(ip: str) -> bool:
 
 
 def _handler(hub: WebHub, stop: threading.Event, reports_dir: Optional[str], allow_origin: str = "",
-             setup=None, setup_only: bool = False, progress_dirs=(), ios=None, command=None):
+             setup=None, setup_only: bool = False, progress_dirs=(), ios=None, command=None, relays=None):
     class Handler(BaseHTTPRequestHandler):
         server_version = f"astro-rig-monitor/{__version__}"
         # First run: one request per connection, so a browser can't keep talking to this
@@ -264,6 +265,13 @@ def _handler(hub: WebHub, stop: threading.Event, reports_dir: Optional[str], all
                 return self._events()
             if path == "/state.json":
                 return self._body(200, "application/json", json.dumps(hub.snapshot()).encode())
+            if path == "/api/relay":
+                # Which ASIAIRs other tools can reach through this computer (arm/asiair_relay.py), for tools
+                # that find the monitor by Bonjour. Home network only, like the relay itself.
+                from .asiair_relay import allowed
+                if not allowed(self.client_address[0]):
+                    return self._body(403, "text/plain", b"home network only")
+                return self._body(200, "application/json", json.dumps(relays.listing() if relays else []).encode())
             if path == "/progress.json":
                 return self._body(200, "application/json", json.dumps(captured(progress_dirs, hub.rigs)).encode())
             if path == "/reports.json":
@@ -372,12 +380,12 @@ def _handler(hub: WebHub, stop: threading.Event, reports_dir: Optional[str], all
 class WebServer(threading.Thread):
     def __init__(self, hub: WebHub, host: str, port: int, stop: threading.Event, reports_dir: Optional[str] = None,
                  allow_origin: str = "", setup=None, setup_only: bool = False, progress_dirs=(), ios=None,
-                 command=None):
+                 command=None, relays=None):
         super().__init__(name="web", daemon=True)
         self.stop_event = stop
         self.httpd = ThreadingHTTPServer((host, port), _handler(hub, stop, reports_dir, allow_origin,
                                                                    setup, setup_only, tuple(progress_dirs), ios,
-                                                                   command))
+                                                                   command, relays))
         self.httpd.daemon_threads = True
         self.host, self.port = host, self.httpd.server_address[1]
         if setup is not None:

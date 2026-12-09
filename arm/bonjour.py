@@ -28,9 +28,10 @@ def instance_name() -> str:
     return f"Astro Rig Monitor on {host}"[:63]
 
 
-def command(port: int, name: str, which=shutil.which) -> Optional[List[str]]:
-    """The command that announces the service, or None if this computer has no tool for it."""
-    txt = [f"version={__version__}", "path=/"]
+def command(port: int, name: str, which=shutil.which, relay: bool = False) -> Optional[List[str]]:
+    """The command that announces the service, or None if this computer has no tool for it.
+    relay=True adds "relay=1": other tools can reach an ASIAIR through this computer (GET /api/relay)."""
+    txt = [f"version={__version__}", "path=/"] + (["relay=1"] if relay else [])
     tool = which("dns-sd")
     if tool:
         return [tool, "-R", name, SERVICE, "local", str(port), *txt]
@@ -43,9 +44,10 @@ def command(port: int, name: str, which=shutil.which) -> Optional[List[str]]:
 class Announcer(threading.Thread):
     """Keeps the announcing tool running while the monitor runs (restarts it if it stops)."""
 
-    def __init__(self, port: int, stop: threading.Event, name: Optional[str] = None, which=shutil.which):
+    def __init__(self, port: int, stop: threading.Event, name: Optional[str] = None, which=shutil.which,
+                 relay: bool = False):
         super().__init__(name="bonjour", daemon=True)
-        self.cmd = command(port, name or instance_name(), which)
+        self.cmd = command(port, name or instance_name(), which, relay)
         self.stop = stop
         self.proc: Optional[subprocess.Popen] = None
         atexit.register(self.close)          # don't leave the announcement behind when the monitor exits

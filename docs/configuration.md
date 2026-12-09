@@ -125,6 +125,13 @@ everything is passed both ways unchanged.
 - It works day and night, also while the monitor's own connections sleep in the daytime.
 - The ASIAIR app itself can't use it (it finds the ASIAIR by itself); it keeps its own place.
 - **Docker:** publish the relay ports too (`-p 14400:14400 -p 14700:14700`).
+- **For tool makers:** a tool can find the relay by itself. The monitor announces its web page over Bonjour /
+  mDNS as `_arm._tcp` (with the TXT key `relay=1` when a relay is set), and `GET /api/relay` on the web page's
+  port lists the ASIAIRs it relays, home network only:
+  `[{"rig": "sqa55", "asiair": "192.168.1.228", "4400": 14400, "4700": 14700}]` (each key is the ASIAIR's port,
+  its value the relay port on the monitor's computer; `[]` when no relay is on). Match your ASIAIR's address, and
+  fall back to the ASIAIR directly if there's no monitor or the relay doesn't answer. Bonjour needs `dns-sd`
+  (macOS, or Windows with Apple's Bonjour) or Avahi (Linux, Raspberry Pi OS); Docker doesn't announce.
 
 ### Trackers without guiding
 

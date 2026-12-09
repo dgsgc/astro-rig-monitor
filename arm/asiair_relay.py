@@ -47,6 +47,52 @@ def allowed(addr: str) -> bool:
     return ip.is_loopback or ip.is_link_local or ip.is_private
 
 
+class Running:
+    """The relays that started, for GET /api/relay: which ASIAIR, and which local port leads to which of its ports."""
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._rigs: dict = {}         # rig id -> {"host": ..., "ports": {asiair port: local port}}
+        self._ips: dict = {}          # host name -> (resolved IP, when)
+
+    def add(self, rig_id: str, host: str, asiair_port: int, local_port: int):
+        with self._lock:
+            r = self._rigs.setdefault(rig_id, {"host": host, "ports": {}})
+            r["ports"][asiair_port] = local_port
+
+    def __bool__(self):
+        with self._lock:
+            return bool(self._rigs)
+
+    def _ip(self, host: str) -> str:
+        try:
+            ipaddress.ip_address(host)
+            return host
+        except ValueError:
+            pass
+        now = time.time()
+        cached = self._ips.get(host)
+        if cached and now - cached[1] < 300:
+            return cached[0]
+        try:
+            ip = socket.gethostbyname(host)
+        except OSError:
+            ip = host                      # can't resolve now: give the name as it is
+        self._ips[host] = (ip, now)
+        return ip
+
+    def listing(self) -> list:
+        """[{"rig": "sqa55", "asiair": "192.168.1.228", "4400": 14400, "4700": 14700}, ...]"""
+        with self._lock:
+            rigs = {k: {"host": v["host"], "ports": dict(v["ports"])} for k, v in self._rigs.items()}
+        out = []
+        for rid, r in rigs.items():
+            e = {"rig": rid, "asiair": self._ip(r["host"])}
+            e.update({str(a): p for a, p in sorted(r["ports"].items())})
+            out.append(e)
+        return out
+
+
 def _pump(src: socket.socket, dst: socket.socket):
     try:
         while True:

@@ -1894,3 +1894,25 @@ class RelayTests(unittest.TestCase):
             self.assertEqual(levels, ["INFO"] + ["DEBUG"] * 4)
         finally:
             r.close()
+
+    def test_api_relay_lists_the_relays_that_started(self):
+        import threading
+        import urllib.request
+        from arm.asiair_relay import Running
+        from arm.web import WebHub, WebServer
+        running = Running()
+        stop = threading.Event()
+        srv = WebServer(WebHub({"sqa55": "SQA55"}), "127.0.0.1", 0, stop, relays=running)
+        srv.start()
+        url = f"http://127.0.0.1:{srv.port}/api/relay"
+        try:
+            self.assertEqual(json.load(urllib.request.urlopen(url, timeout=5)), [])
+            running.add("sqa55", "192.168.1.228", 4400, 14400)
+            running.add("sqa55", "192.168.1.228", 4700, 14700)
+            running.add("rc6", "localhost", 4400, 14401)              # a name is given as its address
+            got = json.load(urllib.request.urlopen(url, timeout=5))
+            self.assertEqual(got[0], {"rig": "sqa55", "asiair": "192.168.1.228", "4400": 14400, "4700": 14700})
+            self.assertEqual((got[1]["rig"], got[1]["asiair"], got[1]["4400"]), ("rc6", "127.0.0.1", 14401))
+        finally:
+            stop.set()
+            srv.close()

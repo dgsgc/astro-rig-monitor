@@ -23,7 +23,7 @@ from .recorder import NightRecorder
 from .setup_web import SetupService
 from .sky import SkyFetcher
 from .source import RigReader
-from .asiair_relay import Relay
+from .asiair_relay import Relay, Running
 from .tracker import TrackerMonitor, TrackerReader
 from .web import Tee, WebHub, WebServer
 
@@ -117,6 +117,7 @@ def main(argv=None):
             log.error("iPhone Live Activity not started: %s", e)
         if not cfg.web.enabled:
             log.warning("[ios] needs [web]: the iPhone app registers through the web page's server")
+    relays = Running()          # ASIAIR relays that started (arm/asiair_relay.py), for GET /api/relay
     web = hub = None
     if cfg.web.enabled:
         hub = WebHub({r.id: r.name or r.id for r in cfg.rigs})
@@ -127,12 +128,14 @@ def main(argv=None):
                             progress_dirs=(rep.nights_dir, rep.archive_dir) if rep.enabled else (),
                             ios=live,
                             command=lambda rid, action: monitors[rid].command(action, time.time())
-                            if rid in monitors else None)
+                            if rid in monitors else None,
+                            relays=relays)
             web.start()
             listeners.append(hub)
             if cfg.web.announce and cfg.web.host not in ("127.0.0.1", "localhost", "::1"):
                 from .bonjour import Announcer
-                Announcer(web.port, stop).start()
+                relay_on = any(r.relay_port or r.relay_app_port for r in cfg.rigs)
+                Announcer(web.port, stop, relay=relay_on).start()
         except OSError as e:        # port in use etc.: alerting matters more than the page
             log.error("web page not started: %s", e)
     if listeners:
@@ -164,6 +167,7 @@ def main(argv=None):
             if listen:
                 try:
                     Relay(m.s.id, label, listen, m.s.host, upstream, stop, on_count=m.set_relay_count).start()
+                    relays.add(m.s.id, m.s.host, upstream, listen)
                 except OSError as e:     # port taken: monitoring matters more than the relay
                     log.error("[%s] relay on port %d not started: %s", m.s.id, listen, e)
         if m.s.app_port:
