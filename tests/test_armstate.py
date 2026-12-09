@@ -82,3 +82,38 @@ class ArmFromWebTest(unittest.TestCase):
         self.assertFalse(mons["a"].armed)
         self.assertEqual(post("/api/rig/nope/arm")[0], 404)
         self.assertEqual(post("/api/rig/a/ack")[0], 404)
+
+
+class ResumeTest(unittest.TestCase):
+    def test_guiding_time_and_trend_survive_a_quick_restart(self):
+        from arm.monitor import TREND_STEP_S
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "armed.json")
+            before = rigs(1000.0)
+            a = before["a"]
+            a.state, a.guiding_since = "guiding", 400.0
+            a.trend.append(0.5)
+            a.trend.append(0.6)
+            save(path, before, 1000.0)
+            after = rigs(1100.0)
+            restore(path, after, 1100.0)
+            b = after["a"]
+            self.assertEqual(list(b.trend)[-7:-5], [0.5, 0.6])           # five buckets missed while it was down
+            self.assertEqual(list(b.trend)[-5:], [None] * 5)
+            self.assertGreater(b._next_bucket, 1100.0)
+            self.assertLessEqual(b._next_bucket, 1100.0 + TREND_STEP_S)
+            b._guiding_started(1110.0)
+            self.assertEqual(b.guiding_since, 400.0)
+            b._guiding_started(5000.0)                                    # a later, real start
+            self.assertEqual(b.guiding_since, 5000.0)
+
+    def test_old_guiding_time_not_used_long_after(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "armed.json")
+            before = rigs(1000.0)
+            before["a"].state, before["a"].guiding_since = "guiding", 400.0
+            save(path, before, 1000.0)
+            after = rigs(1010.0)
+            restore(path, after, 1010.0)
+            after["a"]._guiding_started(1010.0 + ARM_KEEP_S + 5)
+            self.assertEqual(after["a"].guiding_since, 1010.0 + ARM_KEEP_S + 5)

@@ -283,7 +283,7 @@ struct Footer: View {
     var body: some View {
         VStack(spacing: 2) {
             if let version { Text("Astro Rig Monitor \(version)") }
-            Text("Read-only: nothing here changes a rig.")
+            Text("Nothing here changes a rig. Arm and Disarm only switch alerts.")
         }
         .font(.footnote).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
         .padding(.top, 12)

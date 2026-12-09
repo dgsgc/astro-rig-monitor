@@ -183,6 +183,9 @@ class RigSettings:
 
 
 class RigMonitor:
+    resume_guiding_since: Optional[float] = None    # from before a quick restart, see armstate.py
+    resume_until = 0.0
+
     def __init__(self, settings: RigSettings, now: float):
         self.s = settings
         self.lock = threading.RLock()
@@ -377,7 +380,12 @@ class RigMonitor:
         self.alert_frames.clear()
         self.rms_level = "ok"
         self._cand_dir, self._cand_since = 0, None
-        self.guiding_since = now
+        resume = getattr(self, "resume_guiding_since", None)
+        if resume is not None and now <= getattr(self, "resume_until", 0) and resume <= now:
+            self.guiding_since = resume       # still the same run as before the monitor restarted
+        else:
+            self.guiding_since = now
+        self.resume_guiding_since = None
         self.star_lost_since = None
         self.star_seen.clear()
         self.mount_fails.clear()

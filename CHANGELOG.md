@@ -1,5 +1,15 @@
 # Changes
 
+## 0.3.19 (9 December 2026)
+
+With Mac app `mac-v0.1.19` and Windows app `win-v0.1.15`.
+
+**Fixed**
+- After a quick restart of the monitor, a rig that's still guiding keeps its "Guiding · 3 h" time and its trend line, as it already kept being armed.
+- Tablets: the last sub and sky pictures on a rig's page are no taller than 220 px.
+- Desktop: the Armed / Disarmed button is the size of the level badge beside it.
+- The web page and iPhone app now give the same footer: "Nothing here changes a rig. Arm and Disarm only switch alerts."
+
 ## 0.3.18 (9 December 2026)
 
 With Mac app `mac-v0.1.18` and Windows app `win-v0.1.14`.
