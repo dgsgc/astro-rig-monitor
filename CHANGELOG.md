@@ -12,6 +12,9 @@ version carry over as they are.
 **Changed**
 - The Mac app and the web page (browser tab and Home Screen) use the monitor's green crosshair icon, like the iPhone and Windows apps. Adding the web page to an iPhone's Home Screen now shows that icon rather than a picture of the page.
 
+**Fixed**
+- A Windows monitor that's uninstalled or stops unexpectedly drops out of phones' and tools' lists within 2 minutes (it could stay listed for 75).
+
 **iPhone app 1.0**
 - Menu paths use “→” (Settings → Alerts), and “All-sky camera not answering” when a rig's all-sky camera can't be reached.
 - An ASIAIR rig resting for the day shows “Daytime: back at dusk”.
