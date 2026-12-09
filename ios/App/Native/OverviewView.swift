@@ -27,7 +27,7 @@ struct OverviewView: View {
                         .buttonStyle(.plain)
                     }
                     if !feed.rigs.isEmpty {
-                        Footer(version: MonitorFeed.screenshotMode && feed.isDemo ? "0.3.10" : feed.version)
+                        Footer(version: MonitorFeed.screenshotMode && feed.isDemo ? "0.3.22" : feed.version)
                     }
                 }
                 .padding(.horizontal, 16)
@@ -191,10 +191,15 @@ struct TrackerFacts: View {
     var s: RigState
     var body: some View {
         let t = s.tracker
-        HStack(spacing: 14) {
-            Fact(label: "Stars", value: t?.stars.map(String.init), color: Theme.text)
-            Fact(label: "Size", value: t?.star_size.map { String(format: "%.1f″", $0) }, color: Theme.text)
-            if let r = t?.remaining_s { Fact(label: "Left", value: elapsed(r), color: Theme.text) }
+        let stars = Fact(label: "Stars", value: t?.stars.map(String.init), color: Theme.text)
+        let size = Fact(label: "Size", value: t?.star_size.map { String(format: "%.1f″", $0) }, color: Theme.text)
+        ViewThatFits(in: .horizontal) {     // in a narrow row Left goes first, so the frame count isn't cut short
+            HStack(spacing: 14) {
+                stars; size
+                if let r = t?.remaining_s { Fact(label: "Left", value: elapsed(r), color: Theme.text) }
+            }
+            HStack(spacing: 10) { stars; size }
+            stars
         }
     }
 }
@@ -210,6 +215,7 @@ struct BigFigure: View {
                 .foregroundStyle(figure == nil ? Theme.grey : Theme.figure(look))
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
+                .fixedSize(horizontal: figure?.contains("/") ?? false, vertical: false)   // "12/40" is never cut to "12/…"
             if let f = figure, !f.contains("/") {
                 Text("″").font(.system(size: size * 0.4, weight: .semibold)).foregroundStyle(Theme.muted)
                     .baselineOffset(size * 0.38)        // up to the top of the digits, like a unit mark
@@ -227,11 +233,11 @@ struct Sparkline: View {
         let pts = trend.total.enumerated().compactMap { i, v in v.map { (i, $0) } }
         let top = max(alert ?? 1, pts.map(\.1).max() ?? 0) * 1.15
         Chart {
-            if let warn {
+            if !pts.isEmpty, let warn {
                 RuleMark(y: .value("warn", warn)).foregroundStyle(Theme.amber.opacity(0.7))
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
             }
-            if let alert {
+            if !pts.isEmpty, let alert {
                 RuleMark(y: .value("alert", alert)).foregroundStyle(Theme.red.opacity(0.7))
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
             }
