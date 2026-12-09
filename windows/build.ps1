@@ -57,9 +57,8 @@ Set-Content -Path (Join-Path $Stage "VERSION") -Value $Version -Encoding ascii
 Copy-Item (Join-Path $Root "LICENSE"), (Join-Path $Root "THIRD-PARTY-NOTICES.md") $Stage
 Set-Content -Path (Join-Path $Stage "BUILD") -Value $Build -Encoding ascii
 
-# The icon, from the Mac app's (the same picture).
-& $Py -c "import sys; from PIL import Image; Image.open(sys.argv[1]).save(sys.argv[2], sizes=[(16,16),(24,24),(32,32),(48,48),(64,64),(128,128),(256,256)])" `
-    (Join-Path $Root "mac\Resources\AppIcon.icns") (Join-Path $Stage "icon.ico")
+# The icon: the suite's green crosshair (as on the iPhone app and the project page).
+& $Py -s (Join-Path $PSScriptRoot "make_icon.py") (Join-Path $Stage "icon.ico")
 if ($LASTEXITCODE -ne 0) { throw "icon failed" }
 
 # Check it works before packing it.
