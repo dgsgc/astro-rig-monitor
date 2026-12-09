@@ -1,11 +1,16 @@
 # Changes
 
-## Unreleased
+## 0.3.25 (9 December 2026)
+
+With Mac app `mac-v0.1.25` and Windows app `win-v0.1.21`.
 
 **Added**
+- **ASIAIR relay for other tools.** An ASIAIR lets in only two devices, usually the ASIAIR app and the monitor, so at night any other tool (a solar finder, a plan sender on another computer, a second phone) was refused. The ASIAIR counts devices, not connections, so the monitor can now pass other tools' connections through its own place: with `relay_port` / `relay_app_port` set (or **More → Let other tools reach this ASIAIR through this computer** on the setup page, which picks 14400/14700, then 14401/14701…), tools connect to the monitor's computer on those ports instead of the ASIAIR. Bytes pass both ways unchanged, nothing is logged, home network only (Tailscale and internet addresses are refused). The monitor itself still sends nothing to a rig. The rig's page shows the ports. Tools can find the relay by themselves: the Bonjour announcement (`_arm._tcp`) carries `relay=1`, and `GET /api/relay` lists each relayed ASIAIR's address and ports. Tested on a 2600MC Air: refused directly, connected through the relay, with the ASIAIR app and the monitor both connected.
 - **Found on the network from Windows too.** The monitor announces its web page (Bonjour, `_arm._tcp`) so the iPhone app and other tools find it without an address. That needed Apple's Bonjour on Windows; now the monitor announces by itself with the `zeroconf` package (LGPL-2.1-or-later, shipped unchanged) wherever the computer has no Bonjour tool of its own. In Docker it announces only with host networking and `ARM_BONJOUR=1`. The Mac keeps using its own Bonjour, and a Raspberry Pi its Avahi.
 - **THIRD-PARTY-NOTICES.md** lists the open-source software the apps, the Docker image and the Pi install include, with their licences; it's in each of them.
-- **ASIAIR relay for other tools.** An ASIAIR lets in only two devices, usually the ASIAIR app and the monitor, so at night any other tool (a solar finder, a plan sender on another computer, a second phone) was refused. The ASIAIR counts devices, not connections, so the monitor can now pass other tools' connections through its own place: with `relay_port` / `relay_app_port` set (or **More → Let other tools reach this ASIAIR through this computer** on the setup page, which picks 14400/14700, then 14401/14701…), tools connect to the monitor's computer on those ports instead of the ASIAIR. Bytes pass both ways unchanged, nothing is logged, home network only (Tailscale and internet addresses are refused). The monitor itself still sends nothing to a rig. The rig's page shows the ports. Tools can find the relay by themselves: the Bonjour announcement (`_arm._tcp`) carries `relay=1`, and `GET /api/relay` lists each relayed ASIAIR's address and ports. Tested on a 2600MC Air: refused directly, connected through the relay, with the ASIAIR app and the monitor both connected.
+
+**Changed**
+- The Windows app and tray icon is the monitor's green crosshair, as on the iPhone app and the project page.
 
 ## 0.3.24 (9 December 2026)
 
