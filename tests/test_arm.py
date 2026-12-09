@@ -658,6 +658,105 @@ class Dawn(unittest.TestCase):
         self.assertEqual((m.level, m.reason), ("alert", "stopped"))
 
 
+class DaySleep(unittest.TestCase):
+    NOON = DAWN_SOUTH + 6 * 3600       # sun ~58° up at the SA site
+    DUSK = DAWN_SOUTH + 15.5 * 3600    # sun going down through -6°
+
+    def test_defaults(self):
+        self.assertTrue(rig().day_sleep)                        # ASIAIR: on
+        self.assertFalse(rig(dialect="phd2").day_sleep)          # PHD2: off unless asked
+        self.assertTrue(rig(dialect="phd2", day_sleep=True).day_sleep)
+        self.assertFalse(rig(dialect="tracker", host="x", day_sleep=True).day_sleep)
+        self.assertFalse(RigMonitor(rig(), self.NOON).asleep)   # no site: never
+        self.assertFalse(RigMonitor(rig(day_sleep=False, **SA), self.NOON).asleep)
+
+    def test_asleep_in_daylight_awake_at_dusk(self):
+        m = RigMonitor(rig(**SA), self.NOON)
+        self.assertTrue(m.asleep)
+        self.assertEqual(m.state_payload(self.NOON)["link"], "asleep")
+        self.assertEqual(m.level, "idle")
+        t = self.NOON
+        while m.asleep and t < self.NOON + 12 * 3600:
+            t += 60
+            m.tick(t)
+        self.assertLess(sun_altitude(t, **SA), -6)
+        self.assertGreater(sun_altitude(t - 120, **SA), -6.5)  # woke at civil dusk, not later
+        self.assertEqual(m.state_payload(t)["link"], "down")
+
+    def test_armed_rig_never_sleeps_and_dawn_still_disarms(self):
+        m, s = new_at(DAWN_SOUTH - 300, rig(planned_stop_grace_s=300, **SA))
+        run(m, s.guide(2 * 3600, 0.5))        # still guiding well after sunrise
+        self.assertTrue(m.armed)
+        self.assertFalse(m.asleep)
+        run(m, s.stop().wait(120))
+        self.assertEqual((m.armed, m.ended), (False, "dawn"))
+        self.assertTrue(m.asleep)             # then the rig is left alone for the day
+
+    def test_arm_by_hand_wakes_and_stays_armed_all_day(self):
+        m = RigMonitor(rig(**SA), DAWN_SOUTH + 3 * 3600)   # morning, sun rising
+        self.assertTrue(m.asleep)
+        t = DAWN_SOUTH + 3 * 3600
+        m.command("arm", t)
+        self.assertFalse(m.asleep)
+        for _ in range(600):
+            t += 1
+            m.tick(t)
+        self.assertTrue(m.armed)              # the dawn rule doesn't undo it
+        self.assertFalse(m.asleep)
+        m.command("disarm", t)
+        m.tick(t + 1)
+        self.assertTrue(m.asleep)
+
+    def test_going_to_sleep_clears_the_figures(self):
+        t = DAWN_SOUTH + 3 * 3600
+        m = RigMonitor(rig(units="arcsec", **SA), t)
+        m.command("arm", t)
+        s = Sim(t0=t)
+        m.set_link(True, t)
+        run(m, s.start().guide(60, 0.5))
+        self.assertIsNotNone(m.state_payload(t + 60)["screen"])
+        m.command("disarm", t + 61)
+        m.tick(t + 62)
+        m.feed_line(s.lines[-1][1], t + 63)         # a line still in flight is ignored
+        m.set_link(True, t + 63)
+        p = m.state_payload(t + 64)
+        self.assertEqual((p["link"], p["state"], p["screen"]), ("asleep", "idle", None))
+
+    def test_reader_opens_nothing_while_asleep(self):
+        import socket
+        import threading
+        from arm import source
+        srv = socket.socket()
+        srv.bind(("127.0.0.1", 0))
+        srv.listen(4)
+
+        class Asleep:
+            def __init__(self, port):
+                self.s = RigSettings(id="fake", host="127.0.0.1", port=port, links=2)
+                self.asleep = True
+
+            def feed_line(self, text, now):
+                pass
+
+            def set_link(self, up, now):
+                pass
+
+        m, stop = Asleep(srv.getsockname()[1]), threading.Event()
+        r = source.RigReader(m, stop)
+        r.start()
+        try:
+            srv.settimeout(1.5)
+            with self.assertRaises(socket.timeout):     # daytime: nobody connects
+                srv.accept()
+            m.asleep = False                            # dusk: it connects by itself
+            srv.settimeout(10)
+            srv.accept()[0].close()
+        finally:
+            stop.set()
+            r.join(10)
+            srv.close()
+
+
 class Payloads(unittest.TestCase):
     def test_state_before_any_data_has_nulls(self):
         p = RigMonitor(rig(), T0).state_payload(T0)

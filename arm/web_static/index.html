@@ -342,6 +342,7 @@ function stateText(r, e) {
   if (!s) return "Waiting for data";
   if (e.note) return e.note;
   const tracker = s.kind === "tracker";
+  if (s.link === "asleep") return "Daytime: back at dusk";   // daytime sleep: the monitor leaves the ASIAIR free
   if (!s.armed && s.ended) return (s.ended === "plan" ? (tracker ? "Run finished" : "Plan finished") : "Finished at dawn") + " · " + elapsed(nowS() - s.since) + " ago";
   if ((e.level === "warn" || e.level === "alert") && s.reason_text)
     return s.reason_text + " · " + elapsed(nowS() - s.since);

@@ -17,7 +17,7 @@ from typing import Optional
 from .dew import DewWatch, dew_urls
 from .nina import nina_base, ts_base
 from .stats import axis_rms, r2
-from .sun import is_dawn
+from .sun import is_dawn, sun_altitude
 
 log = logging.getLogger("arm.monitor")
 
@@ -76,6 +76,11 @@ MOUNT_FAIL_TEXT = "PulseGuide command to mount has failed"
 MOUNT_FAIL_WINDOW_S = 60.0
 MOUNT_FAIL_COUNT = 5
 TREND_STEP_S = 20
+# Daytime sleep (day_sleep): an ASIAIR allows only a couple of client devices at once, and the
+# monitor is one of them. While the Sun is above this altitude and the rig isn't armed, the
+# monitor closes its connections to the rig, leaving room for daytime tools (a solar finder,
+# a second phone), and opens them again at civil dusk.
+DAY_SUN_ALT = -6.0
 TREND_POINTS = 30
 
 
@@ -110,6 +115,8 @@ class RigSettings:
     lat: Optional[float] = None
     lon: Optional[float] = None
     dawn_sun_alt: float = -18.0
+    # Daytime sleep (see DAY_SUN_ALT): None = on for ASIAIR rigs with lat/lon, off for others.
+    day_sleep: Optional[bool] = None
     filter_wheel: Optional[bool] = None   # for the night report: True = pauses with no slew may be filter changes
     sky_image_url: Optional[str] = None   # all-sky camera's latest image (see bridge/sky.py)
     sky_every_s: float = 120.0            # how often to fetch it; also fetched at once on ALERT
@@ -180,6 +187,10 @@ class RigSettings:
                 raise ValueError(f"{self.id}: {e}")
         if self.share is not None and (self.dialect != "asiair" or not str(self.share).strip()):
             raise ValueError(f"{self.id}: share is for ASIAIR rigs: the name of its network share, e.g. \"EMMC Images\"")
+        if self.day_sleep is None:
+            self.day_sleep = self.dialect == "asiair"
+        if self.dialect == "tracker":
+            self.day_sleep = False
         if not 1 <= self.links <= 4:
             raise ValueError(f"{self.id}: links must be 1 to 4 (or 0 for automatic)")
         try:
@@ -241,6 +252,7 @@ class RigMonitor:
         self.last_good_total: Optional[float] = None
 
         self.armed = False
+        self.day_armed = False             # armed by hand in daylight: the dawn rule leaves it alone
         self.ended: Optional[str] = None   # "dawn" or "plan": disarmed itself because the night was over
         self.acked = False
         self.rms_level = "ok"
@@ -273,6 +285,10 @@ class RigMonitor:
         self._next_bucket = now + TREND_STEP_S
 
         self.dew = DewWatch(settings, now) if settings.dew_url else None
+
+        self.asleep = self._sleep_due(now)    # daytime sleep: connections to the rig closed
+        if self.asleep:
+            log.info("[%s] daytime: not connecting to the rig until dusk (day_sleep)", settings.id)
 
     # ------------------------------------------------------------------ input
 
@@ -310,6 +326,8 @@ class RigMonitor:
 
     def set_link(self, up: bool, now: float):
         with self.lock:
+            if self.asleep:
+                return          # a link still closing after daytime sleep began
             new = "up" if up else "down"
             if new != self.link:
                 self.link, self.link_since = new, now
@@ -318,6 +336,8 @@ class RigMonitor:
     def feed_line(self, text: str, now: float):
         """One line from the rig's port 4400 stream."""
         with self.lock:
+            if self.asleep:
+                return
             self.last_rx = now
             try:
                 p = json.loads(text)
@@ -334,6 +354,8 @@ class RigMonitor:
 
     def set_app_link(self, up: bool, now: float):
         with self.lock:
+            if self.asleep:
+                return
             new = "up" if up else "down"
             if new != self.app_link:
                 self.app_link, self.app_link_since = new, now
@@ -341,6 +363,8 @@ class RigMonitor:
     def feed_app_line(self, text: str, now: float):
         """One line from the ASIAIR app port (4700). Undocumented, so anything odd is just counted."""
         with self.lock:
+            if self.asleep:
+                return
             try:
                 p = json.loads(text)
                 if isinstance(p, dict) and isinstance(p.get("Event"), str):
@@ -359,9 +383,14 @@ class RigMonitor:
                     self.acked = True
             elif action == "disarm":
                 self.armed = False
+                self.day_armed = False
                 self.acked = False
             elif action == "arm":
                 self.armed = True
+                s = self.s
+                self.day_armed = s.lat is not None and s.lon is not None \
+                    and sun_altitude(now, s.lat, s.lon) > DAY_SUN_ALT
+                self._update_sleep(now)       # arming by hand wakes a sleeping rig
             else:
                 return False
             self._evaluate(now)
@@ -384,14 +413,41 @@ class RigMonitor:
                 total = self._alert_total() if self.state == "guiding" else None
                 self.trend.append(r2(total))
                 self._next_bucket += TREND_STEP_S
-            if self.armed and self.s.lat is not None and self.s.lon is not None \
+            if self.day_armed and sun_altitude(now, self.s.lat, self.s.lon) <= DAY_SUN_ALT:
+                self.day_armed = False        # night has come: back to the usual end-of-night rule
+            if self.armed and not self.day_armed and self.s.lat is not None and self.s.lon is not None \
                     and (self.link == "down" or self.state not in FRAMES_EXPECTED) \
                     and is_dawn(now, self.s.lat, self.s.lon, self.s.dawn_sun_alt):
                 self.armed = False
                 self.acked = False
                 self.ended = "dawn"
             self._settle_recovery(now)
+            self._update_sleep(now)
             self._evaluate(now)
+
+    def _sleep_due(self, now: float) -> bool:
+        s = self.s
+        return bool(s.day_sleep) and not self.armed and s.lat is not None and s.lon is not None \
+            and sun_altitude(now, s.lat, s.lon) > DAY_SUN_ALT
+
+    def _update_sleep(self, now: float):
+        due = self._sleep_due(now)
+        if due == self.asleep:
+            return
+        self.asleep = due
+        if due:
+            log.info("[%s] daytime: closing the connections to the rig until dusk (day_sleep)", self.s.id)
+            # Nothing more will be heard until dusk: show no stale figures meanwhile.
+            self.link = self.app_link = "down"
+            self.link_since = self.app_link_since = now
+            self._set_state("idle", now)
+            self.screen_frames.clear()
+            self.alert_frames.clear()
+            self.activity_running = False
+            self.health = []
+        else:
+            log.info("[%s] %s: connecting to the rig again", self.s.id, "armed" if self.armed else "dusk")
+            self.link_since = self.app_link_since = now     # the offline grace starts from waking
 
     # ----------------------------------------------------------------- events
 
@@ -845,6 +901,8 @@ class RigMonitor:
             }
 
     def _link_label(self, now: float) -> str:
+        if self.asleep and self.link == "down":
+            return "asleep"
         if self.link == "down":
             return "down"
         if self.last_rx is None or now - self.last_rx > self.s.frame_timeout_s:

@@ -8,6 +8,9 @@ A rig that restarts doesn't always close the old connection, which then sits sil
 for ever. So TCP keepalive is on, and a link with no data for SILENCE_S is quietly
 re-opened (without showing the rig as offline unless the new connection fails).
 
+During the day (day_sleep, see monitor.DAY_SUN_ALT) an unarmed ASIAIR rig gets no connection at
+all: an ASIAIR only takes a couple of client devices, and daytime tools need the room.
+
 ASIAIR drops every connection that never sends anything about 16 s after it opens,
 guiding or not. A drop after a connection that lasted LONG_LIVED_S is that routine reset:
 reconnect at once, quietly. To miss nothing during the reconnect, an ASIAIR rig gets
@@ -35,6 +38,10 @@ LONG_LIVED_S = 10   # a drop after this long is the rig's routine reset, not tro
 
 
 class Silent(OSError):
+    pass
+
+
+class Asleep(OSError):
     pass
 
 
@@ -87,6 +94,14 @@ class RigReader(threading.Thread):
         delay = 5
         quiet = False       # last connection only went silent or was routinely reset
         while not self.stop.is_set():
+            if getattr(self.m, "asleep", False):     # daytime sleep: no connection at all
+                while getattr(self.m, "asleep", False):
+                    if self.stop.wait(5):
+                        return
+                if i and self.stop.wait(i * CYCLE_S / self.n):   # stagger again on waking
+                    return
+                delay, quiet = 5, False
+                continue
             opened = None
             try:
                 with socket.create_connection((s.host, self.port), timeout=10) as sock:
@@ -107,6 +122,9 @@ class RigReader(threading.Thread):
             except Silent:
                 log.debug("%s no data for %d s, reconnecting", tag, SILENCE_S)
                 quiet = True
+                continue
+            except Asleep:
+                log.debug("%s daytime sleep: connection closed", tag)
                 continue
             except OSError as e:
                 if opened is not None and time.time() - opened >= LONG_LIVED_S:
@@ -177,6 +195,8 @@ class RigReader(threading.Thread):
         buf = b""
         last_data = time.time()
         while not self.stop.is_set():
+            if getattr(self.m, "asleep", False):
+                raise Asleep()
             try:
                 chunk = sock.recv(4096)
             except socket.timeout:

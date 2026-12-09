@@ -127,6 +127,8 @@ def rig_status(d: dict, beat_ts: float, now: float) -> dict:
         text = "No data"
     elif level in ("warn", "alert") and s.get("reason_text"):
         text = s["reason_text"]
+    elif s.get("link") == "asleep":
+        text = "Daytime: back at dusk"
     elif s.get("link") == "down":
         text = "Rig offline"
     elif state == "busy" and s.get("task"):

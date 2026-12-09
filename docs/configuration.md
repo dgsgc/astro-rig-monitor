@@ -41,6 +41,7 @@ A section is on when it's present: delete or comment out its `[...]` line to tur
 | `settle_max_s` | 180 | Stop treating frames as settling after this long |
 | `lat`, `lon` | none | Site position, degrees (north and east positive). See [End of the night](#end-of-the-night) |
 | `dawn_sun_alt` | -18 | Sun altitude that counts as dawn |
+| `day_sleep` | on for ASIAIR rigs | With `lat` and `lon`: no connection to the rig while the Sun is up and it isn't armed. See [Daytime](#daytime) |
 | `filter_wheel` | none | For report labels: `true` if the plan changes filters, `false` for a one-shot colour camera |
 | `sky_image_url` | none | An all-sky camera's latest image, shown in the rig's detail view. Needs Pillow (in requirements.txt). The setup page can check it. For Dropbox use a share link ending `raw=1` (the setup page changes `dl=0` for you) |
 | `sky_every_s` | 120 | How often to fetch it (also fetched straight away on ALERT) |
@@ -193,6 +194,12 @@ The alert levels always use a separate figure (`alert_method`, `alert_window` fr
 With `lat` and `lon` (town-level is plenty), a rig whose guiding has stopped (or that has gone offline) while the sun is rising past `dawn_sun_alt` disarms itself and shows "Finished at dawn", instead of alerting all morning. Still guiding at dawn means it keeps watching. Near midsummer at high latitudes the sun never gets to -18°, so on those nights dawn counts from 4° above the night's lowest sun.
 
 Rigs re-arm themselves when guiding next starts.
+
+## Daytime
+
+An ASIAIR lets only a couple of devices connect at once (the monitor is one, the ASIAIR app another), so a third, such as a solar finder or a second phone, can be turned away with “Exceed the maximum number of connections”. So with `lat` and `lon`, an ASIAIR rig that isn't armed gets no connection at all from the monitor while the Sun is above -6° (from civil dawn to civil dusk): ports 4400 and 4700 and the share are all closed, and the rig shows “Daytime: back at dusk”. At civil dusk the monitor connects again by itself, in time for the night.
+
+An armed rig is never left: a rig still guiding after sunrise keeps being watched until it stops. To watch a rig during the day (solar or lunar guiding, a test), press **Arm** on its page, or set `day_sleep = false` for that rig. PHD2 rigs have no such limit, so `day_sleep` is off for them unless you turn it on.
 
 ## Notifications
 

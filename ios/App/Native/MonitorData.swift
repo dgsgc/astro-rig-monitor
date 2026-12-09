@@ -128,6 +128,7 @@ struct RowInfo {
         if s == nil { text = "Waiting for data" }
         else if stale { text = "No data" }
         else if ["warn", "alert"].contains(level), let r = s?.reason_text, !r.isEmpty { text = r }
+        else if s?.link == "asleep" { text = "Daytime: back at dusk" }
         else if s?.link == "down" { text = "Rig offline" }
         else if state == "busy", let t = s?.task { text = t }
         else if !armed, let e = s?.ended { text = e == "plan" ? "Finished" : "Finished at dawn" }

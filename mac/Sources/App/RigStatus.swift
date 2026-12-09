@@ -39,6 +39,7 @@ struct RigStatus: Identifiable {
         if s.isEmpty { text = "Waiting for data" }
         else if stale { text = "No data" }
         else if (level == "warn" || level == "alert"), let r = s["reason_text"] as? String { text = r }
+        else if s["link"] as? String == "asleep" { text = "Daytime: back at dusk" }
         else if s["link"] as? String == "down" { text = "Rig offline" }
         else if state == "busy", let task = s["task"] as? String { text = task }
         else if !armed, let ended = s["ended"] as? String { text = ended == "plan" ? "Finished" : "Finished at dawn" }

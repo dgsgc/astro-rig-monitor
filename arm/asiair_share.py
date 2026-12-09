@@ -187,6 +187,9 @@ class ShareReader(threading.Thread):
 
     def run(self):
         while not self.stop.is_set():
+            if getattr(self.m, "asleep", False) and self.folder is not None:
+                self.folder.close()         # daytime sleep: no SMB session held either
+                self.folder = None
             if self.m.link == "up":         # only while the rig is on: an ASIAIR that's off isn't asked
                 try:
                     self.poll(time.time())

@@ -3,6 +3,7 @@
 ## Unreleased
 
 **Added**
+- **Daytime sleep for ASIAIR rigs.** An ASIAIR lets only a couple of devices connect at once, so with the monitor and the ASIAIR app both connected a third (a solar finder, a second phone) was turned away with “Exceed the maximum number of connections”. Now, for a rig with `lat` and `lon` that isn't armed, the monitor closes all its connections to the ASIAIR (ports 4400 and 4700 and the share) from civil dawn to civil dusk and connects again by itself at dusk. The rig shows “Daytime: back at dusk”. An armed rig is never left, and **Arm** wakes a rig for daytime use. `day_sleep = false` turns it off for a rig; PHD2 rigs don't sleep unless asked (`day_sleep = true`). See docs/configuration.md, “Daytime”.
 - **ESP32 display firmware 0.3.5:** the rig screen's header shows the target being imaged, its filter and progress ("M 42  Ha 23/60") beside the guiding time, for ASIAIR plans and N.I.N.A. rigs. It reads the `app` details the monitor already sends, so no monitor update is needed. (0.3.4 also put them on the overview rows, but the rows had no room, so 0.3.5 leaves the rows as they were.)
 
 ## 0.3.23 (9 December 2026)
