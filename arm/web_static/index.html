@@ -414,7 +414,7 @@ function drawRow(r) {
   }
   const dw = el.querySelector(".dew"), dt = dewText(s.dew);
   dw.hidden = !dt; if (dt) dw.innerHTML = dt;
-  el.querySelector(".sub").hidden = compact && (!trk || (tr.stars == null && tr.star_size == null && !(tr.remaining_s != null && s.armed)));   // offline tracker: no row of dashes     // compact rows: RA/Dec sit under the figure instead
+  el.querySelector(".sub").hidden = compact && (!trk || (tr.stars == null && tr.star_size == null && !(tr.remaining_s != null && s.armed)));   // compact rows: RA/Dec sit under the figure; an offline tracker has no row of dashes
   big.classList.toggle("none", tr ? !(tr.frame != null && tr.total) : !sc);
   const rd = el.querySelector(".rd");
   rd.hidden = !compact || !sc;
