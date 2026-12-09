@@ -55,6 +55,11 @@ struct RigView {
     float star_size = NAN, base_size = NAN, focus_warn_pct = 30.0f;
     int stars = -1, base_stars = -1, size_change = -999, refocused = 0, battery = -1, shots = -1;
 
+    // What the rig is imaging (state "app": ASIAIR plans, N.I.N.A. with its Advanced API)
+    char target[24] = "";         // "" = no plan known
+    char filter[12] = "";
+    int target_done = -1, target_total = -1;   // frames of this target; total -1 = no planned total
+
     // Dew controller on the rig (state "dew", when the rig has dew_url set)
     bool has_dew = false, dew_online = false, dew_warn = false;
     float dew_spread = NAN;       // air temperature minus dew point, C

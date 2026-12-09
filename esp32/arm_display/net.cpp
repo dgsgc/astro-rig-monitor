@@ -77,6 +77,11 @@ static void on_state(RigView &r, JsonDocument &d) {
     r.dew_warn = r.has_dew && (dw["warn"] | false);
     r.dew_spread = r.has_dew ? num(dw["spread"]) : NAN;
     r.dew_duty = r.has_dew ? (dw["duty"] | -1) : -1;
+    JsonVariantConst pl = d["app"]["plan"];
+    copy_str(r.target, sizeof r.target, pl["target"]);
+    copy_str(r.filter, sizeof r.filter, d["app"]["filter"]);
+    r.target_done = pl["target_done"] | -1;
+    r.target_total = pl["target_total"] | -1;
     JsonVariantConst k = d["kind"];
     r.tracker = k.is<const char *>() && !strcmp(k.as<const char *>(), "tracker");
     JsonVariantConst tr = d["tracker"];

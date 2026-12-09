@@ -1,5 +1,10 @@
 # Changes
 
+## Unreleased
+
+**Added**
+- **ESP32 display firmware 0.3.4:** each rig row shows the target being imaged and, with a planned total (ASIAIR plans, N.I.N.A. with Target Scheduler), a thin progress bar with the filter and count ("Ha 23/60"), as on the web page and iPhone app. The rig screen's header shows the target, filter and count beside the guiding time. It reads the `app` details the monitor already sends, so no monitor update is needed.
+
 ## 0.3.23 (9 December 2026)
 
 With Mac app `mac-v0.1.23` and Windows app `win-v0.1.19`.
