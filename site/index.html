@@ -284,7 +284,7 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
   </div>
   <p class="small">Runs on a Mac, PC, Raspberry Pi or NAS at home. Then watch from the <a href="#iphone">iPhone app</a>, or in any browser on a phone, tablet or computer.</p>
   <div class="stores"><a class="appstore" href="https://apps.apple.com/app/astro-rig-monitor/id6844165907"><img src="img/app-store-badge.svg" width="144" height="48" alt="Download on the App Store"></a><span class="store soon"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#34a853" d="M3.6 1.8 13.8 12 3.6 22.2c-.4-.2-.6-.6-.6-1.1V2.9c0-.5.2-.9.6-1.1z"/><path fill="#fbbc04" d="m17.2 15.4-3.4-3.4 3.4-3.4 3.9 2.2c1.1.6 1.1 1.8 0 2.4z"/><path fill="#ea4335" d="M17.2 15.4 13.8 12 3.6 22.2c.4.2.9.2 1.4-.1z"/><path fill="#4285f4" d="M17.2 8.6 5 1.9c-.5-.3-1-.3-1.4-.1L13.8 12z"/></svg><span><small>Coming soon to</small><b>Google Play</b></span></span></div>
-  <p class="small">Free and open source. Read-only: it never sends a command to your rigs, so it can't upset a running plan.</p>
+  <p class="small">Free and open source. It never sends your rigs a command, so it can't upset a running plan.</p>
   <div class="devices">
     <div class="tablet"><div class="screen"><img src="img/desktop-overview.jpg" width="1600" height="1000" alt="Four rigs on one page on a tablet: two guiding well, one with RMS creeping up, one that has lost its star"></div></div>
     <div class="handset"><div class="screen"><img src="img/iphone-overview.jpg" width="600" height="1304" alt="The iPhone app: a card for each rig, one in warning and one in alert"></div></div>
@@ -299,12 +299,12 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
       <div class="point"><h3>All rigs at a glance</h3><p>Total RMS, RA/Dec, guide-star SNR and a 10-minute trend for every rig, on your phone, tablet or computer. ASIAIR and N.I.N.A. rigs side by side, with no switching between apps or devices.</p></div>
       <div class="point"><h3>Alerts only when it matters</h3><p>RMS too high, star lost, guiding stopped and not back, the mount not moving, settling failing again and again, a rig gone offline. One bad frame never alerts. On your Lock Screen with the iPhone app, or free phone alerts through ntfy, or Discord.</p></div>
       <div class="point"><h3>Knows a routine pause from a problem</h3><p>Dithers, autofocus, filter changes, gotos and meridian flips don't set it off. An autofocus or flip that never finishes does.</p></div>
-      <div class="point"><h3>Quiet when the night's done</h3><p>A rig disarms itself when its plan finishes or the sun comes up, so you're not woken by a rig that's simply parked.</p></div>
+      <div class="point"><h3>Quiet when the night's done</h3><p>A rig disarms itself when its plan finishes or the sun comes up, so you're not woken by a rig that's simply parked. Or disarm it yourself on the web page.</p></div>
       <div class="point"><h3>Is it cloud?</h3><p>Add your all-sky camera and its latest picture sits with the rig, refreshed the moment an alert fires, so you can see at once whether it's cloud or the rig.</p></div>
-      <div class="point"><h3>What each rig is doing</h3><p>From an ASIAIR's app port (optional, listen-only): the target, sub count, filter and last autofocus, beside the guiding.</p></div>
+      <div class="point"><h3>What each rig is doing</h3><p>The target, sub count and filter beside the guiding. From an ASIAIR's app port (optional, listen-only), the last autofocus too. From N.I.N.A. with its Advanced API plugin, a preview of the last sub, and a progress bar from Target Scheduler.</p></div>
       <div class="point"><h3>A report every morning</h3><p>One page per night: each rig's guiding through the night, every alert, and why each pause happened. Nights are kept for 30 days.</p></div>
       <div class="point"><h3>In your menu bar</h3><p>On a Mac, each rig's total RMS in its level colour, right in the menu bar. On Windows, the tray icon shows the worst rig's colour.</p></div>
-      <div class="point"><h3>Read-only, always</h3><p>It only listens. It never sends a command to a rig, so it can't upset a running plan.</p></div>
+      <div class="point"><h3>Never controls a rig</h3><p>It only listens to your rigs and never sends them a command, so it can't upset a running plan. Arm and Disarm only switch a rig's alerts.</p></div>
       <div class="point"><h3>Remote observatories too</h3><p>Watch a rig at a remote site over Tailscale or another VPN, alongside the ones in your garden.</p></div>
       <div class="point"><h3>Works with the other tools</h3><p>See how many frames each <a href="https://astroimagingtools.com/astro-target-planner/">Astro Target Planner</a> mosaic panel has had, watch <a href="https://astroimagingtools.com/star-tracker-controller/">Star Tracker Controller</a> runs, and read an <a href="https://astroimagingtools.com/automatic-dew-controller/">Automatic Dew Controller</a>'s dew spread and strap power, all on the same page.</p></div>
       <div class="point"><h3>Free and open source</h3><p>MIT licence, no account and nothing to pay. Runs on a Mac, a Windows PC or a Raspberry Pi.</p></div>
@@ -344,7 +344,7 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
     <p class="small" style="margin:0">Free, for iOS 18 or later. <a href="support/">App help</a> · <a href="privacy/">Privacy</a></p>
 
     <h3 class="sub">In any browser: Android, iPad and computers</h3>
-    <p class="muted">The monitor has its own web page, the same view as at the top of this page. Open it on any phone, tablet or computer on your home network. On a phone, add it to your Home Screen and it opens like an app; alerts come through the free <a href="https://ntfy.sh">ntfy</a> app or Discord.</p>
+    <p class="muted">The monitor has its own web page, the same view as at the top of this page. Open it on any phone, tablet or computer on your home network, and arm or disarm a rig's alerts from it. On a phone each rig gets a compact row: its target with a progress bar, total RMS, trend line and RA/Dec. Add it to your Home Screen and it opens like an app; alerts come through the free <a href="https://ntfy.sh">ntfy</a> app or Discord.</p>
     <div class="stores"><span class="store soon"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#34a853" d="M3.6 1.8 13.8 12 3.6 22.2c-.4-.2-.6-.6-.6-1.1V2.9c0-.5.2-.9.6-1.1z"/><path fill="#fbbc04" d="m17.2 15.4-3.4-3.4 3.4-3.4 3.9 2.2c1.1.6 1.1 1.8 0 2.4z"/><path fill="#ea4335" d="M17.2 15.4 13.8 12 3.6 22.2c.4.2.9.2 1.4-.1z"/><path fill="#4285f4" d="M17.2 8.6 5 1.9c-.5-.3-1-.3-1.4-.1L13.8 12z"/></svg><span><small>Coming soon to</small><b>Google Play</b></span></span></div>
 
     <h3 class="sub">On a desk display (optional)</h3>
@@ -468,9 +468,10 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
   <div class="wrap">
     <h2>Questions</h2>
     <div class="faq">
-      <details><summary>Can it upset a running session?</summary><p>No. It only listens to the guiding your ASIAIR or PHD2 already broadcasts, and never sends a rig a command. (When you press Listen during setup, PHD2 is asked one read-only question: its guide scale.)</p></details>
+      <details><summary>Can it upset a running session?</summary><p>No. It only listens to the guiding your ASIAIR or PHD2 already broadcasts, and never sends a rig a command. Arm and Disarm only switch alerts. (When you press Listen during setup, PHD2 is asked one read-only question: its guide scale.)</p></details>
       <details><summary>Which rigs does it work with?</summary><p>Any ASIAIR, and PHD2 2.6 or later, on its own or driven by N.I.N.A. A star tracker run by <a href="https://astroimagingtools.com/star-tracker-controller/">Star Tracker Controller</a> can join in too.</p></details>
       <details><summary>Does a computer have to stay on all night?</summary><p>Yes: the monitor runs on a Mac, Windows PC, Raspberry Pi or NAS on the same network as your rigs. Your phone, tablet or other computers only watch it.</p></details>
+      <details><summary>What if the computer restarts in the night?</summary><p>The monitor carries on where it was: armed rigs stay armed, the guiding time and trend line carry over, and an autofocus or flip in progress keeps its grace.</p></details>
       <details><summary>Does it need the internet?</summary><p>No, everything runs on your own network. Only the phone alerts need it, as they go out through ntfy, Discord or the iPhone app.</p></details>
       <details><summary>Can I check it away from home?</summary><p>Yes, over <a href="https://tailscale.com">Tailscale</a> or another VPN to the computer it runs on. Phone alerts reach you anywhere. Never open the rigs' guiding port to the internet.</p></details>
       <details><summary>Why don't my numbers match the ASIAIR app exactly?</summary><p>A few settings decide how the figures are worked out. The <a href="https://github.com/dgsgc/astro-rig-monitor/blob/main/docs/configuration.md#matching-the-numbers-you-see">configuration guide</a> explains which ones make them match.</p></details>
@@ -522,7 +523,7 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
       <dt>iPhone app</dt><dd>Tick <b>Use the Astro Rig Monitor iPhone app</b> for your armed rigs on the iPhone's Lock Screen, and its alerts. The app is free on the App Store.</dd>
       <dt>Phone alerts</dt><dd>ntfy (free app) or a Discord webhook, for any phone. ALERT only, or WARN too. Optional reminders while a rig stays in ALERT, and a note when it's clear.</dd>
       <dt>Morning report</dt><dd>At 08:00, one page per night with each rig's guiding, every alert and why each pause happened. Nights are kept 30 days.</dd>
-      <dt>Web page</dt><dd>Port 8080 on your home network. It can't change anything. From outside, use a VPN, never an open router port.</dd>
+      <dt>Web page</dt><dd>Port 8080 on your home network. It never controls a rig: Arm and Disarm only switch a rig's alerts, and Disarm asks first. From outside, use a VPN, never an open router port.</dd>
     </dl>
     <p class="small" style="margin-top:18px">Every setting, with its default: <a href="https://github.com/dgsgc/astro-rig-monitor/blob/main/docs/configuration.md">the full settings guide on GitHub</a>.</p>
   </div>
