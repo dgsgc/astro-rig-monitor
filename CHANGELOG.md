@@ -1,9 +1,20 @@
 # Changes
 
-## Unreleased
+## 1.0.0 (… December 2026)
+
+With Mac app `mac-v1.0.0`, Windows app `win-v1.0.0` and iPhone app 1.0.
+
+The first full release. Everything from the 0.3 series is in it: ASIAIR and PHD2 / N.I.N.A. rigs, the web page,
+phone alerts, the morning report, the Mac, Windows, Raspberry Pi and Docker installs, the ASIAIR relay for other
+tools, the iPhone app with its Live Activity and the ESP32 desk display (firmware 0.3.5). Settings from any 0.3
+version carry over as they are.
 
 **Changed**
 - The Mac app and the web page (browser tab and Home Screen) use the monitor's green crosshair icon, like the iPhone and Windows apps. Adding the web page to an iPhone's Home Screen now shows that icon rather than a picture of the page.
+
+**iPhone app 1.0**
+- Menu paths use “→” (Settings → Alerts), and “All-sky camera not answering” when a rig's all-sky camera can't be reached.
+- An ASIAIR rig resting for the day shows “Daytime: back at dusk”.
 
 ## 0.3.25 (9 December 2026)
 

@@ -27,7 +27,7 @@ struct OverviewView: View {
                         .buttonStyle(.plain)
                     }
                     if !feed.rigs.isEmpty {
-                        Footer(version: MonitorFeed.screenshotMode && feed.isDemo ? "0.3.22" : feed.version)
+                        Footer(version: MonitorFeed.screenshotMode && feed.isDemo ? "1.0.0" : feed.version)
                     }
                 }
                 .padding(.horizontal, 16)
