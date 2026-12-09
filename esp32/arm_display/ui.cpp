@@ -35,7 +35,7 @@ static lv_obj_t *scr_overview, *scr_detail;
 static lv_obj_t *sb_time, *sb_bridge, *sb_power;
 
 struct RowUi {
-    lv_obj_t *row, *name, *line1, *line2, *big, *sub, *chart, *icon, *pbar, *pbar_lbl;
+    lv_obj_t *row, *name, *line1, *line2, *big, *sub, *chart, *icon;
     lv_chart_series_t *s_total, *s_warn, *s_alert;
 };
 // The overview's rows are slots: with more rigs than rows, pick_rows() decides which rig each shows.
@@ -206,19 +206,6 @@ static void build_row(lv_obj_t *parent, int i) {
     lv_label_set_long_mode(u.line2, LV_LABEL_LONG_CLIP);
     lv_obj_set_width(u.line1, 136);
     lv_obj_set_width(u.line2, 136);
-    // The target's progress, as on the web page and iPhone app: "Ha 23/60" over a thin bar
-    u.pbar = lv_bar_create(left);
-    lv_obj_set_size(u.pbar, 136, 14);
-    lv_obj_set_style_radius(u.pbar, 7, LV_PART_MAIN);
-    lv_obj_set_style_radius(u.pbar, 7, LV_PART_INDICATOR);
-    lv_obj_set_style_bg_color(u.pbar, col(C_LINE), LV_PART_MAIN);
-    lv_obj_set_style_bg_opa(u.pbar, LV_OPA_COVER, LV_PART_MAIN);
-    lv_obj_set_style_bg_color(u.pbar, col(C_GREY), LV_PART_INDICATOR);
-    lv_obj_set_style_anim_time(u.pbar, 0, 0);
-    lv_bar_set_range(u.pbar, 0, 1000);
-    u.pbar_lbl = label(u.pbar, &lv_font_montserrat_12, C_TEXT, "");
-    lv_obj_center(u.pbar_lbl);
-    lv_obj_add_flag(u.pbar, LV_OBJ_FLAG_HIDDEN);
 
     lv_obj_t *mid = plain(u.row);
     lv_obj_set_size(mid, 180, lv_pct(100));
@@ -296,6 +283,9 @@ static void build_detail() {
     lv_obj_set_style_radius(det.chip, 4, 0);
     lv_obj_align(det.chip, LV_ALIGN_LEFT_MID, 120, 0);
     det.guiding_for = label(head, &lv_font_montserrat_12, C_TEXT2, "");
+    lv_obj_set_width(det.guiding_for, 210);                 // target, count and time; never over the chip
+    lv_label_set_long_mode(det.guiding_for, LV_LABEL_LONG_DOT);
+    lv_obj_set_style_text_align(det.guiding_for, LV_TEXT_ALIGN_RIGHT, 0);
     lv_obj_align(det.guiding_for, LV_ALIGN_RIGHT_MID, -10, 0);
 
     // Two pages between the header and the button bar: sky (0) and guide graph (1)
@@ -510,22 +500,12 @@ static void update_row(int slot) {
         snprintf(a, sizeof a, "%s", r.reason_text);          // the cause matters more than "warning"
     lv_label_set_text(u.line1, a);
     lv_obj_set_style_text_color(u.line1, col(e.level == LVL_IDLE ? C_MUTED : accent), 0);
-    bool bar = !r.tracker && r.target[0] && r.target_total > 0 && !e.stale && !e.no_bridge;
-    if (bar) {
-        lv_bar_set_value(u.pbar, (int32_t)min(1000L, 1000L * max(0, r.target_done) / r.target_total), LV_ANIM_OFF);
-        snprintf(b, sizeof b, "%s  %d/%d", r.filter[0] ? r.filter : "Subs", max(0, r.target_done), r.target_total);
-        lv_label_set_text(u.pbar_lbl, b);
-        lv_obj_clear_flag(u.pbar, LV_OBJ_FLAG_HIDDEN);
-    } else lv_obj_add_flag(u.pbar, LV_OBJ_FLAG_HIDDEN);
     if (r.tracker) { update_tracker_row(i, u, e, accent); return; }
 
-    // Line 2: detail or what to do; else the target being imaged (with tonight's count without a planned total)
+    // Line 2: detail or what to do (the target and its progress are on the rig screen: rows have no room)
     if (alert) snprintf(b, sizeof b, "Tap to disarm");
     else if (!r.armed && r.have) snprintf(b, sizeof b, "Alerts off");
-    else if (r.target[0] && !e.stale && !e.no_bridge) {
-        if (bar || r.target_done < 0) snprintf(b, sizeof b, "%s", r.target);
-        else snprintf(b, sizeof b, "%s  %d tonight", r.target, r.target_done);
-    } else if (data_live(r, e)) {
+    else if (data_live(r, e)) {
         char snr[16] = "";
         if (!isnan(r.snr)) snprintf(snr, sizeof snr, "SNR %.0f%s  ", r.snr, strcmp(r.snr_trend, "falling") ? "" : " falling");
         long age = (now && r.last_frame_ts) ? now - r.last_frame_ts : -1;
