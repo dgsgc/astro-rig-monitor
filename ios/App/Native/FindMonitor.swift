@@ -3,7 +3,9 @@
 
 import Network
 import SwiftUI
+#if os(iOS)
 import VisionKit
+#endif
 
 struct FoundMonitor: Identifiable, Equatable {
     var id: String { name }
@@ -34,7 +36,7 @@ final class MonitorFinder: ObservableObject {
                 case .ready: self?.searching = true; self?.problem = nil
                 case .failed(let e), .waiting(let e):
                     self?.searching = false
-                    self?.problem = "Can't search this network (\(e.localizedDescription)). Local Network must be on for Rig Monitor in iPhone Settings → Privacy & Security."
+                    self?.problem = "Can't search this network (\(e.localizedDescription)). Local Network must be on for Rig Monitor in Settings → Privacy & Security."
                 default: break
                 }
             }
@@ -129,6 +131,7 @@ func monitorAddress(fromQR text: String) -> String? {
     return "\(scheme)://\(host.contains(":") ? "[\(host)]" : host)\(u.port.map { ":\($0)" } ?? "")/"
 }
 
+#if os(iOS)
 /// The camera, looking for the QR code the Mac menu shows (More → Open on Phone).
 struct QRScanSheet: View {
     var done: (String) -> Void
@@ -197,3 +200,4 @@ struct QRScanner: UIViewControllerRepresentable {
         }
     }
 }
+#endif

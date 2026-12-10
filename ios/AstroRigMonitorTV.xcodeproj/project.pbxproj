@@ -1,0 +1,102 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXFileReference section */
+		B200000000000000000000A1 /* AstroRigMonitorTV.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AstroRigMonitorTV.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B200000000000000000000A2 /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		B200000000000000000000E1 /* Exceptions for "Native" folder in "AstroRigMonitorTV" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				IPadExtras.swift,
+				OverviewView.swift,
+				RigDetailView.swift,
+				WideRigRow.swift,
+			);
+			target = B200000000000000000000C1 /* AstroRigMonitorTV */;
+		};
+		B200000000000000000000E2 /* Exceptions for "TV" folder in "AstroRigMonitorTV" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = B200000000000000000000C1 /* AstroRigMonitorTV */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		B200000000000000000000B1 /* TV */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (B200000000000000000000E2); path = TV; sourceTree = "<group>"; };
+		B200000000000000000000B2 /* Native */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (B200000000000000000000E1); path = App/Native; sourceTree = "<group>"; };
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		B200000000000000000000F2 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		B2000000000000000000000A = {isa = PBXGroup; children = (B200000000000000000000B1, B200000000000000000000B2, B200000000000000000000A2, B2000000000000000000000B); sourceTree = "<group>"; };
+		B2000000000000000000000B /* Products */ = {isa = PBXGroup; children = (B200000000000000000000A1); name = Products; sourceTree = "<group>"; };
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		B200000000000000000000C1 /* AstroRigMonitorTV */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B2000000000000000000001B;
+			buildPhases = (B200000000000000000000F1, B200000000000000000000F2, B200000000000000000000F3);
+			buildRules = ();
+			dependencies = ();
+			fileSystemSynchronizedGroups = (B200000000000000000000B1, B200000000000000000000B2);
+			name = AstroRigMonitorTV;
+			productName = AstroRigMonitorTV;
+			productReference = B200000000000000000000A1;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		B2000000000000000000002A /* Project object */ = {
+			isa = PBXProject;
+			attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 1600; };
+			buildConfigurationList = B2000000000000000000001A;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base);
+			mainGroup = B2000000000000000000000A;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = B2000000000000000000000B;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (B200000000000000000000C1);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		B200000000000000000000F3 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		B200000000000000000000F1 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		B200000000000000000000D1 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {SDKROOT = appletvos; TVOS_DEPLOYMENT_TARGET = 18.0; ALWAYS_SEARCH_USER_PATHS = NO; SWIFT_VERSION = 5.0; ONLY_ACTIVE_ARCH = YES; DEBUG_INFORMATION_FORMAT = dwarf; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; ENABLE_TESTABILITY = YES; }; name = Debug; };
+		B200000000000000000000D2 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {SDKROOT = appletvos; TVOS_DEPLOYMENT_TARGET = 18.0; ALWAYS_SEARCH_USER_PATHS = NO; SWIFT_VERSION = 5.0; DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym"; VALIDATE_PRODUCT = YES; SWIFT_COMPILATION_MODE = wholemodule; }; name = Release; };
+		B200000000000000000000D3 /* Debug */ = {isa = XCBuildConfiguration; baseConfigurationReference = B200000000000000000000A2; buildSettings = {PRODUCT_NAME = AstroRigMonitorTV; PRODUCT_BUNDLE_IDENTIFIER = "$(ARM_BUNDLE_ID)"; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = TV/Info.plist; INFOPLIST_KEY_CFBundleDisplayName = "Rig Monitor"; INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities"; INFOPLIST_KEY_UILaunchScreen_Generation = YES; TARGETED_DEVICE_FAMILY = 3; CODE_SIGN_STYLE = Automatic; ASSETCATALOG_COMPILER_APPICON_NAME = "App Icon & Top Shelf Image"; MARKETING_VERSION = 1.0; CURRENT_PROJECT_VERSION = 1; }; name = Debug; };
+		B200000000000000000000D4 /* Release */ = {isa = XCBuildConfiguration; baseConfigurationReference = B200000000000000000000A2; buildSettings = {PRODUCT_NAME = AstroRigMonitorTV; PRODUCT_BUNDLE_IDENTIFIER = "$(ARM_BUNDLE_ID)"; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = TV/Info.plist; INFOPLIST_KEY_CFBundleDisplayName = "Rig Monitor"; INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities"; INFOPLIST_KEY_UILaunchScreen_Generation = YES; TARGETED_DEVICE_FAMILY = 3; CODE_SIGN_STYLE = Automatic; ASSETCATALOG_COMPILER_APPICON_NAME = "App Icon & Top Shelf Image"; MARKETING_VERSION = 1.0; CURRENT_PROJECT_VERSION = 1; }; name = Release; };
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		B2000000000000000000001A = {isa = XCConfigurationList; buildConfigurations = (B200000000000000000000D1, B200000000000000000000D2); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		B2000000000000000000001B = {isa = XCConfigurationList; buildConfigurations = (B200000000000000000000D3, B200000000000000000000D4); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+/* End XCConfigurationList section */
+	};
+	rootObject = B2000000000000000000002A;
+}

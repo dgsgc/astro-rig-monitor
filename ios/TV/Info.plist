@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>ARMMonitorURL</key>
+	<string>$(ARM_MONITOR_URL)</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Rig Monitor finds your monitor on your network and shows its figures.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_arm._tcp</string>
+	</array>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+</dict>
+</plist>

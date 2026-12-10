@@ -38,9 +38,17 @@ for now, you build the app yourself: pushes have to come from the same developer
 
 A build from Xcode uses Apple's test (sandbox) push service; the app tells the monitor which one to use.
 
-## Files
+## Apple TV
+
+`AstroRigMonitorTV.xcodeproj` builds the Apple TV app (tvOS 18 or later) from `TV/` and the shared code in
+`App/Native/` (the monitor connection, finding the monitor and demo mode). It uses the same bundle ID as the
+iPhone app, so one App Store listing covers both. It finds your monitor on your network by itself, or you can
+type its address; *Try the Demo* shows made-up rigs. Like the iPhone app, it never sends anything to a rig: on a
+rig's page, *Disarm Alerts* and *Arm Alerts* only switch the monitor's alerts.
+
 
 - `Shared/RigActivityAttributes.swift`: what the Live Activity shows; must match `arm/live.py`.
 - `Widget/`: the Lock Screen and Dynamic Island views.
 - `App/`: settings, registration and the web page.
+- `TV/`: the Apple TV app's screens, icon and settings.
 - `App/Native/`: the native screens, fed by the monitor's `/events` stream (`MonitorData.swift`), and demo mode's made-up rigs (`DemoFeed.swift`).
