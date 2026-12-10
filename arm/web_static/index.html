@@ -350,6 +350,52 @@ html.tab.land .cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minma
 html.tab.land .cols .pics { grid-auto-flow: row; grid-auto-rows: auto; align-content: start; }
 html.tab.land canvas.graph { height: max(220px, calc(100dvh - 560px)); }
 html.tab.land .cols.nosky { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "graph graph" "trend stats"; }
+/* ---- Desktop (as in the Apple TV design): the cards follow how many rigs there are. Set on <html> by the
+   script: class "dk" and data-n = 1 (one big card), 23 (tall cards side by side), 4 (2 x 2), c (compact, 3 or 4
+   across). Pictures keep their own shape, the two in a card the same height (the script sizes them). */
+html.dk[data-n="1"] { --dkname: clamp(28px, 2.4vw, 52px); --dktext: clamp(16px, 1.25vw, 26px); --dkbig: clamp(80px, 8vw, 180px); }
+html.dk[data-n="23"] { --dkname: clamp(24px, 1.9vw, 42px); --dktext: clamp(15px, 1.05vw, 22px); --dkbig: clamp(56px, 4.6vw, 110px); }
+html.dk[data-n="4"] { --dkname: clamp(24px, 1.9vw, 42px); --dktext: clamp(15px, 1.05vw, 22px); --dkbig: clamp(56px, 4.6vw, 110px); }
+html.dk[data-n="c"] { --dkname: clamp(18px, 1.35vw, 30px); --dktext: clamp(13px, .85vw, 18px); --dkbig: clamp(40px, 3vw, 72px); }
+html.dk body:not(.detail) #rigs { grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); }
+html.dk[data-n="c"] body:not(.detail) #rigs { grid-auto-rows: minmax(230px, 1fr); }
+html.dk .rig { grid-template-columns: 10px minmax(0, 1fr); gap: 0; }
+html.dk .rig > .main, html.dk .rig > .right, html.dk .rig > .skyth { display: none; }
+html.dk body:not(.detail) .rig.rig .tb { display: grid; gap: calc(var(--dktext, 18px) * .8) calc(var(--dktext, 18px) * 1.4); padding: calc(var(--dktext, 18px) * 1.3) calc(var(--dktext, 18px) * 1.5);
+  min-width: 0; min-height: 0; overflow: hidden; align-content: start; }
+html.dk body:not(.detail) .rig.rig .tb > * { min-width: 0; min-height: 0; }
+html.dk body:not(.detail) .rig.rig .tb .th { grid-area: th; }
+html.dk body:not(.detail) .rig.rig .tb .tpics { grid-area: pics; }
+html.dk body:not(.detail) .rig.rig .tb .plan { grid-area: plan; }
+html.dk body:not(.detail) .rig.rig .tb .tline { grid-area: line; }
+html.dk body:not(.detail) .rig.rig .tb .ttrend { grid-area: trend; }
+html.dk .tpics { display: flex; gap: 14px; align-items: flex-start; overflow: hidden; height: 100%; }
+html.dk[data-n="23"] .tpics { height: auto; }
+html.dk .rig .tpics > .tp.tp { flex: none; border-radius: 10px; margin: 0; font-size: inherit; }
+html.dk .tp img { width: auto; height: 120px; object-fit: contain; }
+html.dk .tp .cap { font-size: calc(var(--dktext, 18px) * .75); }
+html.dk body:not(.detail) .rig.rig .tb .name { font-size: var(--dkname, 30px); }
+html.dk body:not(.detail) .rig.rig .tb .state { font-size: var(--dktext, 18px); }
+html.dk body:not(.detail) .rig.rig .tb .big { font-size: var(--dkbig, 80px); }
+html.dk body:not(.detail) .rig.rig .tb .plan, html.dk body:not(.detail) .rig.rig .tb .tline { font-size: var(--dktext, 18px); }
+html.dk body:not(.detail) .rig.rig .tb .plan .pbar { flex: 1 1 auto; max-width: 420px; height: 20px; }
+html.dk .ttrend { display: flex; flex-direction: column; }
+html.dk .ttrend .tl { font-size: calc(var(--dktext, 18px) * .75); }
+html.dk body:not(.detail) .rig.rig .ttrend canvas.spark { flex: 1; width: 100%; height: auto; min-height: 50px; }
+/* one rig: pictures on the left, the details and the last 10 minutes on the right */
+html.dk[data-n="1"] body:not(.detail) .rig.rig .tb { grid-template-columns: minmax(0, 62fr) minmax(0, 38fr); grid-template-rows: auto auto auto minmax(0, 1fr);
+  grid-template-areas: "th th" "pics plan" "pics line" "pics trend"; height: 100%; }
+/* two or three: tall cards, the pictures above the details and the last 10 minutes */
+html.dk[data-n="23"] body:not(.detail) .rig.rig .tb { grid-template-rows: auto auto auto auto minmax(0, 1fr); grid-template-areas: "th" "pics" "plan" "line" "trend"; height: 100%; }
+/* four: 2 x 2, the details beside the pictures */
+html.dk[data-n="4"] body:not(.detail) .rig.rig .tb { grid-template-columns: minmax(0, 66fr) minmax(0, 34fr); grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-areas: "th th" "pics plan" "pics line"; height: 100%; }
+html.dk[data-n="4"] body:not(.detail) .rig.rig .tb .tline { align-self: end; flex-direction: column; flex-wrap: nowrap; }
+html.dk[data-n="4"] .ttrend, html.dk[data-n="c"] .ttrend { display: none; }
+/* five or more: compact, the target and RA / Dec on one line under the pictures */
+html.dk[data-n="c"] body:not(.detail) .rig.rig .tb { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "th th" "pics pics" "plan line"; height: 100%; }
+html.dk[data-n="c"] body:not(.detail) .rig.rig .tb .plan .prog { display: none; }
+html.dk[data-n="c"] body:not(.detail) .rig.rig .tb .tline > :not(.ra):not(.dec) { display: none; }
 @keyframes blink { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>
@@ -482,12 +528,14 @@ function buildRows() {
     b.addEventListener("click", () => { location.hash = "rig=" + encodeURIComponent(id); });
     r.side = b;
     side.appendChild(b);
+    el.querySelectorAll(".tb img").forEach((img) => img.addEventListener("load", () => { if (desk()) fitPics(el); }));
   }
+  applyLayout();
 }
 function drawRow(r) {
   const el = r.el; if (!el) return;
   const s = r.state || {}, e = effective(r), sc = s.screen;
-  if (isTab()) return drawTab(r);
+  if (isTab() || desk()) return drawTab(r);
   const sky = desk() && !!r.skyAt;   // the sky picture is only loaded where it shows
   const compact = !desk();      // phones and tablets: laid out like the iPhone app
   const trk = s.kind === "tracker";
@@ -569,6 +617,28 @@ function applyLayout() {
   const h = document.documentElement;
   h.classList.toggle("tab", isTab());
   h.classList.toggle("land", isTab() && innerWidth > innerHeight);
+  // Desktop: the layout follows the number of rigs (as in the Apple TV design)
+  const n = order.length, dk = desk();
+  h.classList.toggle("dk", dk);
+  if (dk) {
+    h.dataset.n = n <= 1 ? "1" : n <= 3 ? "23" : n === 4 ? "4" : "c";
+    h.style.setProperty("--cols", n <= 3 ? Math.max(n, 1) : n === 4 ? 2 : n <= 6 ? 3 : 4);
+  } else { delete h.dataset.n; h.style.removeProperty("--cols"); }
+}
+DESKTOP.addEventListener("change", applyLayout);
+// Desktop cards: both pictures the same height, each at its own shape, as large as their box allows
+function fitPics(el) {
+  const box = el.querySelector(".tb .tpics");
+  if (!box || box.hidden) return;
+  const imgs = [...box.querySelectorAll(".tp:not([hidden]) img")];
+  if (!imgs.length) return;
+  // tall cards (2 or 3 rigs) size their pictures from the card: up to 45% of its height, the rest for the graph
+  const gap = 14, W = box.clientWidth, tall = document.documentElement.dataset.n === "23";
+  const H = tall ? el.querySelector(".tb").clientHeight * 0.45 : box.clientHeight;
+  const ratio = (img) => img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 4 / 3;
+  const sum = imgs.reduce((a, img) => a + ratio(img), 0);
+  const h = Math.max(40, Math.floor(Math.min(H, (W - gap * (imgs.length - 1)) / sum)));
+  for (const img of imgs) { img.style.height = h + "px"; img.style.width = Math.floor(h * ratio(img)) + "px"; }
 }
 TABQ.addEventListener("change", () => { applyLayout(); render(); });
 window.addEventListener("resize", applyLayout);
@@ -593,7 +663,7 @@ function drawTab(r) {
     box.querySelector(".cap").textContent = cap;
   };
   const i = r.skyInfo || {}, t = i.image_ts || i.ts;
-  pic(q(".tp.sub"), land && r.subAt ? `sub/${id}.jpg?at=${r.subAt}` : null, r.subAt ? "Last sub, " + elapsed(nowS() - r.subAt) + " ago" : "");
+  pic(q(".tp.sub"), (land || desk()) && r.subAt ? `sub/${id}.jpg?at=${r.subAt}` : null, r.subAt ? "Last sub, " + elapsed(nowS() - r.subAt) + " ago" : "");
   pic(q(".tp.sky"), r.skyAt ? `sky/large/${id}.jpg?at=${r.skyAt}` : null, i.ok === false ? "All-sky camera not answering" : t ? "Sky, " + elapsed(nowS() - t) + " old" : "Sky");
   q(".tpics").hidden = q(".tp.sub").hidden && q(".tp.sky").hidden;
   const th = s.thresholds || {};
@@ -613,6 +683,7 @@ function drawTab(r) {
   el.setAttribute("aria-label", tr ? `${r.name}: ${stateText(r, e)}, frame ${tr.frame ?? "–"} of ${tr.total ?? "–"}`
     : `${r.name}: ${stateText(r, e)}, total ${sc ? fmt(sc.total) : "no data"}`);
   drawSpark(q("canvas"), r);
+  if (desk()) fitPics(el);
 }
 // The sidebar (tablets on their side): a line per rig with its level, state and figure
 function drawSide() {
