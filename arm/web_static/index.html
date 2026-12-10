@@ -423,6 +423,8 @@ html.dk #skies img { width: clamp(84px, 6vw, 128px); height: clamp(63px, 4.5vw, 
 html.dk #skies .sn { font-size: clamp(15px, 1vw, 20px); } html.dk #skies .sa { font-size: clamp(13px, .8vw, 16px); }
 /* a tracker has no last sub: its star size graph takes the picture's place */
 html.dk body:not(.detail) .rig.rig .tb .tpics[hidden] ~ .ttrend { display: flex; grid-area: pics; }
+.tb .big.frac { font-size: clamp(30px, min(8cqh, 9cqw), 64px); }
+html.dk body:not(.detail) .rig.rig .tb .big.frac { font-size: calc(var(--dkbig, 80px) * .55); }
 @keyframes blink { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>
@@ -686,6 +688,7 @@ function drawTab(r) {
   if (tr) big.innerHTML = tr.frame != null && tr.total ? `${tr.frame}/${tr.total}` : "--";
   else big.innerHTML = sc ? `${fmt(sc.total)}<small>″</small>` : "--";
   big.classList.toggle("none", tr ? !(tr.frame != null && tr.total) : !sc);
+  big.classList.toggle("frac", !!tr);     // a tracker's frame count: smaller than an RMS figure
   // pictures: the sky (and on its side the last sub beside it, both whole)
   const land = document.documentElement.classList.contains("land"), id = encodeURIComponent(r.id);
   const pic = (box, src, cap) => {

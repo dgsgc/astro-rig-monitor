@@ -70,11 +70,19 @@ struct GridRigCard: View {
                         }
                         Spacer(minLength: 8)
                         BigFigure(figure: row.figure, look: row.look,
-                                  size: clamp(44, min(h * 0.14, w * (row.figure?.contains("/") == true ? 0.13 : 0.17)), 120))
+                                  size: row.figure?.contains("/") == true
+                                    ? clamp(30, min(h * 0.08, w * 0.08), 64)      // a tracker's frame count: smaller than an RMS figure
+                                    : clamp(44, min(h * 0.14, w * 0.17), 120))
                     }
-                    // the last sub, whole, when the monitor has one
+                    // the last sub, whole, when the monitor has one: beside the last 10 minutes when the
+                    // card is wider than tall (an iPad on its side), above it otherwise
+                    let side = w > h * 1.1 && sub != nil && !tracker
+                    let mid = side ? AnyLayout(HStackLayout(alignment: .top, spacing: 14))
+                                   : AnyLayout(VStackLayout(alignment: .leading, spacing: clamp(8, h * 0.025, 16)))
+                    mid {
                     if let sub, let at = rig.subAt {
                         CardPicture(url: sub, caption: "Last sub, \(elapsed(now - at)) ago")
+                            .frame(width: side ? (w - 8 - pad * 2) * 0.45 : nil)
                             .frame(maxHeight: .infinity)
                             .accessibilityHidden(true)
                     }
@@ -91,9 +99,9 @@ struct GridRigCard: View {
                             .font(.caption).foregroundStyle(Theme.muted)
                             Sparkline(trend: t, warn: s?.thresholds?.warn, alert: s?.thresholds?.alert)
                                 .frame(minHeight: clamp(44, h * 0.12, 160),
-                                       maxHeight: sky == nil ? .infinity : clamp(44, h * 0.12, 160))
+                                       maxHeight: sky == nil || side ? .infinity : clamp(44, h * 0.12, 160))
                         }
-                        .frame(maxHeight: sky == nil ? .infinity : nil)
+                        .frame(maxHeight: sky == nil || side ? .infinity : nil)
                     } else if tracker, sky == nil {
                         // no picture: the run's progress and its star size per frame fill the card
                         VStack(alignment: .leading, spacing: 6) {
@@ -110,6 +118,7 @@ struct GridRigCard: View {
                             }
                         }
                         .frame(maxHeight: .infinity, alignment: .top)
+                    }
                     }
                     // the plan, and the figures behind the big one
                     Group {
