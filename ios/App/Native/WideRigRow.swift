@@ -70,8 +70,19 @@ struct GridRigCard: View {
                         BigFigure(figure: row.figure, look: row.look,
                                   size: clamp(44, min(h * 0.14, w * (row.figure?.contains("/") == true ? 0.13 : 0.17)), 120))
                     }
-                    // the all-sky picture, when the monitor has one
-                    if let sky {
+                    // landscape (a card wider than tall): the last sub and the whole sky picture side by side
+                    if w > h * 1.1, sky != nil || feed.subURL(rig) != nil {
+                        HStack(spacing: 10) {
+                            if let sub = feed.subURL(rig), let at = rig.subAt {
+                                CardPicture(url: sub, caption: "Last sub, \(elapsed(now - at)) ago")
+                            }
+                            if let sky {
+                                CardPicture(url: sky, caption: skyCaption(rig.skyInfo, now: now))
+                            }
+                        }
+                        .frame(maxHeight: .infinity)
+                        .accessibilityHidden(true)
+                    } else if let sky {     // the all-sky picture, when the monitor has one
                         Color.black
                             .overlay {
                                 AsyncImage(url: sky) { phase in
@@ -194,5 +205,28 @@ private struct Fact2: View {
     var body: some View {
         (Text(label + " ").foregroundStyle(Theme.muted) + Text(value ?? "–").foregroundStyle(color))
             .lineLimit(1).fixedSize()
+    }
+}
+
+/// A whole picture (not cropped) on a black ground, with its caption over the bottom.
+struct CardPicture: View {
+    var url: URL
+    var caption: String
+    var body: some View {
+        Color.black
+            .overlay {
+                AsyncImage(url: url) { phase in
+                    if let img = phase.image { img.resizable().scaledToFit() }
+                    else { ProgressView().tint(Theme.muted) }
+                }
+            }
+            .overlay(alignment: .bottomLeading) {
+                Text(caption).font(.caption).lineLimit(1)
+                    .foregroundStyle(Color(white: 0.87))
+                    .padding(.horizontal, 8).padding(.vertical, 3)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .top, endPoint: .bottom))
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 8))
     }
 }
