@@ -176,7 +176,7 @@ def main(argv=None):
             RigReader(m, stop, recorder, app=True).start()
 
     sky = {r.id: SkyFetcher(r.id, r.sky_image_url, r.sky_every_s, r.sky_stretch, stop,
-                            on_web=hub.set_sky_large if web else None)
+                            on_web=hub.set_sky_large if web else None, name=r.sky_name)
            for r in cfg.rigs if r.sky_image_url}
     for f in sky.values():
         f.start()

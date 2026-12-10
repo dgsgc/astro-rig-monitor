@@ -121,6 +121,7 @@ class RigSettings:
     sky_image_url: Optional[str] = None   # all-sky camera's latest image (see bridge/sky.py)
     sky_every_s: float = 120.0            # how often to fetch it; also fetched at once on ALERT
     sky_stretch: bool = True              # stretch contrast so cloud shows on a dark night image
+    sky_name: Optional[str] = None        # name for the camera when rigs share it (e.g. "Garden"); shown once
     settle_fail_limit: int = 3       # dithers in a row whose settle failed -> ALERT
     settle_clear_s: float = 120.0    # guiding within levels this long after a failed settle clears that ALERT
     settle_max_s: float = 180.0      # stop treating frames as settling after this long

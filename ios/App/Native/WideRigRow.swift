@@ -1,7 +1,8 @@
 // iPad (and other wide windows): the rigs as a dashboard, like the web page on a desktop.
 // Two cards across (four rigs = 2 × 2), filling the screen; each card's text and figure grow with it.
-// A card, top to bottom: name and state beside the big figure, the all-sky picture (when the monitor
-// has one), the last 10 minutes with its limits, the plan, and a line of figures.
+// A card, top to bottom: name and state beside the big figure, the last sub (when the monitor has one),
+// the last 10 minutes with its limits, the plan, and a line of figures. The all-sky pictures are above
+// the grid, each camera once (SkyStrip), so rigs that share a camera don't repeat it.
 
 import SwiftUI
 
@@ -50,7 +51,8 @@ struct GridRigCard: View {
         let row = RowInfo(rig.state, beat: beat, now: now)
         let s = rig.state
         let tracker = s?.isTracker ?? false
-        let sky = feed.skyURL(rig, large: false)
+        let sub = feed.subURL(rig)     // the card's picture (the sky is in the strip above the grid)
+        let sky = sub
         let h = height
         GeometryReader { g in
             let w = g.size.width
@@ -70,34 +72,9 @@ struct GridRigCard: View {
                         BigFigure(figure: row.figure, look: row.look,
                                   size: clamp(44, min(h * 0.14, w * (row.figure?.contains("/") == true ? 0.13 : 0.17)), 120))
                     }
-                    // landscape (a card wider than tall): the last sub and the whole sky picture side by side
-                    if w > h * 1.1, sky != nil || feed.subURL(rig) != nil {
-                        HStack(spacing: 10) {
-                            if let sub = feed.subURL(rig), let at = rig.subAt {
-                                CardPicture(url: sub, caption: "Last sub, \(elapsed(now - at)) ago")
-                            }
-                            if let sky {
-                                CardPicture(url: sky, caption: skyCaption(rig.skyInfo, now: now))
-                            }
-                        }
-                        .frame(maxHeight: .infinity)
-                        .accessibilityHidden(true)
-                    } else if let sky {     // the all-sky picture, when the monitor has one
-                        Color.black
-                            .overlay {
-                                AsyncImage(url: sky) { phase in
-                                    if let img = phase.image { img.resizable().scaledToFill() }
-                                    else { ProgressView().tint(Theme.muted) }
-                                }
-                            }
-                            .overlay(alignment: .bottomLeading) {
-                                Text(skyCaption(rig.skyInfo, now: now)).font(.caption)
-                                    .foregroundStyle(Color(white: 0.87))
-                                    .padding(.horizontal, 8).padding(.vertical, 3)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .background(LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .top, endPoint: .bottom))
-                            }
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                    // the last sub, whole, when the monitor has one
+                    if let sub, let at = rig.subAt {
+                        CardPicture(url: sub, caption: "Last sub, \(elapsed(now - at)) ago")
                             .frame(maxHeight: .infinity)
                             .accessibilityHidden(true)
                     }
@@ -118,7 +95,7 @@ struct GridRigCard: View {
                         }
                         .frame(maxHeight: sky == nil ? .infinity : nil)
                     } else if tracker, sky == nil {
-                        // no sky picture: the run's progress and its star size per frame fill the card
+                        // no picture: the run's progress and its star size per frame fill the card
                         VStack(alignment: .leading, spacing: 6) {
                             if let tr = s?.tracker, let done = tr.frame, let total = tr.total, total > 0 {
                                 Text("This run").font(.caption).foregroundStyle(Theme.muted)
@@ -228,5 +205,51 @@ struct CardPicture: View {
                     .background(LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .top, endPoint: .bottom))
             }
             .clipShape(RoundedRectangle(cornerRadius: 8))
+    }
+}
+
+/// iPad: each all-sky camera once, above the rig grid. Tap one for the picture full screen.
+struct SkyStrip: View {
+    @EnvironmentObject var feed: MonitorFeed
+    var now: Double
+    @State private var full: URL?
+
+    var body: some View {
+        let cams = feed.skyCams()
+        if !cams.isEmpty {
+            HStack(spacing: 12) {
+                ForEach(cams) { cam in
+                    Button { full = feed.skyURL(cam.rig) } label: {
+                        HStack(spacing: 10) {
+                            Color.black
+                                .overlay {
+                                    if let u = feed.skyURL(cam.rig, large: false) {
+                                        AsyncImage(url: u) { p in
+                                            if let img = p.image { img.resizable().scaledToFill() } else { Color.black }
+                                        }
+                                    }
+                                }
+                                .frame(width: 84, height: 63)
+                                .clipShape(RoundedRectangle(cornerRadius: 8))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(cam.name).font(.headline).foregroundStyle(Theme.text).lineLimit(1)
+                                Text(skyCaption(cam.rig.skyInfo, now: now)).font(.caption)
+                                    .foregroundStyle(cam.rig.skyInfo?.ok == false ? Theme.amber : Theme.muted).lineLimit(1)
+                            }
+                            Spacer(minLength: 0)
+                        }
+                        .padding(5).padding(.trailing, 8)
+                        .frame(maxWidth: 300)
+                        .background(Theme.row)
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                    }
+                    .buttonStyle(.plain)
+                    .hoverEffect(.highlight)
+                    .accessibilityLabel("\(cam.name) all-sky picture, for \(cam.rigNames.joined(separator: ", "))")
+                }
+                Spacer(minLength: 0)
+            }
+            .fullScreenCover(item: $full) { SkyFullView(url: $0) }
+        }
     }
 }

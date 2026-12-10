@@ -88,7 +88,11 @@ struct History: Decodable, Equatable {
 
 struct Frame: Decodable { var n: Int; var ra: Double?; var dec: Double?; var dither: Bool?; var settling: Bool? }
 
-struct SkyInfo: Decodable, Equatable { var ok: Bool?; var image_ts: Double?; var ts: Double? }
+struct SkyInfo: Decodable, Equatable {
+    var ok: Bool?; var image_ts: Double?; var ts: Double?
+    var cam: String?        // the same for rigs that share an all-sky camera
+    var name: String?       // the monitor's sky_name for it, if set
+}
 
 struct Heartbeat: Decodable, Equatable { var ts: Double; var version: String? }
 
@@ -206,6 +210,22 @@ final class MonitorFeed: ObservableObject {
         guard let base, let at = rig.skyAt else { return nil }
         let id = rig.id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? rig.id
         return URL(string: "sky/\(large ? "large/" : "")\(id).jpg?at=\(Int(at))", relativeTo: base)
+    }
+
+    /// Each all-sky camera once: rigs whose sky_info has the same `cam` share one picture (iPad).
+    struct SkyCam: Identifiable { var id: String; var name: String; var rig: RigEntry; var rigNames: [String] }
+    func skyCams() -> [SkyCam] {
+        var groups: [(key: String, rigs: [RigEntry])] = []
+        for rig in rigs where rig.skyAt != nil {
+            let key = rig.skyInfo?.cam ?? "rig:" + rig.id
+            if let i = groups.firstIndex(where: { $0.key == key }) { groups[i].rigs.append(rig) }
+            else { groups.append((key, [rig])) }
+        }
+        return groups.map { g in
+            let names = g.rigs.map(\.name)
+            let given = g.rigs.compactMap { $0.skyInfo?.name }.first { !$0.isEmpty }   // sky_name, set on any of them
+            return SkyCam(id: g.key, name: given ?? names.joined(separator: ", "), rig: g.rigs[0], rigNames: names)
+        }
     }
 
     /// A preview of the rig's last light frame (N.I.N.A. rigs with nina_url).

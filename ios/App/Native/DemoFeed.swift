@@ -44,7 +44,7 @@ final class DemoFeed {
         let t = Date().timeIntervalSince1970
         for id in ["refractor", "newtonian", "rc8", "tracker"] {
             send(["t": "sky", "rig": id, "at": t - 90])
-            send(["t": "sky_info", "rig": id, "d": ["ok": true, "image_ts": t - 90, "ts": t - 90]])
+            send(["t": "sky_info", "rig": id, "d": ["ok": true, "image_ts": t - 90, "ts": t - 90, "cam": "demo", "name": "Garden"]])
         }
         for id in ["refractor", "newtonian", "rc8"] { send(["t": "sub", "rig": id, "at": t - 260]) }
         tick()

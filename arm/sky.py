@@ -196,11 +196,16 @@ def for_web(im, stretch: bool = True) -> bytes:
 
 class SkyFetcher(threading.Thread):
     def __init__(self, rig_id: str, url: str, every_s: float, stretch: bool, stop: threading.Event,
-                 on_web: Optional[Callable[[str, bytes], None]] = None, fetch: Callable[[str], Tuple[bytes, dict]] = fetch_url, clock: Callable[[], float] = time.time):
+                 on_web: Optional[Callable[[str, bytes], None]] = None, fetch: Callable[[str], Tuple[bytes, dict]] = fetch_url, clock: Callable[[], float] = time.time,
+                 name: Optional[str] = None):
         super().__init__(name=f"sky-{rig_id}", daemon=True)
         self.rig_id, self.url, self.every_s, self.stretch = rig_id, url, every_s, stretch
         self.stop, self.fetch, self.clock = stop, fetch, clock
         self.on_web = on_web                     # gets (rig id, large JPEG) for the web page
+        # Rigs that share a camera get the same `cam` (a hash, so the address itself isn't shown), so pages can
+        # show that camera once; `name` is the optional sky_name setting
+        self.cam = hashlib.sha1(url.encode()).hexdigest()[:10]
+        self.cam_name = (name or "").strip() or None
         self.kicked = threading.Event()
         self.lock = threading.Lock()
         self._digest: Optional[str] = None
@@ -221,7 +226,9 @@ class SkyFetcher(threading.Thread):
 
     def run_once(self):
         now = self.clock()
-        info = {"v": 1, "ts": round(now), "ok": False}
+        info = {"v": 1, "ts": round(now), "ok": False, "cam": self.cam}
+        if self.cam_name:
+            info["name"] = self.cam_name
         image = full = None
         try:
             data, headers = self.fetch(self.url)

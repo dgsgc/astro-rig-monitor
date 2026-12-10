@@ -47,6 +47,7 @@ A section is on when it's present: delete or comment out its `[...]` line to tur
 | `sky_image_url` | none | An all-sky camera's latest image, shown in the rig's detail view. Needs Pillow (in requirements.txt). The setup page can check it. For Dropbox use a share link ending `raw=1` (the setup page changes `dl=0` for you) |
 | `sky_every_s` | 120 | How often to fetch it (also fetched straight away on ALERT) |
 | `sky_stretch` | true | Brighten a dark night image so cloud shows (at most 5×, colours kept) |
+| `sky_name` | none | A name for the all-sky camera, such as "Garden". Rigs with the same `sky_image_url` share one sky picture at the top of the web page and the iPad app; this names it (set it on any one of them; otherwise it takes the rigs' names) |
 | `dew_url` | none | A dew heater controller's status page (JSON), or a list of addresses tried in order, e.g. `["http://dew-rig.local/api/status", "http://192.168.1.50/api/status"]`. See [Dew heaters](#dew-heaters) |
 | `dew_poll_s` | 30 | How often it's read |
 | `dew_spread_warn`, `dew_full_s` | 2.0, 600 | WARN when the air is within this many °C of its dew point and a strap has been at full power this long |

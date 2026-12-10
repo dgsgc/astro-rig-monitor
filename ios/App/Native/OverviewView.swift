@@ -23,7 +23,9 @@ struct OverviewView: View {
                             .foregroundStyle(Theme.muted).padding(.top, 60)
                     }
                     if width == .regular {      // iPad: 2 × 2 dashboard filling the screen, like the web page on a desktop
-                        RigGrid(now: now, height: geo.size.height - 80 - (feed.showsDemo ? 70 : 0))
+                        let strip: CGFloat = feed.skyCams().isEmpty ? 0 : 85
+                        SkyStrip(now: now)
+                        RigGrid(now: now, height: geo.size.height - 80 - strip - (feed.showsDemo ? 70 : 0))
                     } else {
                         // phone: one card per row; on its side, two across so the rows aren't mostly empty
                         let across = geo.size.width > geo.size.height ? 2 : 1

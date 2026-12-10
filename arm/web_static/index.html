@@ -289,7 +289,15 @@ html.tab .tb { display: flex; flex-direction: column; gap: clamp(8px, 2.4cqh, 16
 .tpics[hidden], .tp[hidden] { display: none; }
 .tp { flex: 1; min-width: 0; position: relative; margin: 0; background: #000; border-radius: 8px; overflow: hidden; }
 .tp img { width: 100%; height: 100%; object-fit: cover; display: block; }
-html.tab.land .tp img { object-fit: contain; }        /* on its side: the whole picture, beside the last sub */
+html.tab.land .tp img { object-fit: contain; }        /* on its side: the whole picture */
+/* on its side the cards are short: the last sub beside the last 10 minutes */
+html.tab.land .tb { display: grid; grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: "th th" "pics trend" "plan plan" "line line"; }
+html.tab.land .tb .th { grid-area: th; } html.tab.land .tb .tpics { grid-area: pics; } html.tab.land .tb .ttrend { grid-area: trend; }
+html.tab.land .tb .plan { grid-area: plan; } html.tab.land .tb .tline { grid-area: line; }
+html.tab.land .tb .tpics[hidden] ~ .ttrend { grid-column: 1 / -1; }
+html.tab.land .tb .ttrend canvas.spark { flex: 1; height: auto; min-height: 30px; }
+html.tab.land .tb .ttrend .tl span:first-child { display: none; }   /* no room: the limits say what it is */
 .tp .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 8px; font-size: 12px; color: #ddd; background: linear-gradient(transparent, #000b); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ttrend { display: flex; flex-direction: column; gap: 4px; min-height: 0; }
 .ttrend .tl, .trendpanel .tl { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
@@ -355,7 +363,7 @@ html.tab.land .cols.nosky { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr)
    across). Pictures keep their own shape, the two in a card the same height (the script sizes them). */
 html.dk[data-n="1"] { --dkname: clamp(28px, 2.4vw, 52px); --dktext: clamp(16px, 1.25vw, 26px); --dkbig: clamp(80px, 8vw, 180px); }
 html.dk[data-n="23"] { --dkname: clamp(24px, 1.9vw, 42px); --dktext: clamp(15px, 1.05vw, 22px); --dkbig: clamp(56px, 4.6vw, 110px); }
-html.dk[data-n="4"] { --dkname: clamp(24px, 1.9vw, 42px); --dktext: clamp(15px, 1.05vw, 22px); --dkbig: clamp(56px, 4.6vw, 110px); }
+html.dk[data-n="4"] { --dkname: clamp(24px, 1.9vw, 42px); --dktext: clamp(15px, 1.05vw, 22px); --dkbig: clamp(48px, 3.4vw, 84px); }
 html.dk[data-n="c"] { --dkname: clamp(18px, 1.35vw, 30px); --dktext: clamp(13px, .85vw, 18px); --dkbig: clamp(40px, 3vw, 72px); }
 html.dk body:not(.detail) #rigs { grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); }
 html.dk[data-n="c"] body:not(.detail) #rigs { grid-auto-rows: minmax(230px, 1fr); }
@@ -388,7 +396,7 @@ html.dk[data-n="1"] body:not(.detail) .rig.rig .tb { grid-template-columns: minm
 /* two or three: tall cards, the pictures above the details and the last 10 minutes */
 html.dk[data-n="23"] body:not(.detail) .rig.rig .tb { grid-template-rows: auto auto auto auto minmax(0, 1fr); grid-template-areas: "th" "pics" "plan" "line" "trend"; height: 100%; }
 /* four: 2 x 2, the details beside the pictures */
-html.dk[data-n="4"] body:not(.detail) .rig.rig .tb { grid-template-columns: minmax(0, 66fr) minmax(0, 34fr); grid-template-rows: auto auto minmax(0, 1fr);
+html.dk[data-n="4"] body:not(.detail) .rig.rig .tb { grid-template-columns: minmax(0, 55fr) minmax(0, 45fr); grid-template-rows: auto auto minmax(0, 1fr);
   grid-template-areas: "th th" "pics plan" "pics line"; height: 100%; }
 html.dk[data-n="4"] body:not(.detail) .rig.rig .tb .tline { align-self: end; flex-direction: column; flex-wrap: nowrap; }
 html.dk[data-n="4"] .ttrend, html.dk[data-n="c"] .ttrend { display: none; }
@@ -396,6 +404,25 @@ html.dk[data-n="4"] .ttrend, html.dk[data-n="c"] .ttrend { display: none; }
 html.dk[data-n="c"] body:not(.detail) .rig.rig .tb { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "th th" "pics pics" "plan line"; height: 100%; }
 html.dk[data-n="c"] body:not(.detail) .rig.rig .tb .plan .prog { display: none; }
 html.dk[data-n="c"] body:not(.detail) .rig.rig .tb .tline > :not(.ra):not(.dec) { display: none; }
+/* Tablets and larger: each all-sky camera once, in the top bar (rigs that share a camera share one picture) */
+#skies { display: flex; gap: 12px; min-width: 0; }
+#skies[hidden], html:not(.tab):not(.dk) #skies, body.detail header #skies { display: none; }
+html.tab:not(.land) header { flex-wrap: wrap; }
+html.tab:not(.land) #skies { order: 5; width: 100%; }
+html.tab:not(.land) #skies button { flex: 1; max-width: none; }
+#side #skies { flex-direction: column; gap: 8px; padding: 0 4px; }
+#side #skies button { max-width: none; width: 100%; padding: 5px 10px 5px 5px; }
+#side #skies img { width: 72px; height: 54px; }
+#skies button { display: flex; align-items: center; gap: 10px; min-width: 0; max-width: 260px; padding: 5px 12px 5px 5px; border: 1px solid var(--line);
+  border-radius: 12px; background: var(--row); color: var(--text); font: inherit; text-align: left; cursor: zoom-in; }
+#skies img { width: 84px; height: 63px; object-fit: cover; border-radius: 8px; flex: none; background: #000; }
+html.dk #skies img { width: clamp(84px, 6vw, 128px); height: clamp(63px, 4.5vw, 96px); }
+#skies .sn { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#skies .sa { color: var(--muted); font-size: 13px; white-space: nowrap; }
+#skies .sa.bad { color: var(--amber); }
+html.dk #skies .sn { font-size: clamp(15px, 1vw, 20px); } html.dk #skies .sa { font-size: clamp(13px, .8vw, 16px); }
+/* a tracker has no last sub: its star size graph takes the picture's place */
+html.dk body:not(.detail) .rig.rig .tb .tpics[hidden] ~ .ttrend { display: flex; grid-area: pics; }
 @keyframes blink { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>
@@ -403,9 +430,10 @@ html.dk[data-n="c"] body:not(.detail) .rig.rig .tb .tline > :not(.ra):not(.dec) 
 <body>
 <aside id="side" aria-label="Rigs"><div class="sh">Rig Monitor</div>
   <button class="all" id="sideAll"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="11" y="2" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="2" y="11" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="11" y="11" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>All rigs</button>
-  <div class="sk">Rigs</div><div id="sideRigs"></div></aside>
+  <div class="sk">Rigs</div><div id="sideRigs"></div><div class="sk" id="sideSkyHead" hidden>All-sky</div></aside>
 <header>
   <h1><button class="back" id="back" aria-label="Back to all rigs">‹</button><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="3"/><path d="M16 2v8M16 22v8M2 16h8M22 16h8" stroke="currentColor" stroke-width="3"/></svg><span id="title">Astro Rig Monitor</span></h1>
+  <div id="skies" hidden></div>
   <div class="status"><span class="dot" id="conn"></span><span id="connText">Connecting…</span></div>
   <div class="tools">
     <button class="tool" id="wake" aria-pressed="false" hidden title="Stop this phone, tablet or computer's screen going to sleep while the page is open"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="1.5" width="8" height="13" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M7 12.2h2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span id="wakeText">Keep screen on</span></button>
@@ -617,6 +645,10 @@ function applyLayout() {
   const h = document.documentElement;
   h.classList.toggle("tab", isTab());
   h.classList.toggle("land", isTab() && innerWidth > innerHeight);
+  // the sky pictures: in the sidebar on a tablet on its side, otherwise in the top bar
+  const sk = $("skies"), land = isTab() && innerWidth > innerHeight;
+  if (land && sk.parentElement !== $("side")) $("side").appendChild(sk);
+  if (!land && sk.parentElement !== document.querySelector("header")) document.querySelector("header").insertBefore(sk, document.querySelector("header .status"));
   // Desktop: the layout follows the number of rigs (as in the Apple TV design)
   const n = order.length, dk = desk();
   h.classList.toggle("dk", dk);
@@ -663,8 +695,8 @@ function drawTab(r) {
     box.querySelector(".cap").textContent = cap;
   };
   const i = r.skyInfo || {}, t = i.image_ts || i.ts;
-  pic(q(".tp.sub"), (land || desk()) && r.subAt ? `sub/${id}.jpg?at=${r.subAt}` : null, r.subAt ? "Last sub, " + elapsed(nowS() - r.subAt) + " ago" : "");
-  pic(q(".tp.sky"), r.skyAt ? `sky/large/${id}.jpg?at=${r.skyAt}` : null, i.ok === false ? "All-sky camera not answering" : t ? "Sky, " + elapsed(nowS() - t) + " old" : "Sky");
+  pic(q(".tp.sub"), r.subAt ? `sub/${id}.jpg?at=${r.subAt}` : null, r.subAt ? "Last sub, " + elapsed(nowS() - r.subAt) + " ago" : "");
+  pic(q(".tp.sky"), null, i.ok === false ? "All-sky camera not answering" : t ? "Sky, " + elapsed(nowS() - t) + " old" : "Sky");
   q(".tpics").hidden = q(".tp.sub").hidden && q(".tp.sky").hidden;
   const th = s.thresholds || {};
   q(".tl span:first-child").textContent = tr ? "Star size" : "Last 10 minutes";
@@ -960,6 +992,45 @@ function drawSky() {
     i.ok === false ? "All-sky camera not answering" : t ? "Sky, " + elapsed(nowS() - t) + " old" : "Sky");
 }
 
+// Each all-sky camera once in the top bar (tablets and larger). Rigs whose sky_info has the same `cam` share it;
+// it's named by sky_name, or by its rigs. Tap for full screen.
+function drawSkies() {
+  const box = $("skies"), groups = new Map();
+  if (isTab() || desk()) for (const id of order) {
+    const r = rigs.get(id); if (!r || !r.skyAt) continue;
+    const k = (r.skyInfo && r.skyInfo.cam) || "rig:" + id;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(r);
+  }
+  box.hidden = !groups.size;
+  $("sideSkyHead").hidden = box.hidden || box.parentElement !== $("side");
+  const keys = [...groups.keys()].join();
+  if (box.dataset.keys !== keys) {
+    box.dataset.keys = keys; box.textContent = "";
+    for (const k of groups.keys()) {
+      const b = document.createElement("button");
+      b.dataset.cam = k;
+      b.innerHTML = `<img alt=""><span><div class="sn"></div><div class="sa"></div></span>`;
+      b.addEventListener("click", () => {
+        fullPic = "top"; const f = $("skyFull"); f.querySelector("img").setAttribute("src", b.querySelector("img").getAttribute("src")); f.showModal();
+      });
+      box.appendChild(b);
+    }
+  }
+  for (const [k, rs] of groups) {
+    const b = box.querySelector(`button[data-cam="${CSS.escape(k)}"]`), r = rs[0], i = r.skyInfo || {}, t = i.image_ts || i.ts;
+    const src = `sky/large/${encodeURIComponent(r.id)}.jpg?at=${r.skyAt}`, img = b.querySelector("img");
+    if (img.getAttribute("src") !== src) img.setAttribute("src", src);
+    const name = rs.map((x) => x.skyInfo && x.skyInfo.name).find(Boolean) || rs.map((x) => x.name).join(", ");
+    b.querySelector(".sn").textContent = name;
+    const sa = b.querySelector(".sa");
+    sa.textContent = i.ok === false ? "Camera not answering" : t ? "Sky, " + elapsed(nowS() - t) + " old" : "Sky";
+    sa.classList.toggle("bad", i.ok === false);
+    b.title = rs.length > 1 ? `All-sky camera for ${rs.map((x) => x.name).join(", ")}` : `All-sky camera for ${r.name}`;
+    b.setAttribute("aria-label", `Show the ${name} all-sky picture full screen`);
+  }
+}
+
 // ---- data ----
 function rig(id) { return rigs.get(id); }
 function onMessage(m) {
@@ -1012,6 +1083,7 @@ function render() {
   for (const id of order) drawRow(rig(id));    // cheap; also keeps the elapsed times counting
   if (openRig) { drawDetail(); if (dirty.has(openRig)) drawSky(); }
   drawSide();
+  drawSkies();
   dirty.clear();
   // connection, banner, title
   const online = bridgeOnline();
