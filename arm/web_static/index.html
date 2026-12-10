@@ -163,7 +163,7 @@ canvas.graph { width: 100%; height: 220px; display: block; }
   .cols .pics { order: 2; }
   .pics { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
   .pics > .panel { margin-bottom: 0; padding: 10px; }
-  .pics .sky img { aspect-ratio: 4 / 3; object-fit: cover; max-height: 220px; }
+  .pics .sky img { aspect-ratio: 4 / 3; object-fit: contain; max-height: 220px; }   /* the whole picture, never cropped */
   .pics .sky .cap { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
 .sky img { width: 100%; height: auto; display: block; border-radius: 8px; background: #000; }
@@ -182,85 +182,182 @@ body.detail .reports { display: none; }
 /* Desktop: same layout, scaled up so it reads from across the room. Phones and tablets
    (under 1100 px) keep the sizes above. */
 @media (min-width: 1100px) {
-  :root { --gfont: 13px; }
-  body { font-size: 17px; padding: 8px 32px 32px; }
-  header { padding: 22px 0 18px; gap: 16px; }
-  header h1 { font-size: 24px; }
-  header h1 .back { font-size: 30px; }
-  .status { font-size: 15px; }
-  .dot { width: 11px; height: 11px; }
-  .tool { font-size: 15px; padding: 7px 14px; border-radius: 10px; }
-  .banner { font-size: 18px; padding: 14px 18px; }
-  #rigs { gap: 18px; }
+  html:not(.tab) { --gfont: 13px; }
+  html:not(.tab) body { font-size: 17px; padding: 8px 32px 32px; }
+  html:not(.tab) header { padding: 22px 0 18px; gap: 16px; }
+  html:not(.tab) header h1 { font-size: 24px; }
+  html:not(.tab) header h1 .back { font-size: 30px; }
+  html:not(.tab) .status { font-size: 15px; }
+  html:not(.tab) .dot { width: 11px; height: 11px; }
+  html:not(.tab) .tool { font-size: 15px; padding: 7px 14px; border-radius: 10px; }
+  html:not(.tab) .banner { font-size: 18px; padding: 14px 18px; }
+  html:not(.tab) #rigs { gap: 18px; }
   /* The overview fills the window like a wall dashboard; the figures grow with the card. */
-  body:not(.detail) { display: flex; flex-direction: column; height: 100vh; min-height: 520px; }
-  body:not(.detail) #overview { flex: 1; display: flex; min-height: 0; }
-  body:not(.detail) #rigs { flex: 1; grid-auto-rows: minmax(150px, 1fr); }
-  body:not(.detail) .rig { container-type: size; }
-  body:not(.detail) .rig .main { padding: 4cqh 0; }
-  body:not(.detail) .rig .name { font-size: clamp(26px, 9cqh, 44px); }
-  body:not(.detail) .rig .state { font-size: clamp(18px, 6cqh, 28px); }
-  body:not(.detail) .rig .sub { font-size: clamp(16px, 5cqh, 24px); margin-top: 4cqh; }
-  body:not(.detail) .rig .right { justify-content: center; gap: 4cqh; padding-right: 3cqw; }
-  body:not(.detail) .big { font-size: clamp(64px, 30cqh, 170px); letter-spacing: -0.02em; }
-  body:not(.detail) .big small { font-size: 0.4em; }
-  body:not(.detail) canvas.spark { width: clamp(260px, 26cqw, 520px); height: clamp(64px, 22cqh, 160px); }
-  body:not(.detail) footer { margin-top: 12px; }
-  .rig { grid-template-columns: 10px 1fr auto; gap: 0 22px; border-radius: 16px; min-height: 150px; }
-  .rig .main { padding: 22px 0; display: flex; flex-direction: column; justify-content: center; }
-  .rig .name { font-size: 26px; }
-  .rig .state { font-size: 18px; margin-top: 2px; }
-  .rig .sub { font-size: 16px; margin-top: 12px; gap: 6px 20px; }
-  .rig .right { padding: 20px 24px 20px 0; gap: 12px; }
-  .big { font-size: 64px; letter-spacing: -1.5px; }
-  .big small { font-size: 26px; }
-  canvas.spark { width: 260px; height: 64px; }
+  html:not(.tab) body:not(.detail) { display: flex; flex-direction: column; height: 100vh; min-height: 520px; }
+  html:not(.tab) body:not(.detail) #overview { flex: 1; display: flex; min-height: 0; }
+  html:not(.tab) body:not(.detail) #rigs { flex: 1; grid-auto-rows: minmax(150px, 1fr); }
+  html:not(.tab) body:not(.detail) .rig { container-type: size; }
+  html:not(.tab) body:not(.detail) .rig .main { padding: 4cqh 0; }
+  html:not(.tab) body:not(.detail) .rig .name { font-size: clamp(26px, 9cqh, 44px); }
+  html:not(.tab) body:not(.detail) .rig .state { font-size: clamp(18px, 6cqh, 28px); }
+  html:not(.tab) body:not(.detail) .rig .sub { font-size: clamp(16px, 5cqh, 24px); margin-top: 4cqh; }
+  html:not(.tab) body:not(.detail) .rig .right { justify-content: center; gap: 4cqh; padding-right: 3cqw; }
+  html:not(.tab) body:not(.detail) .big { font-size: clamp(64px, 30cqh, 170px); letter-spacing: -0.02em; }
+  html:not(.tab) body:not(.detail) .big small { font-size: 0.4em; }
+  html:not(.tab) body:not(.detail) canvas.spark { width: clamp(260px, 26cqw, 520px); height: clamp(64px, 22cqh, 160px); }
+  html:not(.tab) body:not(.detail) footer { margin-top: 12px; }
+  html:not(.tab) .rig { grid-template-columns: 10px 1fr auto; gap: 0 22px; border-radius: 16px; min-height: 150px; }
+  html:not(.tab) .rig .main { padding: 22px 0; display: flex; flex-direction: column; justify-content: center; }
+  html:not(.tab) .rig .name { font-size: 26px; }
+  html:not(.tab) .rig .state { font-size: 18px; margin-top: 2px; }
+  html:not(.tab) .rig .sub { font-size: 16px; margin-top: 12px; gap: 6px 20px; }
+  html:not(.tab) .rig .right { padding: 20px 24px 20px 0; gap: 12px; }
+  html:not(.tab) .big { font-size: 64px; letter-spacing: -1.5px; }
+  html:not(.tab) .big small { font-size: 26px; }
+  html:not(.tab) canvas.spark { width: 260px; height: 64px; }
   /* Desktop extras: the rig's all-sky picture beside the stripe, and one more line of stats */
-  .rig.hasky { grid-template-columns: 10px auto 1fr auto; }
-  .rig.hasky > .stripe { grid-area: 1 / 1; }
-  .rig.hasky > .skyth { grid-area: 1 / 2; display: block; }
-  .rig.hasky > .main { grid-area: 1 / 3; }
-  .rig.hasky > .right { grid-area: 1 / 4; }
-  .skyth { position: relative; height: 100%; min-height: 0; overflow: hidden; background: #000; margin-left: -22px; }
-  .skyth img { height: 100%; width: min(110cqh, 27cqw); display: block; object-fit: cover; }
-  body:not(.detail) .rig.hasky .big { font-size: clamp(56px, 24cqh, 150px); }
-  body:not(.detail) .rig.hasky canvas.spark { width: clamp(150px, 20cqw, 420px); }
-  .skyth .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 8px; font-size: clamp(12px, 3.6cqh, 16px); color: #ddd; background: linear-gradient(transparent, #000b); }
-  .rig .more { display: flex; font-size: clamp(14px, 4.2cqh, 20px); color: var(--muted); margin-top: 1.6cqh; flex-wrap: wrap; gap: 4px 20px; white-space: nowrap; }
-  .rig .more:empty { display: none; }
-  .rig .more b { font-weight: 500; color: var(--text2); }
-  .disarmed { font-size: 13px; padding: 1px 7px; }
-  .dhead { gap: 16px; margin-bottom: 16px; }
-  .badge { font-size: 15px; padding: 5px 12px; border-radius: 8px; }
-  .armbtn { font-size: 15px; padding: 4px 12px; border-radius: 8px; }
-  .dstate { font-size: 20px; }
-  .panel { padding: 20px; border-radius: 16px; margin-bottom: 18px; }
-  .cols { gap: 18px; }
-  .graph-head { font-size: 15px; margin-bottom: 10px; }
-  .legend i { width: 14px; height: 4px; }
-  canvas.graph { height: 400px; }
-  .stats { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 20px 24px; }
-  .stat .k { font-size: 14px; }
-  .stat .v { font-size: 26px; }
-  .stat .v small { font-size: 15px; }
-  .sky .cap { font-size: 15px; margin-top: 10px; }
-  footer { font-size: 14px; }
+  html:not(.tab) .rig.hasky { grid-template-columns: 10px auto 1fr auto; }
+  html:not(.tab) .rig.hasky > .stripe { grid-area: 1 / 1; }
+  html:not(.tab) .rig.hasky > .skyth { grid-area: 1 / 2; display: block; }
+  html:not(.tab) .rig.hasky > .main { grid-area: 1 / 3; }
+  html:not(.tab) .rig.hasky > .right { grid-area: 1 / 4; }
+  html:not(.tab) .skyth { position: relative; height: 100%; min-height: 0; overflow: hidden; background: #000; margin-left: -22px; }
+  html:not(.tab) .skyth img { height: 100%; width: min(110cqh, 27cqw); display: block; object-fit: cover; }
+  html:not(.tab) body:not(.detail) .rig.hasky .big { font-size: clamp(56px, 24cqh, 150px); }
+  html:not(.tab) body:not(.detail) .rig.hasky canvas.spark { width: clamp(150px, 20cqw, 420px); }
+  html:not(.tab) .skyth .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 8px; font-size: clamp(12px, 3.6cqh, 16px); color: #ddd; background: linear-gradient(transparent, #000b); }
+  html:not(.tab) .rig .more { display: flex; font-size: clamp(14px, 4.2cqh, 20px); color: var(--muted); margin-top: 1.6cqh; flex-wrap: wrap; gap: 4px 20px; white-space: nowrap; }
+  html:not(.tab) .rig .more:empty { display: none; }
+  html:not(.tab) .rig .more b { font-weight: 500; color: var(--text2); }
+  html:not(.tab) .disarmed { font-size: 13px; padding: 1px 7px; }
+  html:not(.tab) .dhead { gap: 16px; margin-bottom: 16px; }
+  html:not(.tab) .badge { font-size: 15px; padding: 5px 12px; border-radius: 8px; }
+  html:not(.tab) .armbtn { font-size: 15px; padding: 4px 12px; border-radius: 8px; }
+  html:not(.tab) .dstate { font-size: 20px; }
+  html:not(.tab) .panel { padding: 20px; border-radius: 16px; margin-bottom: 18px; }
+  html:not(.tab) .cols { gap: 18px; }
+  html:not(.tab) .graph-head { font-size: 15px; margin-bottom: 10px; }
+  html:not(.tab) .legend i { width: 14px; height: 4px; }
+  html:not(.tab) canvas.graph { height: 400px; }
+  html:not(.tab) .stats { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 20px 24px; }
+  html:not(.tab) .stat .k { font-size: 14px; }
+  html:not(.tab) .stat .v { font-size: 26px; }
+  html:not(.tab) .stat .v small { font-size: 15px; }
+  html:not(.tab) .sky .cap { font-size: 15px; margin-top: 10px; }
+  html:not(.tab) footer { font-size: 14px; }
 }
 /* Very large screens (2K/4K monitors, TVs): another step up */
 @media (min-width: 1800px) {
-  :root { --gfont: 15px; }
-  body { font-size: 19px; padding: 8px 48px 40px; }
-  header h1 { font-size: 30px; }
-  #rigs { gap: 24px; }
-  canvas.graph { height: 520px; }
-  .stat .v { font-size: 32px; }
-  .stat .k { font-size: 16px; }
+  html:not(.tab) { --gfont: 15px; }
+  html:not(.tab) body { font-size: 19px; padding: 8px 48px 40px; }
+  html:not(.tab) header h1 { font-size: 30px; }
+  html:not(.tab) #rigs { gap: 24px; }
+  html:not(.tab) canvas.graph { height: 520px; }
+  html:not(.tab) .stat .v { font-size: 32px; }
+  html:not(.tab) .stat .k { font-size: 16px; }
 }
+/* A phone on its side (as in the iPhone app): two rows across, and the graph beside the pictures */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 1099px) {
+  #rigs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .cols .graphpanel { grid-column: 1; grid-row: 1; margin-bottom: 0; }
+  .cols .pics { grid-column: 2; grid-row: 1; }
+  .cols .statpanel { grid-column: 1 / -1; grid-row: 2; }
+  .cols.nosky .graphpanel { grid-column: 1 / -1; }
+}
+
+/* ---- Tablets (as in the iPad app): set on <html> by the script (class "tab", and "land" on its side) ----
+   A 2 x 2 dashboard filling the screen; in landscape a sidebar of rigs, and the last sub beside the
+   whole all-sky picture on each card. */
+.tb, #side, .trendpanel { display: none; }
+html.tab body { padding-top: max(8px, env(safe-area-inset-top)); }
+html.tab header h1 { font-size: 19px; }
+html.tab body:not(.detail) { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+html.tab body:not(.detail) #overview { flex: 1; display: flex; min-height: 0; }
+html.tab #rigs { flex: 1; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 16px; }
+html.tab .rig { grid-template-columns: 8px minmax(0, 1fr); gap: 0; container-type: size; border-radius: 14px; }
+html.tab .rig > .main, html.tab .rig > .right, html.tab .rig > .skyth { display: none; }
+html.tab .tb { display: flex; flex-direction: column; gap: clamp(8px, 2.4cqh, 16px); padding: clamp(14px, 4cqw, 26px); min-width: 0; min-height: 0; overflow: hidden; }
+.tb .th { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.tb .th > div:first-child { min-width: 0; }
+.tb .name { font-size: clamp(22px, 6cqw, 36px); font-weight: 700; line-height: 1.15; display: flex; align-items: baseline; gap: 8px; }
+.tb .name .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tb .state { font-size: clamp(15px, 3.4cqw, 19px); margin-top: 3px; }
+.tb .big { font-size: clamp(44px, min(14cqh, 17cqw), 120px); font-weight: 600; font-family: ui-rounded, -apple-system, system-ui, sans-serif; letter-spacing: 0; }
+.tb .big small { font-size: 0.32em; vertical-align: 1.6em; }
+.tpics { flex: 1; min-height: 0; display: flex; gap: 10px; }
+.tpics[hidden], .tp[hidden] { display: none; }
+.tp { flex: 1; min-width: 0; position: relative; margin: 0; background: #000; border-radius: 8px; overflow: hidden; }
+.tp img { width: 100%; height: 100%; object-fit: cover; display: block; }
+html.tab.land .tp img { object-fit: contain; }        /* on its side: the whole picture, beside the last sub */
+.tp .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 8px; font-size: 12px; color: #ddd; background: linear-gradient(transparent, #000b); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ttrend { display: flex; flex-direction: column; gap: 4px; min-height: 0; }
+.ttrend .tl, .trendpanel .tl { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.ttrend canvas.spark { width: 100%; height: clamp(40px, 11cqh, 150px); }
+.tpics[hidden] + .ttrend { flex: 1; }
+.tpics[hidden] + .ttrend canvas.spark { flex: 1; height: auto; min-height: 40px; }
+.tb .plan { font-size: clamp(15px, 3.8cqw, 21px); }
+.tb .plan .tgt { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tb .plan .prog { display: flex; align-items: center; gap: 10px; margin-top: 4px; color: var(--text2); }
+.tb .plan .pbar { flex: 0 1 180px; min-width: 60px; }
+.tb .tline { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: clamp(15px, 3.8cqw, 21px); color: var(--muted); }
+.tb .tline b { font-weight: 400; color: var(--text); }
+.tb .tline .ra b { color: var(--ra); }
+.tb .tline .dec b { color: var(--dec); }
+/* sidebar (landscape) */
+html.tab.land body { display: grid; grid-template-columns: 290px minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto auto auto; column-gap: 24px; }
+html.tab.land body > :not(#side):not(dialog) { grid-column: 2; }
+html.tab.land header { grid-row: 1; } html.tab.land .banner { grid-row: 2; } html.tab.land main { grid-row: 3; }
+html.tab.land #reports { grid-row: 4; } html.tab.land #progress { grid-row: 5; } html.tab.land footer { grid-row: 6; }
+html.tab.land body.detail { height: auto; min-height: 100dvh; }
+html.tab.land #side { display: flex; flex-direction: column; gap: 4px; grid-column: 1; grid-row: 1 / -1; align-self: start; position: sticky; top: 8px;
+  height: calc(100dvh - 24px); margin: 8px 0 0; padding: 12px 10px; background: var(--row); border-radius: 18px; overflow: auto; }
+html.tab.land header h1 .logo { display: none; }
+html.tab.land header h1 .back { display: none; }
+#side .sh { font-size: 17px; font-weight: 600; text-align: center; padding: 4px 0 12px; }
+#side .sk { font-size: 15px; color: var(--muted); padding: 14px 12px 6px; }
+#side button { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; text-align: left; padding: 10px 12px; border-radius: 12px; cursor: pointer; color: var(--text); }
+#side button:hover { background: #ffffff0a; }
+#side button[aria-current="true"] { background: var(--line); }
+#side .all svg { width: 20px; height: 20px; flex: none; color: var(--text2); }
+#side .all { font-size: 17px; }
+#side .bar { width: 5px; height: 34px; border-radius: 2px; background: var(--grey); flex: none; }
+#side .ok .bar { background: var(--green); } #side .warn .bar { background: var(--amber); } #side .alert .bar { background: var(--red); }
+#side .t { flex: 1; min-width: 0; }
+#side .n { font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#side .s { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#side .warn .s { color: var(--amber-lt); } #side .alert .s { color: var(--red-lt); }
+#side .f { font-size: 19px; font-weight: 600; }
+#side .warn .f { color: var(--amber); } #side .alert .f { color: var(--red); }
+/* a rig's page: graph, the two pictures side by side, the last 10 minutes beside the figures;
+   on its side the pictures go in a column on the right */
+html.tab .dhead { margin-bottom: 14px; }
+html.tab .cols { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas: "graph graph" "pics pics" "trend stats"; align-items: start; }
+html.tab .cols > div:first-child { display: contents; }
+html.tab .cols .graphpanel { grid-area: graph; }
+html.tab .cols .pics { grid-area: pics; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 16px; }
+html.tab .cols .trendpanel { grid-area: trend; display: block; align-self: stretch; }
+html.tab .cols .statpanel { grid-area: stats; }
+html.tab .cols .panel { margin-bottom: 0; }
+html.tab .pics .sky img { aspect-ratio: 4 / 3; object-fit: contain; max-height: none; }
+html.tab .trendpanel canvas.spark { width: 100%; height: calc(100% - 26px); min-height: 110px; margin-top: 8px; }
+html.tab .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+html.tab canvas.graph { height: max(240px, calc(100dvh - 980px)); }
+html.tab .cols.nosky { grid-template-areas: "graph graph" "trend stats"; }
+html.tab .cols.nosky canvas.graph { height: max(260px, calc(100dvh - 560px)); }
+html.tab.land .cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.62fr); grid-template-areas: "graph graph pics" "trend stats pics"; }
+html.tab.land .cols .pics { grid-auto-flow: row; grid-auto-rows: auto; align-content: start; }
+html.tab.land canvas.graph { height: max(220px, calc(100dvh - 560px)); }
+html.tab.land .cols.nosky { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "graph graph" "trend stats"; }
 @keyframes blink { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>
 </head>
 <body>
+<aside id="side" aria-label="Rigs"><div class="sh">Rig Monitor</div>
+  <button class="all" id="sideAll"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="11" y="2" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="2" y="11" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="11" y="11" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>All rigs</button>
+  <div class="sk">Rigs</div><div id="sideRigs"></div></aside>
 <header>
   <h1><button class="back" id="back" aria-label="Back to all rigs">‹</button><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="3"/><path d="M16 2v8M16 22v8M2 16h8M22 16h8" stroke="currentColor" stroke-width="3"/></svg><span id="title">Astro Rig Monitor</span></h1>
   <div class="status"><span class="dot" id="conn"></span><span id="connText">Connecting…</span></div>
@@ -277,13 +374,14 @@ body.detail .reports { display: none; }
   <div class="dhead"><span class="badge" id="dBadge">—</span><button class="armbtn" id="dArm" hidden></button><span class="dstate" id="dState"></span></div>
   <div class="cols">
     <div>
-      <div class="panel">
+      <div class="panel graphpanel">
         <div class="graph-head">
           <span id="gTitle">Last 100 frames</span>
           <span class="legend" id="legend"><span><i style="background:var(--ra)"></i>RA</span><span><i style="background:var(--dec)"></i>Dec</span><span><i style="background:#ffffff22;height:9px"></i>dither / settle</span></span>
         </div>
         <canvas class="graph" id="graph"></canvas>
       </div>
+      <div class="panel trendpanel"><div class="tl"><span>Last 10 minutes</span><span id="dLim"></span></div><canvas class="spark" id="dTrend"></canvas></div>
       <div class="panel statpanel"><div class="stats" id="stats"></div></div>
     </div>
     <div class="pics">
@@ -357,8 +455,8 @@ function stateText(r, e) {
 
 // ---- overview ----
 function buildRows() {
-  const box = $("rigs");
-  box.textContent = "";
+  const box = $("rigs"), side = $("sideRigs");
+  box.textContent = ""; side.textContent = "";
   for (const id of order) {
     const r = rigs.get(id);
     const el = document.createElement("button");
@@ -369,18 +467,29 @@ function buildRows() {
         <div class="sub num"><span class="ra">RA <b>–</b></span><span class="dec">Dec <b>–</b></span><span class="snr">SNR <b>–</b></span><span class="dew" hidden></span><span class="age"></span></div>
         <div class="plan num" hidden><div class="tgt"></div><div class="prog"><span class="flt"></span><span class="pbar" hidden><i></i><b></b></span></div></div>
         <div class="more num"></div></div>
-      <div class="right"><div class="big num">–</div><canvas class="spark"></canvas><div class="rd num" hidden><span class="ra">RA <b></b></span><span class="dec">Dec <b></b></span></div></div>`;
-    el.querySelector(".nm").textContent = r.name;
+      <div class="right"><div class="big num">–</div><canvas class="spark"></canvas><div class="rd num" hidden><span class="ra">RA <b></b></span><span class="dec">Dec <b></b></span></div></div>
+      <div class="tb"><div class="th"><div><div class="name"><span class="nm"></span><span class="disarmed" hidden>Disarmed</span></div><div class="state"></div></div><div class="big num">–</div></div>
+        <div class="tpics" hidden><figure class="tp sub" hidden><img alt=""><span class="cap"></span></figure><figure class="tp sky" hidden><img alt=""><span class="cap"></span></figure></div>
+        <div class="ttrend"><div class="tl"><span>Last 10 minutes</span><span class="lim num"></span></div><canvas class="spark"></canvas></div>
+        <div class="plan num" hidden><div class="tgt"></div><div class="prog"><span class="flt"></span><span class="pbar" hidden><i></i><b></b></span></div></div>
+        <div class="tline num"></div></div>`;
+    el.querySelectorAll(".nm").forEach((n) => { n.textContent = r.name; });
     el.addEventListener("click", () => { fromOverview = true; location.hash = "rig=" + encodeURIComponent(id); });
     r.el = el;
     box.appendChild(el);
+    const b = document.createElement("button");
+    b.innerHTML = `<span class="bar"></span><span class="t"><div class="n"></div><div class="s"></div></span><span class="f num"></span>`;
+    b.addEventListener("click", () => { location.hash = "rig=" + encodeURIComponent(id); });
+    r.side = b;
+    side.appendChild(b);
   }
 }
 function drawRow(r) {
   const el = r.el; if (!el) return;
   const s = r.state || {}, e = effective(r), sc = s.screen;
-  const sky = DESKTOP.matches && !!r.skyAt;   // the sky picture is only loaded where it shows
-  const compact = !DESKTOP.matches;      // phones and tablets: laid out like the iPhone app
+  if (isTab()) return drawTab(r);
+  const sky = desk() && !!r.skyAt;   // the sky picture is only loaded where it shows
+  const compact = !desk();      // phones and tablets: laid out like the iPhone app
   const trk = s.kind === "tracker";
   el.className = "rig " + e.level + " lv-" + e.level + (sky ? " hasky" : "") + (compact ? " compact" + (trk ? " trk" : "") : "");
   if (sky) {
@@ -389,8 +498,8 @@ function drawRow(r) {
     const i = r.skyInfo || {}, t = i.image_ts || i.ts;
     el.querySelector(".skyth .cap").textContent = i.ok === false ? "All-sky camera not answering" : t ? "Sky, " + elapsed(nowS() - t) + " old" : "";
   }
-  el.querySelector(".more").innerHTML = DESKTOP.matches ? moreText(s, sc) : "";
-  drawPlan(el.querySelector(".plan"), s);
+  el.querySelector(".more").innerHTML = desk() ? moreText(s, sc) : "";
+  drawPlan(el.querySelector(".main .plan"), s);
   el.querySelector(".state").textContent = stateText(r, e);
   el.querySelector(".disarmed").hidden = !(r.state && !s.armed && !s.ended && s.state && s.state !== "idle");
   const big = el.querySelector(".big"), tr = s.kind === "tracker" ? (s.tracker || {}) : null;
@@ -426,14 +535,14 @@ function drawRow(r) {
   el.querySelector(".age").textContent = s.last_frame_ts ? "frame " + elapsed(nowS() - s.last_frame_ts) + " ago" : "";
   el.setAttribute("aria-label", tr ? `${r.name}: ${stateText(r, e)}, frame ${tr.frame ?? "–"} of ${tr.total ?? "–"}`
     : `${r.name}: ${stateText(r, e)}, total ${sc ? fmt(sc.total) : "no data"}`);
-  drawSpark(el.querySelector("canvas"), r);
+  drawSpark(el.querySelector(".right canvas"), r);
 }
 // A camera aperture, the same sign the iPhone app puts before the filter
 const APERTURE = '<svg class="ap" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M14.3 2.3 8.6 12.1M20.9 8.9h-11.4M19.5 18.4 13.8 8.6M9.7 21.7l5.7-9.8M3.1 15.1h11.4M4.5 5.6l5.7 9.8"/></svg>';
 // Phones and tablets: the target and how far along it is (the desktop row has it in its line of stats)
 function drawPlan(box, s) {
   const a = s.app, p = a && a.plan;
-  box.hidden = DESKTOP.matches || !(p && p.target) || s.kind === "tracker";
+  box.hidden = (desk() && !box.closest(".tb")) || !(p && p.target) || s.kind === "tracker";
   if (box.hidden) return;
   box.querySelector(".tgt").textContent = p.target;
   const bar = box.querySelector(".pbar"), flt = box.querySelector(".flt");
@@ -450,6 +559,76 @@ function drawPlan(box, s) {
 // Desktop only: a few more figures on the row. The rest stays on the rig's own page.
 const DESKTOP = matchMedia("(min-width: 1100px)");
 DESKTOP.addEventListener("change", () => render());
+// Tablets get the iPad app's layout (class "tab" on <html>, "land" on its side): 760 px or more across
+// and not a phone on its side, or a touch screen of any width. ?layout=tablet or ?layout=desktop forces one.
+const TABQ = matchMedia("(min-width: 760px) and (max-width: 1099px) and (min-height: 600px), (min-width: 1100px) and (pointer: coarse) and (min-height: 600px)");
+const LAYOUT = new URLSearchParams(location.search).get("layout");
+function isTab() { return LAYOUT ? LAYOUT === "tablet" : TABQ.matches; }
+function desk() { return DESKTOP.matches && !isTab(); }
+function applyLayout() {
+  const h = document.documentElement;
+  h.classList.toggle("tab", isTab());
+  h.classList.toggle("land", isTab() && innerWidth > innerHeight);
+}
+TABQ.addEventListener("change", () => { applyLayout(); render(); });
+window.addEventListener("resize", applyLayout);
+applyLayout();
+// The tablet card: name and state beside the big figure, the pictures, the last 10 minutes, the plan, a line of figures
+function drawTab(r) {
+  const el = r.el, s = r.state || {}, e = effective(r), sc = s.screen, tr = s.kind === "tracker" ? (s.tracker || {}) : null;
+  const q = (sel) => el.querySelector(".tb " + sel);
+  el.className = "rig " + e.level + " lv-" + e.level;
+  q(".state").textContent = stateText(r, e);
+  q(".disarmed").hidden = !(r.state && !s.armed && !s.ended && s.state && s.state !== "idle");
+  const big = q(".big");
+  if (tr) big.innerHTML = tr.frame != null && tr.total ? `${tr.frame}/${tr.total}` : "--";
+  else big.innerHTML = sc ? `${fmt(sc.total)}<small>″</small>` : "--";
+  big.classList.toggle("none", tr ? !(tr.frame != null && tr.total) : !sc);
+  // pictures: the sky (and on its side the last sub beside it, both whole)
+  const land = document.documentElement.classList.contains("land"), id = encodeURIComponent(r.id);
+  const pic = (box, src, cap) => {
+    box.hidden = !src; if (!src) return;
+    const img = box.querySelector("img");
+    if (img.getAttribute("src") !== src) img.setAttribute("src", src);
+    box.querySelector(".cap").textContent = cap;
+  };
+  const i = r.skyInfo || {}, t = i.image_ts || i.ts;
+  pic(q(".tp.sub"), land && r.subAt ? `sub/${id}.jpg?at=${r.subAt}` : null, r.subAt ? "Last sub, " + elapsed(nowS() - r.subAt) + " ago" : "");
+  pic(q(".tp.sky"), r.skyAt ? `sky/large/${id}.jpg?at=${r.skyAt}` : null, i.ok === false ? "All-sky camera not answering" : t ? "Sky, " + elapsed(nowS() - t) + " old" : "Sky");
+  q(".tpics").hidden = q(".tp.sub").hidden && q(".tp.sky").hidden;
+  const th = s.thresholds || {};
+  q(".tl span:first-child").textContent = tr ? "Star size" : "Last 10 minutes";
+  q(".lim").textContent = !tr && th.warn != null ? `warn ${fmt(th.warn)}″ · alert ${fmt(th.alert)}″` : "";
+  drawPlan(q(".plan"), s);
+  const line = [];
+  if (tr) {
+    line.push(`<span>Stars <b>${tr.stars ?? "–"}</b></span>`, `<span>Size <b>${tr.star_size != null ? fmt(tr.star_size, 1) + "″" : "–"}</b></span>`);
+    if (tr.remaining_s != null && s.armed) line.push(`<span>Left <b>${elapsed(tr.remaining_s)}</b></span>`);
+  } else if (sc) {
+    line.push(`<span class="ra">RA <b>${fmt(sc.ra)}</b></span>`, `<span class="dec">Dec <b>${fmt(sc.dec)}</b></span>`);
+    if (sc.peak != null) line.push(`<span>Peak <b>${fmt(sc.peak)}</b></span>`);
+    if (s.snr != null) line.push(`<span>SNR <b>${Math.round(s.snr)}</b></span>`);
+  }
+  q(".tline").innerHTML = line.join("");
+  el.setAttribute("aria-label", tr ? `${r.name}: ${stateText(r, e)}, frame ${tr.frame ?? "–"} of ${tr.total ?? "–"}`
+    : `${r.name}: ${stateText(r, e)}, total ${sc ? fmt(sc.total) : "no data"}`);
+  drawSpark(q("canvas"), r);
+}
+// The sidebar (tablets on their side): a line per rig with its level, state and figure
+function drawSide() {
+  if (!document.documentElement.classList.contains("land")) return;
+  $("sideAll").setAttribute("aria-current", openRig ? "false" : "true");
+  for (const id of order) {
+    const r = rig(id), b = r.side; if (!b) continue;
+    const s = r.state || {}, e = effective(r), sc = s.screen, tr = s.kind === "tracker" ? (s.tracker || {}) : null;
+    b.className = e.level;
+    b.setAttribute("aria-current", openRig === id ? "true" : "false");
+    b.querySelector(".n").textContent = r.name;
+    b.querySelector(".s").textContent = e.note || (["warn", "alert"].includes(e.level) && s.reason_text) || STATE_LABEL[s.state] || s.state || "Waiting for data";
+    b.querySelector(".f").textContent = tr ? (tr.frame != null && tr.total ? `${tr.frame}/${tr.total}` : "") : sc ? fmt(sc.total) : "";
+  }
+}
+$("sideAll").addEventListener("click", () => { if (openRig) closeDetail(); });
 function moreText(s, sc) {
   const out = [], add = (k, v) => out.push(`<span>${k} <b>${v}</b></span>`);
   const a = s.app, tr = s.kind === "tracker" ? (s.tracker || {}) : null;
@@ -584,6 +763,10 @@ function drawDetail() {
     stat("Alerts", s.armed ? "Armed" : "Off") +
     appStats(s.app) + dewStat(s.dew) + relayStat(s.relay);
   drawGraph(r);
+  if (isTab()) {
+    $("dLim").textContent = th.warn != null ? `warn ${fmt(th.warn)}″ · alert ${fmt(th.alert)}″` : "";
+    drawSpark($("dTrend"), r);
+  }
 }
 const LEGEND_GUIDED = `<span><i style="background:var(--ra)"></i>RA</span><span><i style="background:var(--dec)"></i>Dec</span><span><i style="background:#ffffff22;height:9px"></i>dither / settle</span>`;
 function drawTrackerDetail(r, s) {
@@ -757,6 +940,7 @@ const dirty = new Set();
 function render() {
   for (const id of order) drawRow(rig(id));    // cheap; also keeps the elapsed times counting
   if (openRig) { drawDetail(); if (dirty.has(openRig)) drawSky(); }
+  drawSide();
   dirty.clear();
   // connection, banner, title
   const online = bridgeOnline();
