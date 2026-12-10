@@ -1,6 +1,6 @@
 # Changes
 
-## 1.0.0 (… December 2026)
+## 1.0.0 (10 December 2026)
 
 With Mac app `mac-v1.0.0`, Windows app `win-v1.0.0` and iPhone app 1.0.
 
