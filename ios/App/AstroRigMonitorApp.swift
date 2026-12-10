@@ -44,6 +44,7 @@ struct AstroRigMonitorApp: App {
                 .environmentObject(reg)
                 .onOpenURL { _ in }          // astrorigmonitor://open from the Live Activity
         }
+        .commands { RigCommands() }
     }
 }
 
@@ -56,40 +57,69 @@ struct ContentView: View {
     @AppStorage("KeepScreenOn") private var keepOn = false
     @AppStorage("NightMode") private var night = false
 
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @AppStorage("Sidebar") private var sidebar = true
+    @State private var selection: String? = "all"
+    @State private var path: [String] = []
+    @State private var columns: NavigationSplitViewVisibility = .all
+
+    private var useSidebar: Bool { sizeClass == .regular && sidebar && (reg.pageURL != nil || reg.demo) }
+
     var body: some View {
-        NavigationStack {
-            Group {
-                if reg.pageURL == nil && !reg.demo {
-                    Welcome(openSettings: { showSettings = true }, tryDemo: { reg.demo = true })
-                } else {
-                    OverviewView(openSettings: { showSettings = true })
-                }
-            }
-            .navigationDestination(for: String.self) { RigDetailView(id: $0) }
-            .navigationTitle("Rig Monitor")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) { LinkDot(link: feed.isDemo && !feed.showsDemo ? .live : feed.link, demo: feed.showsDemo) }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Toggle(isOn: $keepOn) { Label("Keep screen on", systemImage: "iphone") }
-                        Toggle(isOn: $night) { Label("Night mode", systemImage: "moon") }
-                        if !reg.demo, reg.pageURL != nil {
-                            Button { showWeb = true } label: { Label("Open the web page", systemImage: "safari") }
+        Group {
+            if useSidebar {     // iPad: the rigs in a sidebar, the dashboard or a rig beside it
+                NavigationSplitView(columnVisibility: $columns) {
+                    RigSidebar(selection: $selection)
+                } detail: {
+                    NavigationStack(path: $path) {
+                        Group {
+                            if let id = selection, id != "all" {
+                                RigDetailView(id: id).id(id)
+                            } else {
+                                OverviewView(openSettings: { showSettings = true })
+                                    .navigationTitle("All Rigs")
+                            }
                         }
-                        Button { showSettings = true } label: { Label("Settings", systemImage: "gearshape") }
-                    } label: {
-                        Image(systemName: "ellipsis.circle")
+                        .navigationDestination(for: String.self) { RigDetailView(id: $0) }
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar { toolbarItems }
+                        .toolbarBackground(Theme.bg, for: .navigationBar)
                     }
-                    .accessibilityLabel("More")
+                }
+                .environment(\.selectRig) { id in path = []; selection = id }
+                // sidebar shown in landscape, tucked away in portrait (the button at the top brings it back)
+                .onGeometryChange(for: Bool.self) { $0.size.width > $0.size.height } action: { wide in
+                    columns = wide ? .all : .detailOnly
+                }
+            } else {
+                NavigationStack(path: $path) {
+                    Group {
+                        if reg.pageURL == nil && !reg.demo {
+                            Welcome(openSettings: { showSettings = true }, tryDemo: { reg.demo = true })
+                        } else {
+                            OverviewView(openSettings: { showSettings = true })
+                        }
+                    }
+                    .navigationDestination(for: String.self) { RigDetailView(id: $0) }
+                    .navigationTitle("Rig Monitor")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar { toolbarItems }
+                    .toolbarBackground(Theme.bg, for: .navigationBar)
                 }
             }
-            .toolbarBackground(Theme.bg, for: .navigationBar)
-            .sheet(isPresented: $showSettings) {
-                SettingsView().environmentObject(reg)
-                    .presentationSizing(.page)      // on iPad, tall enough to show every section without scrolling
-            }
-            .sheet(isPresented: $showWeb) { WebSheet(url: reg.pageURL) }
+        }
+        .sheet(isPresented: $showSettings) {
+            SettingsView().environmentObject(reg)
+                .presentationSizing(.page)      // on iPad, tall enough to show every section without scrolling
+        }
+        .sheet(isPresented: $showWeb) { WebSheet(url: reg.pageURL) }
+        .onReceive(NotificationCenter.default.publisher(for: .armRefresh)) { _ in connect() }
+        .onReceive(NotificationCenter.default.publisher(for: .armSettings)) { _ in showSettings = true }
+        .onReceive(NotificationCenter.default.publisher(for: .armShowRig)) { note in
+            guard let i = note.object as? Int else { return }
+            let id = i == 0 ? nil : (i <= feed.rigs.count ? feed.rigs[i - 1].id : nil)
+            if i > 0 && id == nil { return }
+            if useSidebar { path = []; selection = id ?? "all" } else { path = id.map { [$0] } ?? [] }
         }
         .environmentObject(feed)
         .tint(Theme.green)
@@ -109,6 +139,26 @@ struct ContentView: View {
 
     private func connect() {
         feed.start(url: reg.pageURL, demo: reg.demo)
+    }
+
+    @ToolbarContentBuilder private var toolbarItems: some ToolbarContent {
+        ToolbarItem(placement: .topBarLeading) { LinkDot(link: feed.isDemo && !feed.showsDemo ? .live : feed.link, demo: feed.showsDemo) }
+        ToolbarItem(placement: .topBarTrailing) {
+            Menu {
+                Toggle(isOn: $keepOn) { Label("Keep screen on", systemImage: "iphone") }
+                Toggle(isOn: $night) { Label("Night mode", systemImage: "moon") }
+                if sizeClass == .regular {
+                    Toggle(isOn: $sidebar) { Label("Show sidebar", systemImage: "sidebar.left") }
+                }
+                if !reg.demo, reg.pageURL != nil {
+                    Button { showWeb = true } label: { Label("Open the web page", systemImage: "safari") }
+                }
+                Button { showSettings = true } label: { Label("Settings", systemImage: "gearshape") }
+            } label: {
+                Image(systemName: "ellipsis.circle")
+            }
+            .accessibilityLabel("More")
+        }
     }
 }
 

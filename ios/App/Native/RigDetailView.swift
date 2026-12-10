@@ -532,37 +532,58 @@ struct WideDetail: View {
         let subURL = feed.subURL(rig), skyURL = feed.skyURL(rig)
         let pics = subURL != nil || skyURL != nil
         if let s = rig.state, s.isTracker {
-            if pics {
+            if pics && landscape {
                 HStack(alignment: .top, spacing: 16) {
-                    VStack(spacing: 14) { TrackerCard(s: s, history: rig.history, now: now, columns: 3, chartHeight: graphH * 0.6) }
+                    TrackerCard(s: s, history: rig.history, now: now, columns: 3, chartHeight: max(240, size.height - 500))
                         .frame(maxWidth: .infinity)
-                    pictures(subURL, skyURL).frame(width: size.width * (landscape ? 0.34 : 0.40))
+                    pictures(subURL, skyURL, row: false).frame(width: size.width * 0.32)
                 }
+            } else if pics {
+                pictures(subURL, skyURL, row: true)
+                TrackerCard(s: s, history: rig.history, now: now, columns: 3, chartHeight: max(200, graphH - 380))
             } else {
                 TrackerCard(s: s, history: rig.history, now: now, columns: 3, chartHeight: graphH)
             }
+        } else if pics && landscape {
+            // landscape: graph over the trend and figures, the last sub over the sky beside them
+            HStack(alignment: .top, spacing: 16) {
+                VStack(spacing: 16) {
+                    GuideGraph(history: rig.history, screen: rig.state?.screen,
+                               height: max(240, size.height - 520))
+                    HStack(alignment: .top, spacing: 16) {
+                        TrendCard(rig: rig).frame(maxWidth: .infinity)
+                        GuidingFacts(s: rig.state, now: now, fill: true).frame(maxWidth: .infinity)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity)
+                pictures(subURL, skyURL, row: false).frame(width: size.width * 0.30)
+            }
+        } else if pics {
+            // portrait: graph, the two pictures side by side, then the trend and figures
+            GuideGraph(history: rig.history, screen: rig.state?.screen,
+                       height: max(240, size.height - 860))
+            pictures(subURL, skyURL, row: true)
+            HStack(alignment: .top, spacing: 16) {
+                TrendCard(rig: rig).frame(maxWidth: .infinity)
+                GuidingFacts(s: rig.state, now: now, fill: true).frame(maxWidth: .infinity)
+            }
+            .fixedSize(horizontal: false, vertical: true)
         } else {
             GuideGraph(history: rig.history, screen: rig.state?.screen, height: graphH)
             HStack(alignment: .top, spacing: 16) {
-                if pics {
-                    VStack(spacing: 16) {
-                        TrendCard(rig: rig).frame(height: 190)
-                        GuidingFacts(s: rig.state, now: now)
-                    }
-                    .frame(maxWidth: .infinity)
-                    pictures(subURL, skyURL).frame(width: size.width * (landscape ? 0.34 : 0.40))
-                } else {
-                    TrendCard(rig: rig).frame(maxWidth: .infinity)
-                    GuidingFacts(s: rig.state, now: now, fill: true).frame(maxWidth: .infinity)
-                }
+                TrendCard(rig: rig).frame(maxWidth: .infinity)
+                GuidingFacts(s: rig.state, now: now, fill: true).frame(maxWidth: .infinity)
             }
             .fixedSize(horizontal: false, vertical: true)
         }
     }
 
     /// The last sub over the sky picture, each tappable for full screen.
-    private func pictures(_ subURL: URL?, _ skyURL: URL?) -> some View {
+    private func pictures(_ subURL: URL?, _ skyURL: URL?, row: Bool) -> some View {
         Card {
+            let layout = row ? AnyLayout(HStackLayout(alignment: .top, spacing: 16)) : AnyLayout(VStackLayout(spacing: 14))
+            layout {
             if let url = subURL, let at = rig.subAt {
                 PicTile(url: url, caption: "Last sub, \(elapsed(now - at)) ago", what: "Last sub picture, full screen") { subFull = true }
                     .fullScreenCover(isPresented: $subFull) { SkyFullView(url: url) }
@@ -571,6 +592,7 @@ struct WideDetail: View {
                 PicTile(url: url, caption: skyCaption(rig.skyInfo, now: now), warn: rig.skyInfo?.ok == false,
                         what: "All-sky picture, full screen") { skyFull = true }
                     .fullScreenCover(isPresented: $skyFull) { SkyFullView(url: url) }
+            }
             }
         }
     }

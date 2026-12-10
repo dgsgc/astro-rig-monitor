@@ -30,6 +30,7 @@ struct OverviewView: View {
                                 RigCard(rig: rig, beat: feed.heartbeat?.ts, now: now, labelWidth: labelWidth)
                             }
                             .buttonStyle(.plain)
+                            .rigContextMenu(rig)
                         }
                     }
                     if !feed.rigs.isEmpty {
@@ -40,6 +41,7 @@ struct OverviewView: View {
                 .padding(.bottom, 24)
                 .onPreferenceChange(LabelWidthKey.self) { w in labelWidth = w > 0 ? ceil(w) : nil }
             }
+            .refreshable { NotificationCenter.default.post(name: .armRefresh, object: nil) }
             }
         }
         .background(Theme.bg)

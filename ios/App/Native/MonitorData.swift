@@ -202,6 +202,7 @@ final class MonitorFeed: ObservableObject {
     }
 
     func skyURL(_ rig: RigEntry, large: Bool = true) -> URL? {
+        if demo != nil, rig.skyAt != nil { return Bundle.main.url(forResource: "demo-sky", withExtension: "jpg") }
         guard let base, let at = rig.skyAt else { return nil }
         let id = rig.id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? rig.id
         return URL(string: "sky/\(large ? "large/" : "")\(id).jpg?at=\(Int(at))", relativeTo: base)
@@ -209,6 +210,7 @@ final class MonitorFeed: ObservableObject {
 
     /// A preview of the rig's last light frame (N.I.N.A. rigs with nina_url).
     func subURL(_ rig: RigEntry) -> URL? {
+        if demo != nil, rig.subAt != nil { return Bundle.main.url(forResource: "demo-sub-\(rig.id)", withExtension: "jpg") }
         guard let base, let at = rig.subAt else { return nil }
         let id = rig.id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? rig.id
         return URL(string: "sub/\(id).jpg?at=\(Int(at))", relativeTo: base)

@@ -40,6 +40,13 @@ final class DemoFeed {
         // the tracker's star size per frame so far (the monitor sends this as the tracker's history)
         let sizes: [Any] = (0..<12).map { i in 7.4 + Double(i) * 0.03 + noise(0.12) }
         send(["t": "history", "rig": "tracker", "d": ["kind": "tracker", "size": sizes, "ra": [], "dec": [], "dither": []]])
+        // pictures, from the app's own demo files (MonitorFeed.skyURL / subURL)
+        let t = Date().timeIntervalSince1970
+        for id in ["refractor", "newtonian", "rc8", "tracker"] {
+            send(["t": "sky", "rig": id, "at": t - 90])
+            send(["t": "sky_info", "rig": id, "d": ["ok": true, "image_ts": t - 90, "ts": t - 90]])
+        }
+        for id in ["refractor", "newtonian", "rc8"] { send(["t": "sub", "rig": id, "at": t - 260]) }
         tick()
         timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
@@ -105,7 +112,7 @@ final class DemoFeed {
                         "last_af": ["ts": now - 5200, "ok": true, "hfr": 1.46]]
             } else if k == 2 {          // an ASIAIR with a colour camera: no filter wheel
                 plan = ["link": "up", "activity": NSNull(), "filter": NSNull(), "exposure_s": 180,
-                        "plan": ["target": "M 42", "target_done": 31, "target_total": 40, "done": 31, "total": 40,
+                        "plan": ["target": "Crescent Nebula", "target_done": 31, "target_total": 40, "done": 31, "total": 40,
                                  "target_index": 1, "targets": 1, "finished": false]]
             }
             let screen: [String: Any] = ["total": total, "ra": ra, "dec": dec,

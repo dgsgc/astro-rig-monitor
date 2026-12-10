@@ -9,6 +9,7 @@ struct RigGrid: View {
     @EnvironmentObject var feed: MonitorFeed
     var now: Double
     var height: CGFloat         // what the grid may fill
+    @Environment(\.selectRig) private var selectRig
 
     var body: some View {
         let n = feed.rigs.count
@@ -17,10 +18,20 @@ struct RigGrid: View {
         let h = max(170, (height - gap * CGFloat(rows - 1)) / CGFloat(rows))
         LazyVGrid(columns: [GridItem(.flexible(), spacing: gap), GridItem(.flexible(), spacing: gap)], spacing: gap) {
             ForEach(feed.rigs) { rig in
-                NavigationLink(value: rig.id) {
-                    GridRigCard(rig: rig, beat: feed.heartbeat?.ts, now: now, height: h)
+                Group {
+                    if let selectRig {          // the sidebar is showing: pick the rig there
+                        Button { selectRig(rig.id) } label: {
+                            GridRigCard(rig: rig, beat: feed.heartbeat?.ts, now: now, height: h)
+                        }
+                    } else {
+                        NavigationLink(value: rig.id) {
+                            GridRigCard(rig: rig, beat: feed.heartbeat?.ts, now: now, height: h)
+                        }
+                    }
                 }
                 .buttonStyle(.plain)
+                .hoverEffect(.highlight)
+                .rigContextMenu(rig)
             }
         }
     }
