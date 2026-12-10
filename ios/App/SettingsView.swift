@@ -59,6 +59,15 @@ struct SettingsView: View {
                 } footer: {
                     Text("Made-up rigs on the main screen, to try the app without a monitor. With demo mode on, Live Activity → Show a sample puts made-up rigs on the Lock Screen.")
                 }
+                Section {
+                    Link(destination: URL(string: "https://astroimagingtools.com/arm")!) {
+                        Label("astroimagingtools.com/arm", systemImage: "safari")
+                    }
+                } header: {
+                    Text("The monitor")
+                } footer: {
+                    Text("This app shows what the free Astro Rig Monitor sees. It runs on a Mac, Windows PC, Raspberry Pi or NAS on your network: download it, set up your rigs and how to reach it, and read the guides there.")
+                }
             }
             .tint(Theme.green)
             .navigationTitle("Settings")

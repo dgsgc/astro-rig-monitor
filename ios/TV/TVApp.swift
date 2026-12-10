@@ -850,6 +850,15 @@ struct SettingsTab: View {
                 Section("Alerts") {
                     Toggle("Full Screen on ALERT", isOn: $alertCover)
                 }
+                Section("The monitor") {
+                    HStack(alignment: .center, spacing: 28) {
+                        QRCode(text: "https://astroimagingtools.com/arm").frame(width: 130, height: 130)
+                        Text("This app shows what the free Astro Rig Monitor sees. It runs on a Mac, Windows PC, Raspberry Pi or NAS on your network. Get it and its guides at astroimagingtools.com/arm (scan the code with your phone).")
+                            .font(.caption).foregroundStyle(Theme.text2).fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.vertical, 8)
+                    .focusable()
+                }
                 Section { } footer: {
                     Text("Nothing here changes a rig. Arm and Disarm only switch alerts.\nAstro Rig Monitor for Apple TV \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
                 }
