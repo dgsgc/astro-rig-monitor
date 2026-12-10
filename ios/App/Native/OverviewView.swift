@@ -25,12 +25,17 @@ struct OverviewView: View {
                     if width == .regular {      // iPad: 2 × 2 dashboard filling the screen, like the web page on a desktop
                         RigGrid(now: now, height: geo.size.height - 80 - (feed.showsDemo ? 70 : 0))
                     } else {
-                        ForEach(feed.rigs) { rig in
-                            NavigationLink(value: rig.id) {
-                                RigCard(rig: rig, beat: feed.heartbeat?.ts, now: now, labelWidth: labelWidth)
+                        // phone: one card per row; on its side, two across so the rows aren't mostly empty
+                        let across = geo.size.width > geo.size.height ? 2 : 1
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: across), spacing: 12) {
+                            ForEach(feed.rigs) { rig in
+                                NavigationLink(value: rig.id) {
+                                    RigCard(rig: rig, beat: feed.heartbeat?.ts, now: now, labelWidth: labelWidth)
+                                        .frame(maxHeight: .infinity)
+                                }
+                                .buttonStyle(.plain)
+                                .rigContextMenu(rig)
                             }
-                            .buttonStyle(.plain)
-                            .rigContextMenu(rig)
                         }
                     }
                     if !feed.rigs.isEmpty {

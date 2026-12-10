@@ -33,6 +33,10 @@ struct RigDetailView: View {
                         if wide {
                             WideDetail(rig: rig, now: now, size: geo.size, subFull: $subFull, skyFull: $skyFull)
                         } else {
+                        // a phone on its side: the graph and the pictures next to each other
+                        let sideways = geo.size.width > geo.size.height
+                        let lay = sideways ? AnyLayout(HStackLayout(alignment: .top, spacing: 14)) : AnyLayout(VStackLayout(spacing: 14))
+                        lay {
                         if let s = rig.state, s.isTracker {
                             TrackerCard(s: s, history: rig.history, now: now)
                         } else {
@@ -55,6 +59,7 @@ struct RigDetailView: View {
                                     }
                                 }
                             }
+                        }
                         }
                         if rig.state?.isTracker != true {
                             GuidingFacts(s: rig.state, now: now)
@@ -410,7 +415,7 @@ func skyCaption(_ info: SkyInfo?, now: Double) -> String {
     return "Sky"
 }
 
-/// A picture half the card wide, cropped to 4:3, with its caption under it.
+/// A picture half the card wide, whole on a 4:3 black ground, with its caption under it.
 struct PicTile: View {
     var url: URL
     var caption: String
@@ -423,7 +428,7 @@ struct PicTile: View {
                 Color.black.aspectRatio(4 / 3, contentMode: .fit)
                     .overlay {
                         AsyncImage(url: url) { phase in
-                            if let img = phase.image { img.resizable().scaledToFill() }
+                            if let img = phase.image { img.resizable().scaledToFit() }    // the whole picture, never cropped
                             else { ProgressView().tint(Theme.muted) }
                         }
                     }
