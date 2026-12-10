@@ -14,6 +14,7 @@ struct MonitorSection: View {
     @Binding var scanning: Bool
     var use: (String) -> Void
     @State private var changing = false
+    @State private var waited = false     // searched long enough to say none was found
     @FocusState private var typing: Bool
 
     private var chosen: Bool { !reg.monitor.trimmingCharacters(in: .whitespaces).isEmpty }
@@ -118,6 +119,8 @@ struct MonitorSection: View {
                         ProgressView()
                         Text("Looking on this WiFi…").foregroundStyle(.secondary)
                     }
+                    .task { try? await Task.sleep(for: .seconds(8)); waited = true }
+                    if waited { NoMonitorNote() }
                 }
             }
             Button { scanning = true } label: {
@@ -182,5 +185,19 @@ private struct GreenLabel: View {
         } icon: {
             Image(systemName: icon).foregroundStyle(Theme.green)
         }
+    }
+}
+
+/// Shown when no monitor answers on this network: the app needs the monitor running on a computer.
+struct NoMonitorNote: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("No monitor found on this network.").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text)
+            Text("This app needs the free Astro Rig Monitor running on a Mac, Windows PC, Raspberry Pi or NAS on your network.")
+                .font(.footnote).foregroundStyle(Theme.text2).fixedSize(horizontal: false, vertical: true)
+            Link("Get it at astroimagingtools.com/arm", destination: URL(string: "https://astroimagingtools.com/arm")!)
+                .font(.footnote.weight(.semibold)).foregroundStyle(Theme.green)
+        }
+        .padding(.vertical, 4)
     }
 }

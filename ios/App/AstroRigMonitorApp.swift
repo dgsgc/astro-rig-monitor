@@ -220,10 +220,12 @@ struct Welcome: View {
         VStack(spacing: 18) {
             AppBadge(size: 72)
             Text("Astro Rig Monitor").font(.title2.weight(.bold)).foregroundStyle(Theme.text)
-            Text("Your guiding at a glance, with alerts when it goes wrong. Connect to the Astro Rig Monitor running on your Mac, PC or Raspberry Pi.")
+            Text("Your guiding at a glance, with alerts when it goes wrong. It needs the free Astro Rig Monitor running on your Mac, PC, Raspberry Pi or NAS.")
                 .multilineTextAlignment(.center).foregroundStyle(Theme.text2)
             Button("Connect to my monitor", action: openSettings).buttonStyle(.borderedProminent).tint(Theme.green)
             Button("Try the demo", action: tryDemo).foregroundStyle(Theme.text2)
+            Link("No monitor yet? It's free: astroimagingtools.com/arm", destination: URL(string: "https://astroimagingtools.com/arm")!)
+                .font(.footnote).foregroundStyle(Theme.muted).padding(.top, 8)
         }
         .padding(28)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

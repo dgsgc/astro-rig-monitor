@@ -6,6 +6,7 @@
 
 import SwiftUI
 import Charts
+import CoreImage.CIFilterBuiltins
 
 @main struct RigMonitorTV: App {
     @StateObject private var feed = MonitorFeed()
@@ -111,6 +112,7 @@ struct ChooseMonitor: View {
     @AppStorage("Demo") private var demo = false
     @State private var typed = ""
     @State private var wrong = false
+    @State private var waited = false
 
     var body: some View {
         HStack(alignment: .top, spacing: 80) {
@@ -126,10 +128,23 @@ struct ChooseMonitor: View {
                 Text("Choose your monitor").font(.title3.bold())
                 if finder.found.isEmpty {
                     HStack(spacing: 16) {
-                        ProgressView()
-                        Text(finder.problem ?? "Looking on your network…").foregroundStyle(Theme.text2)
+                        if !waited { ProgressView() }
+                        Text(finder.problem ?? (waited ? "Still looking on your network…" : "Looking on your network…")).foregroundStyle(Theme.text2)
                     }
                     .font(.callout)
+                    .task { try? await Task.sleep(for: .seconds(8)); waited = true }
+                    if waited {
+                        HStack(alignment: .center, spacing: 28) {
+                            QRCode(text: "https://astroimagingtools.com/arm").frame(width: 150, height: 150)
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text("No monitor found on this network.").font(.callout.weight(.semibold))
+                                Text("This app needs the free Astro Rig Monitor running on a Mac, Windows PC, Raspberry Pi or NAS on your network. Get it at astroimagingtools.com/arm (scan the code with your phone).")
+                                    .font(.caption).foregroundStyle(Theme.text2)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                        .padding(20).background(Theme.row, in: RoundedRectangle(cornerRadius: 16))
+                    }
                 }
                 ForEach(finder.found) { m in
                     Button {
@@ -140,12 +155,13 @@ struct ChooseMonitor: View {
                 }
                 Text("Or type its address, as shown in the Mac or Windows menu (More → Open on Phone):")
                     .font(.callout).foregroundStyle(Theme.text2)
+                    .fixedSize(horizontal: false, vertical: true)
                 TextField("192.168.1.10:8080", text: $typed)
                     .keyboardType(.URL)
                     .onSubmit(useTyped)
                 Button("Connect", action: useTyped)
                 if wrong { Text("That isn't an address.").foregroundStyle(Theme.amber).font(.callout) }
-                Divider().padding(.vertical, 10)
+                Divider().padding(.vertical, 4)
                 Button("Try the Demo") { demo = true }
                 Text("Made-up rigs, to see how it looks.").font(.caption).foregroundStyle(Theme.muted)
             }
@@ -876,5 +892,24 @@ struct AlertCover: View {
             }
             .padding(80)
         }
+    }
+}
+
+/// A QR code for a web address, black on white (the Apple TV has no browser: the phone opens it).
+struct QRCode: View {
+    let text: String
+    var body: some View {
+        if let img = Self.make(text) {
+            Image(uiImage: img).interpolation(.none).resizable().scaledToFit()
+                .padding(10).background(.white, in: RoundedRectangle(cornerRadius: 8))
+        }
+    }
+    static func make(_ text: String) -> UIImage? {
+        let f = CIFilter.qrCodeGenerator()
+        f.message = Data(text.utf8)
+        f.correctionLevel = "M"
+        guard let out = f.outputImage,
+              let cg = CIContext().createCGImage(out, from: out.extent) else { return nil }
+        return UIImage(cgImage: cg)
     }
 }
