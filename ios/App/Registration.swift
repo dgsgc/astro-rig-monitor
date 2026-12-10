@@ -14,7 +14,15 @@ final class Registration: ObservableObject {
         didSet { UserDefaults.standard.set(monitor, forKey: "Monitor") }
     }
     @Published var status = "Not registered yet"
-    @Published var lastOK: Date?
+    /// Last time the monitor took this device's registration; kept between launches.
+    @Published var lastOK: Date? {
+        didSet { UserDefaults.standard.set(lastOK, forKey: "LastOK") }
+    }
+    /// A registration is on its way, or the last one failed (the status says why).
+    @Published var registering = false
+    /// What happened when the Live Activity was started here (kept apart from the registration status).
+    @Published var liveNote: String?
+    @Published var failed = false
     @Published var running: [String] = []
     /// Ordinary notifications as well as the Live Activity: "off", "alert", or "warn" (WARN and ALERT).
     @Published var alerts: String {
@@ -45,6 +53,8 @@ final class Registration: ObservableObject {
         monitor = UserDefaults.standard.string(forKey: "Monitor") ?? built
         alerts = UserDefaults.standard.string(forKey: "Alerts") ?? "off"
         demo = UserDefaults.standard.bool(forKey: "Demo")
+        lastOK = UserDefaults.standard.object(forKey: "LastOK") as? Date
+        if lastOK != nil { status = "Registered with the monitor" }
     }
 
     var pageURL: URL? {
@@ -150,9 +160,9 @@ final class Registration: ObservableObject {
                                            content: .init(state: empty, staleDate: nil), pushType: .token)
             byHand.insert(act.id)
             watch(act)
-            status = "Started; the monitor fills it in within a few seconds"
+            liveNote = sample ? "Sample started: lock the screen to see it" : "Started; the monitor fills it in within a few seconds"
         } catch {
-            status = "Couldn't start: \(error.localizedDescription)"
+            liveNote = "Couldn't start: \(error.localizedDescription)"
         }
     }
 
@@ -165,9 +175,11 @@ final class Registration: ObservableObject {
 
     private func send(_ extra: [String: Any]) async {
         guard let base = pageURL, let url = URL(string: "api/ios/register", relativeTo: base) else {
-            status = "Set the monitor's address first"
+            status = "Not registered yet"      // nothing chosen yet: not a failure
             return
         }
+        registering = true
+        defer { registering = false }
         var body = extra
         body["device"] = UIDevice.current.identifierForVendor?.uuidString ?? "unknown"
         body["name"] = UIDevice.current.name
@@ -182,14 +194,18 @@ final class Registration: ObservableObject {
             let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
             if code == 200 {
                 lastOK = Date()
+                failed = false
                 status = "Registered with the monitor"
             } else if code == 404 || code == 400 {
-                status = "This monitor doesn't take iPhone registrations: it needs version 0.3.8 or later with [ios] in its settings"
+                failed = true
+                status = "This monitor doesn't take app registrations: it needs version 0.3.8 or later with [ios] in its settings"
             } else {
                 let text = String(data: data, encoding: .utf8) ?? ""
+                failed = true
                 status = "The monitor said \(code)" + (text.hasPrefix("{") ? ": \(text.prefix(120))" : "")
             }
         } catch {
+            failed = true
             status = "Can't reach the monitor: \(error.localizedDescription)"
         }
     }

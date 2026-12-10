@@ -11,53 +11,7 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    ForEach(finder.found) { m in
-                        Button { use(m.url.absoluteString) } label: {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(m.name).foregroundStyle(Theme.text)
-                                    Text(m.url.absoluteString).font(.caption).foregroundStyle(Theme.muted)
-                                }
-                                Spacer()
-                                if same(m.url.absoluteString, reg.monitor) {
-                                    Image(systemName: "checkmark").foregroundStyle(Theme.green)
-                                }
-                            }
-                        }
-                    }
-                    if finder.found.isEmpty {
-                        if let p = finder.problem {
-                            Text(p).font(.footnote).foregroundStyle(.orange)
-                        } else {
-                            HStack(spacing: 8) {
-                                ProgressView()
-                                Text("Looking on this network…").foregroundStyle(.secondary)
-                            }
-                        }
-                    }
-                    Button { scanning = true } label: { Label("Scan the QR code", systemImage: "qrcode.viewfinder").foregroundStyle(Theme.green) }
-                } header: {
-                    Text("Find your monitor")
-                } footer: {
-                    Text("Monitors on this WiFi show up here (monitor 0.3.10 or later). Or scan the code from the monitor's menu: Open on Phone. Or type the address below.")
-                }
-                Section {
-                    TextField("http://192.168.1.10:8080", text: $address)
-                        .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
-                        .onSubmit(save)
-                } header: {
-                    Text("Monitor")
-                } footer: {
-                    Text("The address of your monitor's web page, on your home network or Tailscale. Registering needs that network once; after that the Live Activity updates anywhere.")
-                }
-                Section {
-                    Button("Register with the monitor") { save() }
-                    LabeledContent("Status", value: reg.status)
-                    if let t = reg.lastOK {
-                        LabeledContent("Last registered", value: t.formatted(date: .abbreviated, time: .shortened))
-                    }
-                }
+                MonitorSection(address: $address, finder: finder, scanning: $scanning, use: use)
                 Section {
                     Toggle("Notify on ALERT", isOn: Binding(
                         get: { reg.alerts != "off" },
@@ -90,6 +44,9 @@ struct SettingsView: View {
                     } else {
                         Button("Stop", role: .destructive) { Task { await reg.stopAll() } }
                     }
+                    if let note = reg.liveNote {
+                        Text(note).font(.footnote).foregroundStyle(Theme.muted)
+                    }
                 } header: {
                     Text("Live Activity")
                 } footer: {
@@ -106,7 +63,7 @@ struct SettingsView: View {
             .tint(Theme.green)
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { save(); dismiss() } } }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { if typedNew { save() }; dismiss() } } }
             .onAppear { address = reg.monitor; finder.start() }
             .onDisappear { finder.stop() }
             .sheet(isPresented: $scanning) { QRScanSheet { use($0) } }
@@ -124,8 +81,16 @@ struct SettingsView: View {
         return t(a) == t(b)
     }
 
+    /// Done registers only a newly typed address, not an untouched or empty one.
+    private var typedNew: Bool {
+        let a = address.trimmingCharacters(in: .whitespaces)
+        return !a.isEmpty && !same(a, reg.monitor)
+    }
+
     private func save() {
-        reg.monitor = address.trimmingCharacters(in: .whitespaces)
+        let a = address.trimmingCharacters(in: .whitespaces)
+        if !same(a, reg.monitor) { reg.lastOK = nil; reg.failed = false }   // a new monitor: not registered with it yet
+        reg.monitor = a
         Task { await reg.registerNow() }
     }
 }

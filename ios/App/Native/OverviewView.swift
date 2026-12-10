@@ -7,10 +7,12 @@ struct OverviewView: View {
     @EnvironmentObject var feed: MonitorFeed
     var openSettings: () -> Void
     @State private var labelWidth: CGFloat? = nil      // widest filter / "Subs" label showing, so bars line up
+    @Environment(\.horizontalSizeClass) private var width
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { _ in
             let now = feed.now
+            GeometryReader { geo in
             ScrollView {
                 VStack(spacing: 12) {
                     if feed.showsDemo { DemoBanner(openSettings: openSettings) }
@@ -20,19 +22,24 @@ struct OverviewView: View {
                         ProgressView("Connecting to the monitor…").tint(Theme.muted)
                             .foregroundStyle(Theme.muted).padding(.top, 60)
                     }
-                    ForEach(feed.rigs) { rig in
-                        NavigationLink(value: rig.id) {
-                            RigCard(rig: rig, beat: feed.heartbeat?.ts, now: now, labelWidth: labelWidth)
+                    if width == .regular {      // iPad: 2 × 2 dashboard filling the screen, like the web page on a desktop
+                        RigGrid(now: now, height: geo.size.height - 80 - (feed.showsDemo ? 70 : 0))
+                    } else {
+                        ForEach(feed.rigs) { rig in
+                            NavigationLink(value: rig.id) {
+                                RigCard(rig: rig, beat: feed.heartbeat?.ts, now: now, labelWidth: labelWidth)
+                            }
+                            .buttonStyle(.plain)
                         }
-                        .buttonStyle(.plain)
                     }
                     if !feed.rigs.isEmpty {
                         Footer(version: MonitorFeed.screenshotMode && feed.isDemo ? "1.0.0" : feed.version)
                     }
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, width == .regular ? 24 : 16)
                 .padding(.bottom, 24)
                 .onPreferenceChange(LabelWidthKey.self) { w in labelWidth = w > 0 ? ceil(w) : nil }
+            }
             }
         }
         .background(Theme.bg)

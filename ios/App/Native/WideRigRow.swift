@@ -1,0 +1,178 @@
+// iPad (and other wide windows): the rigs as a dashboard, like the web page on a desktop.
+// Two cards across (four rigs = 2 × 2), filling the screen; each card's text and figure grow with it.
+// A card, top to bottom: name and state beside the big figure, the all-sky picture (when the monitor
+// has one), the last 10 minutes with its limits, the plan, and a line of figures.
+
+import SwiftUI
+
+struct RigGrid: View {
+    @EnvironmentObject var feed: MonitorFeed
+    var now: Double
+    var height: CGFloat         // what the grid may fill
+
+    var body: some View {
+        let n = feed.rigs.count
+        let rows = max(1, Int(ceil(Double(n) / 2)))
+        let gap: CGFloat = 16
+        let h = max(170, (height - gap * CGFloat(rows - 1)) / CGFloat(rows))
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: gap), GridItem(.flexible(), spacing: gap)], spacing: gap) {
+            ForEach(feed.rigs) { rig in
+                NavigationLink(value: rig.id) {
+                    GridRigCard(rig: rig, beat: feed.heartbeat?.ts, now: now, height: h)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+}
+
+struct GridRigCard: View {
+    @EnvironmentObject var feed: MonitorFeed
+    var rig: RigEntry
+    var beat: Double?
+    var now: Double
+    var height: CGFloat
+
+    private func clamp(_ lo: CGFloat, _ v: CGFloat, _ hi: CGFloat) -> CGFloat { min(hi, max(lo, v)) }
+
+    var body: some View {
+        let row = RowInfo(rig.state, beat: beat, now: now)
+        let s = rig.state
+        let tracker = s?.isTracker ?? false
+        let sky = feed.skyURL(rig, large: false)
+        let h = height
+        GeometryReader { g in
+            let w = g.size.width
+            let pad = clamp(16, w * 0.04, 28)
+            HStack(spacing: 0) {
+                Rectangle().fill(Theme.stripe(row.look)).frame(width: 8)
+                VStack(alignment: .leading, spacing: clamp(8, h * 0.025, 16)) {
+                    // name and state, with the big figure beside them
+                    HStack(alignment: .top, spacing: 12) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(rig.name)
+                                .font(.system(size: clamp(22, min(h * 0.06, w * 0.06), 36), weight: .bold))
+                                .foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.7)
+                            StatusLine(row: row, state: s, now: now)
+                        }
+                        Spacer(minLength: 8)
+                        BigFigure(figure: row.figure, look: row.look,
+                                  size: clamp(44, min(h * 0.14, w * (row.figure?.contains("/") == true ? 0.13 : 0.17)), 120))
+                    }
+                    // the all-sky picture, when the monitor has one
+                    if let sky {
+                        Color.black
+                            .overlay {
+                                AsyncImage(url: sky) { phase in
+                                    if let img = phase.image { img.resizable().scaledToFill() }
+                                    else { ProgressView().tint(Theme.muted) }
+                                }
+                            }
+                            .overlay(alignment: .bottomLeading) {
+                                Text(skyCaption(rig.skyInfo, now: now)).font(.caption)
+                                    .foregroundStyle(Color(white: 0.87))
+                                    .padding(.horizontal, 8).padding(.vertical, 3)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .background(LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .top, endPoint: .bottom))
+                            }
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                            .frame(maxHeight: .infinity)
+                            .accessibilityHidden(true)
+                    }
+                    // the last 10 minutes
+                    if let t = rig.trend, !tracker {
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack {
+                                Text("Last 10 minutes")
+                                Spacer()
+                                if let th = s?.thresholds, let wv = th.warn, let a = th.alert {
+                                    Text(String(format: "warn %.2f″ · alert %.2f″", wv, a)).monospacedDigit()
+                                }
+                            }
+                            .font(.caption).foregroundStyle(Theme.muted)
+                            Sparkline(trend: t, warn: s?.thresholds?.warn, alert: s?.thresholds?.alert)
+                                .frame(minHeight: clamp(44, h * 0.12, 160),
+                                       maxHeight: sky == nil ? .infinity : clamp(44, h * 0.12, 160))
+                        }
+                        .frame(maxHeight: sky == nil ? .infinity : nil)
+                    } else if tracker, let tr = s?.tracker, let done = tr.frame, let total = tr.total, total > 0, sky == nil {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("This run").font(.caption).foregroundStyle(Theme.muted)
+                            PlanBar(fraction: Double(done) / Double(total), label: "\(done)/\(total)")
+                                .font(.subheadline.monospacedDigit())
+                        }
+                        .frame(maxHeight: .infinity, alignment: .center)
+                    }
+                    // the plan, and the figures behind the big one
+                    Group {
+                        if let s, tracker {
+                            TrackerFacts(s: s)
+                        } else if let target = s?.planTarget {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(target).foregroundStyle(Theme.text).lineLimit(1).truncationMode(.middle)
+                                planLine(s)
+                            }
+                        }
+                    }
+                    .font(.system(size: clamp(15, h * 0.035, 20)))
+                    if !tracker, let sc = s?.screen, row.look != "fault" {
+                        more(sc, s).font(.system(size: clamp(14, h * 0.03, 18)).monospacedDigit())
+                    }
+                }
+                .padding(pad)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            }
+        }
+        .frame(height: h)
+        .background(row.look == "alert" ? Theme.rowAlert : Theme.row)
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .contentShape(RoundedRectangle(cornerRadius: 16))
+        .accessibilityElement(children: .combine)
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+    }
+
+    /// The desktop page's extra line: RA, Dec, peak, SNR and star size, as far as they fit.
+    private func more(_ sc: RigState.Screen, _ s: RigState?) -> some View {
+        let ra = Fact2(label: "RA", value: sc.ra.map { String(format: "%.2f", $0) }, color: Theme.ra)
+        let dec = Fact2(label: "Dec", value: sc.dec.map { String(format: "%.2f", $0) }, color: Theme.dec)
+        let peak = Fact2(label: "Peak", value: sc.peak.map { String(format: "%.2f", $0) }, color: Theme.text2)
+        let snr = Fact2(label: "SNR", value: s?.snr.map { String(format: "%.0f", $0) }, color: Theme.text2)
+        let hfd = Fact2(label: "HFD", value: s?.hfd.map { String(format: "%.1f", $0) }, color: Theme.text2)
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 16) { ra; dec; peak; snr; hfd }
+            HStack(spacing: 14) { ra; dec; peak; snr }
+            HStack(spacing: 12) { ra; dec; snr }
+            HStack(spacing: 12) { ra; dec }
+        }
+    }
+
+    @ViewBuilder private func planLine(_ s: RigState?) -> some View {
+        if let f = s?.planFraction, let p = s?.app?.plan {
+            HStack(spacing: 8) {
+                Group {
+                    if let filter = s?.app?.filter { FilterLabel(text: filter) } else { Text("Subs") }
+                }
+                .lineLimit(1).foregroundStyle(Theme.text2).fixedSize()
+                PlanBar(fraction: f, label: "\(p.target_done ?? 0)/\(p.target_total ?? 0)")
+                    .frame(maxWidth: 220)
+            }
+            .monospacedDigit()
+        } else if let p = s?.planProgress {
+            Group {
+                if s?.app?.filter != nil { FilterLabel(text: p) } else { Text(p) }
+            }
+            .lineLimit(1).foregroundStyle(Theme.text2)
+        }
+    }
+}
+
+/// Like Fact, but takes its size from the surrounding font.
+private struct Fact2: View {
+    var label: String
+    var value: String?
+    var color: Color
+    var body: some View {
+        (Text(label + " ").foregroundStyle(Theme.muted) + Text(value ?? "–").foregroundStyle(color))
+            .lineLimit(1).fixedSize()
+    }
+}
