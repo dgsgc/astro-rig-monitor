@@ -1,5 +1,18 @@
 # Changes
 
+## 1.0.2 (10 December 2026)
+
+With Mac app `mac-v1.0.2`, Windows app `win-v1.0.2` and iPhone and iPad app 1.0.
+
+**Changed**
+- **The web page on a computer** lays out its cards by how many rigs there are: one rig gets a big card with the last sub beside its details and the last 10 minutes; two or three get tall cards side by side; four a 2 × 2 grid; five or more compact cards, three or four across. Text and figures grow with the window.
+- **Each all-sky camera once:** on tablets, computers and the iPad app, the sky pictures sit at the top of the page (in the sidebar on a tablet on its side), one per camera, with its name and age. Tap one for it full screen. Rigs that share a camera share one picture, and each card shows the rig's last sub instead. Phones are unchanged, and a rig's own page still shows its sky.
+- A tracker's frame count (such as 12/40) is smaller than a guiding figure on tablet and computer cards.
+- iPad on its side: each card shows the last sub beside the last 10 minutes.
+
+**Added**
+- `sky_name` per rig names its all-sky camera, such as "Garden" (set it on any one of the rigs that share it). Without it, the picture is labelled with the rigs' names.
+
 ## 1.0.1 (10 December 2026)
 
 With Mac app `mac-v1.0.1`, Windows app `win-v1.0.1` and iPhone and iPad app 1.0.
