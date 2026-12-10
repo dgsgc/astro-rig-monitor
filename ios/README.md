@@ -1,7 +1,7 @@
-# Astro Rig Monitor for iPhone
+# Astro Rig Monitor for iPhone and iPad
 
 A Live Activity for the monitor: every armed rig on the Lock Screen and in the Dynamic Island, with its
-level colour, what it's doing and its total RMS. Tapping it opens the app: a card per rig, and for each rig its guide graph, figures, plan progress and sky picture, live from the monitor (the monitor's web page is one tap away). Demo mode (Settings) shows made-up rigs without a monitor.
+level colour, what it's doing and its total RMS. Tapping it opens the app: a card per rig, and for each rig its guide graph, figures, plan progress and sky picture, live from the monitor (the monitor's web page is one tap away). On an iPad it has a sidebar of rigs, a 2 × 2 dashboard with the last sub and all-sky picture on each card, and keyboard shortcuts. Demo mode (Settings) shows made-up rigs without a monitor.
 
 The monitor pushes the updates itself, through Apple's push service, signed with your own key. That's why,
 for now, you build the app yourself: pushes have to come from the same developer account as the app.

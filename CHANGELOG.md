@@ -1,5 +1,20 @@
 # Changes
 
+## 1.0.1 (10 December 2026)
+
+With Mac app `mac-v1.0.1`, Windows app `win-v1.0.1` and iPhone and iPad app 1.0.
+
+**Changed**
+- **The web page on tablets** looks like the iPad app: four rigs as a 2 × 2 dashboard that fills the screen, each card with its figure, all-sky picture, last 10 minutes, plan and a line of figures. On its side a sidebar lists the rigs with their level and figure, and each card shows the last sub beside the whole all-sky picture. A rig's page puts the pictures under the graph (beside it on its side) and the last 10 minutes beside the figures. Add `?layout=tablet` or `?layout=desktop` to the address to pick one.
+- **The web page on phones on their side** shows two rigs across, and a rig's page puts the graph beside the pictures.
+- Pictures on phones and tablets are shown whole, never cropped.
+
+**iPhone and iPad app 1.0**
+- **iPad:** a sidebar of rigs, a 2 × 2 dashboard with the last sub and the whole all-sky picture on each card, keyboard shortcuts (⌘R refresh, ⌘0–4 rigs, ⌘, settings), hover, pull to refresh and Split View.
+- Touch and hold a rig for Open, Last Sub, All-Sky Picture and Arm/Disarm Alerts.
+- iPhone on its side: two rigs across, and a rig's page puts the graph beside the pictures. Pictures show whole.
+- Demo mode shows real sample pictures.
+
 ## 1.0.0 (10 December 2026)
 
 With Mac app `mac-v1.0.0`, Windows app `win-v1.0.0` and iPhone app 1.0.

@@ -39,7 +39,7 @@ struct OverviewView: View {
                         }
                     }
                     if !feed.rigs.isEmpty {
-                        Footer(version: MonitorFeed.screenshotMode && feed.isDemo ? "1.0.0" : feed.version)
+                        Footer(version: MonitorFeed.screenshotMode && feed.isDemo ? "1.0.1" : feed.version)
                     }
                 }
                 .padding(.horizontal, width == .regular ? 24 : 16)
