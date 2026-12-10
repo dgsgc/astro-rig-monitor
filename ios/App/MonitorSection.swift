@@ -42,11 +42,11 @@ struct MonitorSection: View {
             .padding(.vertical, 4)
             .accessibilityElement(children: .combine)
             Button { Task { await reg.registerNow() } } label: {
-                Label(reg.failed ? "Try again" : "Register again", systemImage: "arrow.clockwise")
+                GreenLabel(reg.failed ? "Try again" : "Register again", icon: "arrow.clockwise")
             }
             .disabled(reg.registering)
             Button { withAnimation { changing = true } } label: {
-                Label("Change monitor", systemImage: "arrow.left.arrow.right")
+                GreenLabel("Change monitor", icon: "arrow.left.arrow.right")
             }
         } header: {
             Text("Monitor")
@@ -121,7 +121,7 @@ struct MonitorSection: View {
                 }
             }
             Button { scanning = true } label: {
-                Label("Scan the QR code", systemImage: "qrcode.viewfinder").foregroundStyle(Theme.green)
+                GreenLabel("Scan the QR code", icon: "qrcode.viewfinder")
             }
             HStack(spacing: 10) {
                 TextField("Or type its address", text: $address)
@@ -134,12 +134,15 @@ struct MonitorSection: View {
                     .font(.subheadline.weight(.semibold))
                     .disabled(!canConnect)
             }
+            .alignmentGuide(.listRowSeparatorLeading) { d in d[.leading] }   // not just under Connect
             if changing {
-                Button("Keep \(displayName)", role: .cancel) {
+                Button(role: .cancel) {
                     address = reg.monitor
                     withAnimation { changing = false }
+                } label: {
+                    Label("Keep \(displayName)", systemImage: "arrow.uturn.backward")
+                        .foregroundStyle(Theme.text2)
                 }
-                .foregroundStyle(Theme.muted)
             }
         } header: {
             Text(changing ? "Change monitor" : "Choose your monitor")
@@ -165,5 +168,19 @@ struct MonitorSection: View {
     private func same(_ a: String, _ b: String) -> Bool {
         let t = { (s: String) in s.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "/ ")) }
         return t(a) == t(b)
+    }
+}
+
+/// A button label whose icon stays the app's green (a List row otherwise tints it blue at times).
+private struct GreenLabel: View {
+    var title: String
+    var icon: String
+    init(_ title: String, icon: String) { self.title = title; self.icon = icon }
+    var body: some View {
+        Label {
+            Text(title).foregroundStyle(Theme.green)
+        } icon: {
+            Image(systemName: icon).foregroundStyle(Theme.green)
+        }
     }
 }

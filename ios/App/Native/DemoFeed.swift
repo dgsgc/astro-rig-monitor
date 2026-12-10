@@ -37,6 +37,9 @@ final class DemoFeed {
             hist[r.id] = (ra, dec, [n - 60], n - 100)
             trend[r.id] = (0..<30).map { i in i == 12 ? nil : max(0.2, r.sigma * 1.35 + noise(0.06)) }
         }
+        // the tracker's star size per frame so far (the monitor sends this as the tracker's history)
+        let sizes: [Any] = (0..<12).map { i in 7.4 + Double(i) * 0.03 + noise(0.12) }
+        send(["t": "history", "rig": "tracker", "d": ["kind": "tracker", "size": sizes, "ra": [], "dec": [], "dither": []]])
         tick()
         timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }

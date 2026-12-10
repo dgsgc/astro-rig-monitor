@@ -168,6 +168,8 @@ struct LabelWidthKey: PreferenceKey {
 struct PlanBar: View {
     var fraction: Double
     var label: String
+    var width: CGFloat? = 110       // nil: as wide as there's room for
+    var height: CGFloat = 18
     var body: some View {
         GeometryReader { g in
             ZStack(alignment: .leading) {
@@ -177,7 +179,8 @@ struct PlanBar: View {
                     .lineLimit(1).frame(maxWidth: .infinity)
             }
         }
-        .frame(width: 110, height: 18)
+        .frame(width: width, height: height)
+        .frame(maxWidth: width == nil ? .infinity : nil)
         .accessibilityLabel("\(label) frames")
     }
 }

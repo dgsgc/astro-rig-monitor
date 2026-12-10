@@ -8,12 +8,15 @@ struct RigDetailView: View {
     let id: String
     @State private var skyFull = false
     @State private var subFull = false
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { _ in
             let now = feed.now
             if let rig = feed.rigs.first(where: { $0.id == id }) {
                 let row = RowInfo(rig.state, beat: feed.heartbeat?.ts, now: now)
+                let wide = sizeClass == .regular
+                GeometryReader { geo in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
                         HStack(alignment: .center, spacing: 10) {
@@ -25,8 +28,11 @@ struct RigDetailView: View {
                                 StatusLine(row: row, state: rig.state, now: now)
                             }
                             Spacer(minLength: 4)
-                            BigFigure(figure: row.figure, look: row.look, size: 34)
+                            BigFigure(figure: row.figure, look: row.look, size: wide ? 60 : 34)
                         }
+                        if wide {
+                            WideDetail(rig: rig, now: now, size: geo.size, subFull: $subFull, skyFull: $skyFull)
+                        } else {
                         if let s = rig.state, s.isTracker {
                             TrackerCard(s: s, history: rig.history, now: now)
                         } else {
@@ -53,9 +59,11 @@ struct RigDetailView: View {
                         if rig.state?.isTracker != true {
                             GuidingFacts(s: rig.state, now: now)
                         }
+                        }
                     }
-                    .padding(16)
+                    .padding(wide ? 24 : 16)
                     .dynamicTypeSize(...DynamicTypeSize.xLarge)   // larger text breaks the graph's header and the figures
+                }
                 }
                 .background(Theme.bg)
                 .navigationTitle(rig.name)
@@ -132,11 +140,12 @@ struct ArmButton: View {
 }
 
 struct Card<Content: View>: View {
+    var fill = false            // stretch to the height of its neighbours in a row
     @ViewBuilder var content: Content
     var body: some View {
         VStack(alignment: .leading, spacing: 10) { content }
             .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, maxHeight: fill ? .infinity : nil, alignment: .topLeading)
             .background(Theme.row, in: RoundedRectangle(cornerRadius: 12))
     }
 }
@@ -145,6 +154,7 @@ struct Card<Content: View>: View {
 struct GuideGraph: View {
     var history: History?
     var screen: RigState.Screen? = nil
+    var height: CGFloat = 170
     var body: some View {
         Card {
             HStack(spacing: 10) {
@@ -191,7 +201,7 @@ struct GuideGraph: View {
                         AxisValueLabel { Text(String(format: "%g", v.as(Double.self) ?? 0)).foregroundStyle(Theme.muted) }
                     }
                 }
-                .frame(height: 170)
+                .frame(height: height)
                 .accessibilityLabel("Guide graph")
             } else {
                 Text("No guide frames yet").font(.subheadline).foregroundStyle(Theme.muted)
@@ -266,11 +276,12 @@ private func f2(_ v: Double?) -> String { v.map { String(format: "%.2f", $0) } ?
 struct GuidingFacts: View {
     var s: RigState?
     var now: Double
+    var fill = false
     var body: some View {
         let cols = Array(repeating: GridItem(.flexible(), alignment: .topLeading), count: 3)
         let th = s?.thresholds
         let fails = s?.settle_fails ?? 0
-        Card {
+        Card(fill: fill) {
             LazyVGrid(columns: cols, alignment: .leading, spacing: 12) {
                 MiniStat(label: "Alert figure", value: f2(s?.alert_total ?? s?.last_good_total) + "″",
                          note: th.map { "limits \(f2($0.warn)) / \(f2($0.alert))" })
@@ -326,10 +337,17 @@ struct TrackerCard: View {
     var s: RigState
     var history: History?
     var now: Double
+    var columns = 2
+    var chartHeight: CGFloat = 120
     var body: some View {
         let t = s.tracker
-        let cols = [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)]
+        let cols = Array(repeating: GridItem(.flexible(), alignment: .leading), count: columns)
         Card {
+            if columns > 2, let done = t?.frame, let total = t?.total, total > 0 {
+                Text("This run").font(.footnote).foregroundStyle(Theme.muted)
+                PlanBar(fraction: Double(done) / Double(total), label: "\(done)/\(total)", width: nil, height: 24)
+                    .padding(.bottom, 6)
+            }
             LazyVGrid(columns: cols, alignment: .leading, spacing: 14) {
                 Stat(label: "Camera", value: t?.state_text ?? RowInfo.labels[s.state ?? ""] ?? "–")
                 Stat(label: "Frames", value: "\(t?.frame ?? 0)/\(t?.total ?? 0)")
@@ -346,15 +364,7 @@ struct TrackerCard: View {
         if let sizes = history?.size, sizes.contains(where: { $0 != nil }) {
             Card {
                 Text("Star size per frame").font(.footnote).foregroundStyle(Theme.muted)
-                Chart {
-                    ForEach(Array(sizes.enumerated()), id: \.offset) { i, v in
-                        if let v {
-                            LineMark(x: .value("frame", i), y: .value("size", v)).foregroundStyle(Theme.text2)
-                        }
-                    }
-                }
-                .chartXAxis(.hidden)
-                .frame(height: 120)
+                StarSizeChart(sizes: sizes).frame(height: chartHeight)
             }
         }
     }
@@ -446,6 +456,122 @@ struct SkyFullView: View {
             }
             .padding()
             .accessibilityLabel("Close")
+        }
+    }
+}
+
+/// The tracker's star size, frame by frame (it grows when focus drifts or cloud comes over).
+struct StarSizeChart: View {
+    var sizes: [Double?]
+    var axis = true
+    var body: some View {
+        let vals = sizes.compactMap { $0 }
+        let lo = max(0, ((vals.min() ?? 0) * 0.85).rounded(.down)), hi = ((vals.max() ?? 1) * 1.15).rounded(.up)
+        Chart {
+            ForEach(Array(sizes.enumerated()), id: \.offset) { i, v in
+                if let v {
+                    LineMark(x: .value("frame", i + 1), y: .value("size", v))
+                        .foregroundStyle(Theme.text2).interpolationMethod(.monotone)
+                    PointMark(x: .value("frame", i + 1), y: .value("size", v))
+                        .foregroundStyle(Theme.text2).symbolSize(14)
+                }
+            }
+        }
+        .chartYScale(domain: lo...max(hi, lo + 1))
+        .chartXScale(domain: 1...max(2, sizes.count))
+        .chartXAxis(.hidden)
+        .chartYAxis {
+            if axis {
+                AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { v in
+                    AxisGridLine().foregroundStyle(Theme.line)
+                    AxisValueLabel { Text(String(format: "%g″", v.as(Double.self) ?? 0)).foregroundStyle(Theme.muted) }
+                }
+            }
+        }
+        .accessibilityLabel("Star size per frame")
+    }
+}
+
+/// The last 10 minutes of the alert figure, with the rig's limits: the card under the guide graph on iPad.
+struct TrendCard: View {
+    var rig: RigEntry
+    var body: some View {
+        let th = rig.state?.thresholds
+        Card(fill: true) {
+            HStack {
+                Text("Last 10 minutes")
+                Spacer()
+                if let w = th?.warn, let a = th?.alert {
+                    Text(String(format: "warn %.2f″ · alert %.2f″", w, a)).monospacedDigit()
+                }
+            }
+            .font(.footnote).foregroundStyle(Theme.muted)
+            if let t = rig.trend {
+                Sparkline(trend: t, warn: th?.warn, alert: th?.alert).frame(minHeight: 150, maxHeight: .infinity)
+            } else {
+                Text("No figures yet").font(.subheadline).foregroundStyle(Theme.muted)
+                    .frame(maxWidth: .infinity, minHeight: 110)
+            }
+        }
+    }
+}
+
+/// The rig screen on iPad: a tall guide graph, then the last 10 minutes and the figures side by side,
+/// with the last sub and the sky beside them when the monitor has them.
+struct WideDetail: View {
+    @EnvironmentObject var feed: MonitorFeed
+    var rig: RigEntry
+    var now: Double
+    var size: CGSize
+    @Binding var subFull: Bool
+    @Binding var skyFull: Bool
+
+    var body: some View {
+        let landscape = size.width > size.height
+        let graphH = min(680, max(240, size.height - (landscape ? 470 : 430)))   // the graph takes what the rest leaves
+        let subURL = feed.subURL(rig), skyURL = feed.skyURL(rig)
+        let pics = subURL != nil || skyURL != nil
+        if let s = rig.state, s.isTracker {
+            if pics {
+                HStack(alignment: .top, spacing: 16) {
+                    VStack(spacing: 14) { TrackerCard(s: s, history: rig.history, now: now, columns: 3, chartHeight: graphH * 0.6) }
+                        .frame(maxWidth: .infinity)
+                    pictures(subURL, skyURL).frame(width: size.width * (landscape ? 0.34 : 0.40))
+                }
+            } else {
+                TrackerCard(s: s, history: rig.history, now: now, columns: 3, chartHeight: graphH)
+            }
+        } else {
+            GuideGraph(history: rig.history, screen: rig.state?.screen, height: graphH)
+            HStack(alignment: .top, spacing: 16) {
+                if pics {
+                    VStack(spacing: 16) {
+                        TrendCard(rig: rig).frame(height: 190)
+                        GuidingFacts(s: rig.state, now: now)
+                    }
+                    .frame(maxWidth: .infinity)
+                    pictures(subURL, skyURL).frame(width: size.width * (landscape ? 0.34 : 0.40))
+                } else {
+                    TrendCard(rig: rig).frame(maxWidth: .infinity)
+                    GuidingFacts(s: rig.state, now: now, fill: true).frame(maxWidth: .infinity)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// The last sub over the sky picture, each tappable for full screen.
+    private func pictures(_ subURL: URL?, _ skyURL: URL?) -> some View {
+        Card {
+            if let url = subURL, let at = rig.subAt {
+                PicTile(url: url, caption: "Last sub, \(elapsed(now - at)) ago", what: "Last sub picture, full screen") { subFull = true }
+                    .fullScreenCover(isPresented: $subFull) { SkyFullView(url: url) }
+            }
+            if let url = skyURL {
+                PicTile(url: url, caption: skyCaption(rig.skyInfo, now: now), warn: rig.skyInfo?.ok == false,
+                        what: "All-sky picture, full screen") { skyFull = true }
+                    .fullScreenCover(isPresented: $skyFull) { SkyFullView(url: url) }
+            }
         }
     }
 }

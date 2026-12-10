@@ -95,13 +95,22 @@ struct GridRigCard: View {
                                        maxHeight: sky == nil ? .infinity : clamp(44, h * 0.12, 160))
                         }
                         .frame(maxHeight: sky == nil ? .infinity : nil)
-                    } else if tracker, let tr = s?.tracker, let done = tr.frame, let total = tr.total, total > 0, sky == nil {
+                    } else if tracker, sky == nil {
+                        // no sky picture: the run's progress and its star size per frame fill the card
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("This run").font(.caption).foregroundStyle(Theme.muted)
-                            PlanBar(fraction: Double(done) / Double(total), label: "\(done)/\(total)")
-                                .font(.subheadline.monospacedDigit())
+                            if let tr = s?.tracker, let done = tr.frame, let total = tr.total, total > 0 {
+                                Text("This run").font(.caption).foregroundStyle(Theme.muted)
+                                PlanBar(fraction: Double(done) / Double(total), label: "\(done)/\(total)", width: nil, height: 22)
+                                    .padding(.bottom, 8)
+                            }
+                            if let sizes = rig.history?.size, sizes.contains(where: { $0 != nil }) {
+                                Text("Star size per frame").font(.caption).foregroundStyle(Theme.muted)
+                                StarSizeChart(sizes: sizes, axis: false).frame(maxHeight: .infinity)
+                            } else {
+                                Spacer(minLength: 0)
+                            }
                         }
-                        .frame(maxHeight: .infinity, alignment: .center)
+                        .frame(maxHeight: .infinity, alignment: .top)
                     }
                     // the plan, and the figures behind the big one
                     Group {

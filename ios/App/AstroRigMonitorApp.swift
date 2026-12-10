@@ -85,7 +85,10 @@ struct ContentView: View {
                 }
             }
             .toolbarBackground(Theme.bg, for: .navigationBar)
-            .sheet(isPresented: $showSettings) { SettingsView().environmentObject(reg) }
+            .sheet(isPresented: $showSettings) {
+                SettingsView().environmentObject(reg)
+                    .presentationSizing(.page)      // on iPad, tall enough to show every section without scrolling
+            }
             .sheet(isPresented: $showWeb) { WebSheet(url: reg.pageURL) }
         }
         .environmentObject(feed)
