@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>iPhone app help: Astro Rig Monitor</title>
-<meta name="description" content="Help for the Astro Rig Monitor iPhone app: what it needs, how to connect it to your monitor, and fixes for common problems.">
-<meta property="og:title" content="iPhone app help: Astro Rig Monitor">
-<meta property="og:description" content="Help for the Astro Rig Monitor iPhone app: what it needs, how to connect it to your monitor, and fixes for common problems.">
+<title>iPhone and iPad app help: Astro Rig Monitor</title>
+<meta name="description" content="Help for the Astro Rig Monitor app for iPhone and iPad: what it needs, how to connect it to your monitor, and fixes for common problems.">
+<meta property="og:title" content="iPhone and iPad app help: Astro Rig Monitor">
+<meta property="og:description" content="Help for the Astro Rig Monitor app for iPhone and iPad: what it needs, how to connect it to your monitor, and fixes for common problems.">
 <meta property="og:image" content="https://astroimagingtools.com/astro-rig-monitor/img/og.jpg">
 <meta property="og:url" content="https://astroimagingtools.com/astro-rig-monitor/support/">
 <meta property="og:type" content="website">
@@ -205,29 +205,32 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
   <div class="wrap">
     <a class="short" href="../" style="--c:#4fb06d"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="none" stroke="#4fb06d" stroke-width="3"/><path d="M16 2v8M16 22v8M2 16h8M22 16h8" stroke="#4fb06d" stroke-width="3"/></svg><span><b>ARM</b><small>Astro Rig Monitor</small></span></a>
     <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-nav"><svg class="bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
-    <nav id="site-nav"><a href="../">Astro Rig Monitor</a><a href="../privacy/">Privacy</a><a href="../support/">iPhone app help</a><a href="https://astroimagingtools.com/">More tools</a></nav>
+    <nav id="site-nav"><a href="../">Astro Rig Monitor</a><a href="../privacy/">Privacy</a><a href="../support/">iPhone and iPad app help</a><a href="https://astroimagingtools.com/">More tools</a></nav>
   </div>
 </header>
 
 <main>
 <div class="wrap doc">
-<h1>iPhone app help</h1>
-<p class="updated">Astro Rig Monitor for iPhone: your armed rigs on the Lock Screen, and an alert when one needs you.</p>
+<h1>iPhone and iPad app help</h1>
+<p class="updated">Astro Rig Monitor for iPhone and iPad: your armed rigs on the Lock Screen, and an alert when one needs you.</p>
 
 <h2>What you need</h2>
 <ul>
-  <li>The free <a href="../">Astro Rig Monitor</a>, version 1.0 or later, running at home on a Mac, PC or Raspberry Pi.</li>
+  <li>The free <a href="../">Astro Rig Monitor</a>, version 1.0 or later, running at home on a Mac, Windows PC, Raspberry Pi or NAS. No monitor yet? It's free at <a href="https://astroimagingtools.com/arm">astroimagingtools.com/arm</a>.</li>
   <li>On its setup page, tick <b>Use the Astro Rig Monitor iPhone app</b> (or add <code>[ios]</code> to <code>config.toml</code>).</li>
-  <li>An iPhone with iOS 18 or later.</li>
+  <li>An iPhone or iPad with iOS 18 or iPadOS 18 or later.</li>
 </ul>
 
 <h2>Connect the app to your monitor</h2>
 <ol>
-  <li>In the app, open <b>Settings → Find your monitor</b>. It lists the monitors on your Wi-Fi.</li>
-  <li>Or scan the QR code from <b>Open on Your Phone…</b> in the monitor's Mac menu, or type the monitor's address.</li>
-  <li>Tap <b>Register with the monitor</b>.</li>
+  <li>On the first screen, tap <b>Connect to my monitor</b> (later, it's in <b>Settings → Monitor</b>). It lists the monitors found on your Wi-Fi: tap <b>Use</b> beside yours. That's all: the app registers with it straight away.</li>
+  <li>Or tap <b>Scan</b> and scan the QR code from <b>Open on Phone…</b> in the monitor's Mac or Windows menu, or type the monitor's address and tap <b>Connect</b>.</li>
 </ol>
-<p>After that, the Live Activity and alerts reach you anywhere, not only at home.</p>
+<p>If none turns up after a few seconds, the app says <b>No monitor found on this network</b>, with a link to get one.</p>
+<p>Once it's connected, the Live Activity and alerts reach you anywhere, not only at home.</p>
+
+<h2>On an iPad</h2>
+<p>The same app shows all your rigs on one dashboard, with every rig in the sidebar: tap one for its page. To hide or show the sidebar, use <b>••• → Show sidebar</b>.</p>
 
 <h2>Try it without a monitor</h2>
 <p>Tap <b>Try the demo</b> on the first screen.</p>
@@ -235,9 +238,9 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
 <h2>Common problems</h2>
 <ul>
   <li><b>The monitor isn't found:</b> check the phone and the monitor are on the same network. On Windows, finding it needs Bonjour (it comes with iTunes), so type the address instead.</li>
-  <li><b>No Live Activity:</b> allow Live Activities for the app in the iPhone's Settings, and check a rig is armed. The Live Activity starts when the first rig is armed.</li>
+  <li><b>No Live Activity:</b> allow Live Activities for the app in the iPhone's or iPad's Settings, and check a rig is armed. The Live Activity starts when the first rig is armed.</li>
   <li><b>Arm or Disarm doesn't work:</b> the phone needs to be on your home network, or on a VPN to it such as Tailscale. Alerts and the Live Activity reach you anywhere, but arming only works from home.</li>
-  <li><b>Nothing at the top of the screen:</b> on iPhones without a Dynamic Island, the Live Activity shows on the Lock Screen only.</li>
+  <li><b>Nothing at the top of the screen:</b> on iPhones without a Dynamic Island, and on every iPad, the Live Activity shows on the Lock Screen only.</li>
 </ul>
 
 <h2>Still stuck?</h2>
