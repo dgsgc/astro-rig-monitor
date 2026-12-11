@@ -150,10 +150,12 @@ class RigSettings:
     nina_poll_s: float = 30.0
     # ...and with it, Target Scheduler's read-only API, e.g. "http://pc:8188", for how many frames each target wants.
     ts_url: Optional[str] = None
-    # Optional, ASIAIR rigs (arm/asiair_share.py): the ASIAIR's network share ("EMMC Images" on a 2600MC Air,
-    # "EMMC" on a Mini), for the last sub's thumbnail. Read-only, as a guest; needs the smbprotocol package.
+    # Optional, ASIAIR rigs (arm/asiair_share.py): the ASIAIR's network share ("EMMC Images"), for a picture of
+    # the last sub: made from its FITS file (share_fits), else the ASIAIR's thumbnail. Read-only, as a guest;
+    # needs the smbprotocol package.
     share: Optional[str] = None
     share_poll_s: float = 60.0
+    share_fits: bool = True
     # Optional, ASIAIR rigs (arm/asiair_relay.py): ports on this computer through which other tools reach the ASIAIR's
     # port 4400 (relay_port) and app port (relay_app_port), so they share the monitor's place in the ASIAIR's
     # two-device limit. Home network only. The monitor itself still sends nothing to the rig.

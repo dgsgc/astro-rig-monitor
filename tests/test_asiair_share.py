@@ -51,6 +51,67 @@ class ShareTest(unittest.TestCase):
         self.assertEqual(len(got), 1)
         self.assertEqual(got[0][:2], ("air", b"\xff\xd8M 31"))
 
+    def test_reader_prefers_the_fits_picture(self):
+        from tests.test_subpic import fits
+        m = RigMonitor(RigSettings(id="air", host="h", share="EMMC Images"), 1000.0)
+        d = os.path.join(self.root, "Plan", "Light", "M 31")
+        with open(os.path.join(d, NAME.format(t="M 31", n=2) + ".fit"), "wb") as f:
+            f.write(fits(16, 16, [1000 + i % 20 for i in range(256)]))
+        got = []
+        r = ShareReader(m, None, lambda rid, data, at: got.append(data), open_folder=lambda: self.folder)
+        r.poll(1000.0)
+        r.poll(1010.0)
+        self.assertEqual(len(got), 1)
+        self.assertTrue(got[0].startswith(b"\xff\xd8") and len(got[0]) > 100)
+
+    def test_thumbnail_then_fits_once_written(self):
+        from tests.test_subpic import fits
+        m = RigMonitor(RigSettings(id="air", host="h", share="EMMC Images"), 1000.0)
+        p = os.path.join(self.root, "Plan", "Light", "M 31", NAME.format(t="M 31", n=2) + ".fit")
+        whole = fits(16, 16, [1000 + i % 20 for i in range(256)])
+        with open(p, "wb") as f:
+            f.write(whole[:3000])                   # still being written: the thumbnail for now
+        got = []
+        r = ShareReader(m, None, lambda rid, data, at: got.append(data), open_folder=lambda: self.folder)
+        r.poll(1000.0)
+        self.assertEqual(got, [b"\xff\xd8M 31"])
+        with open(p, "wb") as f:
+            f.write(whole)
+        r.poll(1060.0)
+        r.poll(1120.0)
+        self.assertEqual(len(got), 2)
+        self.assertGreater(len(got[1]), 100)
+
+    def test_no_fits_with_share_fits_off(self):
+        m = RigMonitor(RigSettings(id="air", host="h", share="EMMC Images", share_fits=False), 1000.0)
+        got = []
+        r = ShareReader(m, None, lambda rid, data, at: got.append(data), open_folder=lambda: self.folder)
+        r.poll(1000.0)
+        self.assertEqual(got, [b"\xff\xd8M 31"])
+
+    def test_finds_plan_folder_made_later(self):
+        import shutil
+        shutil.rmtree(os.path.join(self.root, "Plan"))
+        m = RigMonitor(RigSettings(id="air", host="h", share="EMMC Images"), 1000.0)
+        got = []
+        r = ShareReader(m, None, lambda rid, data, at: got.append(data), open_folder=lambda: self.folder)
+        r.poll(1000.0)
+        self.assertEqual(r.lights, ["Autorun/Light"])
+        d = os.path.join(self.root, "Plan", "Light", "M 33")
+        os.makedirs(d)
+        with open(os.path.join(d, NAME.format(t="M 33", n=1) + "_thn.jpg"), "wb") as f:
+            f.write(b"\xff\xd8M 33")
+        os.utime(os.path.join(d, NAME.format(t="M 33", n=1) + "_thn.jpg"), (1_800_001_000, 1_800_001_000))
+        r.poll(1100.0)
+        self.assertEqual(sorted(r.lights), ["Autorun/Light"])     # not looked again yet
+        r.poll(1000.0 + 601)
+        self.assertEqual(sorted(r.lights), ["Autorun/Light", "Plan/Light"])
+        self.assertEqual(got[-1], b"\xff\xd8M 33")
+
+    def test_wrong_share_name_raises(self):
+        with self.assertRaises(OSError):
+            light_folders(LocalFolder(os.path.join(self.root, "no such share")))
+
     def test_setting(self):
         with self.assertRaises(ValueError):
             RigSettings(id="n", host="pc", dialect="phd2", share="EMMC")

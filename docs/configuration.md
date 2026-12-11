@@ -23,7 +23,8 @@ A section is on when it's present: delete or comment out its `[...]` line to tur
 | `name` | the id | Shown on the page and in alerts |
 | `host`, `port` | –, 4400 | Where the ASIAIR or PHD2 is |
 | `app_port` | none | ASIAIR only, optional: also listen to the ASIAIR app's own port (4700) for autofocus, filter changes and plan progress. See [The ASIAIR app port](#the-asiair-app-port-optional) |
-| `share` | none | ASIAIR only, optional: the ASIAIR's network share ("EMMC Images" on a 2600MC Air, "EMMC" on a Mini), for a picture of the last sub. See [The last sub's picture](#the-last-subs-picture-optional-share) |
+| `share` | none | ASIAIR only, optional: the ASIAIR's network share ("EMMC Images"), for a picture of the last sub. See [The last sub's picture](#the-last-subs-picture-optional-share) |
+| `share_fits` | true | With `share`: make the last sub's picture from the frame itself (one read of each new frame). `false` shows the ASIAIR's small thumbnail instead |
 | `links` | 0 (auto) | Read-only connections held open at once: 0 picks 2 for an ASIAIR, 1 for PHD2 |
 | `dialect` | "asiair" | "asiair", "phd2" (PHD2, including PHD2 run by NINA), or "tracker" (a tracker without guiding; see [Trackers without guiding](#trackers-without-guiding)) |
 | `units` | "pixels" | What the rig reports guiding errors in: "arcsec" or "pixels" (see below) |
@@ -89,16 +90,18 @@ kept open and nothing is missed.
 
 ### The last sub's picture (optional, `share`)
 
-An ASIAIR saves a small JPEG beside each light frame on its network share (`..._thn.jpg` next to the `.fit`, in `Autorun/Light/<target>/` or `Plan/Light/<target>/`). Give the share's name and the monitor shows the newest one beside the guide graph on the web page and on the iPhone app's rig screen:
+An ASIAIR saves each light frame on its network share as a `.fit` file with a small JPEG beside it (`..._thn.jpg`, in `Autorun/Light/<target>/` or `Plan/Light/<target>/`). Give the share's name and the monitor shows the last sub beside the guide graph on the web page and on the apps' rig screens:
 
 ```toml
 [rigs.refractor]
 host = "192.168.1.50"
 app_port = 4700
-share = "EMMC Images"     # "EMMC" on an ASIAIR Mini; Finder → Go → Connect to Server → smb://<address> shows it
+share = "EMMC Images"     # Finder → Go → Connect to Server → smb://<address> shows it
 ```
 
-It looks every `share_poll_s` (60 s) while the rig is on, as a guest, and only lists folders and reads the thumbnails: nothing is mounted, written or deleted, and the FITS files are never opened. With `app_port` it looks in the current target's folder first. It needs the `smbprotocol` package (included in the Mac and Windows apps and the Docker image; `pip install smbprotocol` otherwise). A share that can't be read just means no picture. Frames saved to a USB drive in the ASIAIR are on its `UDISK` share instead.
+It looks every `share_poll_s` (60 s) while the rig is on, as a guest, and only lists folders and reads files: nothing is mounted, written or deleted. With `app_port` it looks in the current target's folder first.
+
+The ASIAIR's JPEG is only 200 × 200, so when a new frame appears the monitor reads that frame's `.fit` once (about 18 MB from an ASI533, 52 MB from an ASI2600) and makes a picture up to 1600 px from it: shrunk, colour from one-shot colour cameras, and stretched like the ASIAIR's preview. Until the frame is fully saved, or if it can't be read, the ASIAIR's JPEG is shown instead. If the ASIAIR's WiFi is slow, `share_fits = false` keeps to the small JPEG. It needs the `smbprotocol` package (included in the Mac and Windows apps and the Docker image; `pip install smbprotocol` otherwise). A share that can't be read just means no picture. Frames saved to a USB drive in the ASIAIR are on its `UDISK` share instead.
 
 ### Other tools through the monitor (optional, `relay_port`)
 

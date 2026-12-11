@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+**Changed**
+- **A sharp last sub on ASIAIR rigs:** the monitor now makes the picture from the frame itself (up to 1600 px, colour from one-shot colour cameras, stretched), instead of the ASIAIR's 200 × 200 thumbnail. That's one read of each new frame from the ASIAIR's share. `share_fits = false` keeps the thumbnail.
+
+**Fixed**
+- A plan started after the monitor was already watching an ASIAIR showed no last sub until the monitor restarted (its `Plan/Light` folder wasn't looked for again). The monitor now looks for new folders every 10 minutes.
+- A share that can't be opened (such as a wrong share name) now says why in the log, instead of "no Light folder yet". ASIAIR Minis' share is "EMMC Images" too: the docs said "EMMC".
 - The monitor's log no longer fills with the SMB library's messages while it reads ASIAIR last-sub pictures (thousands of lines a night, which pushed real messages out of the log). Its warnings still show; `--verbose` shows everything.
 
 ## 1.0.2 (10 December 2026)
