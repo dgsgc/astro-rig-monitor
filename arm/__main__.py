@@ -63,6 +63,11 @@ def main(argv=None):
         handlers.append(logging.handlers.RotatingFileHandler(cfg.log_file, maxBytes=2_000_000, backupCount=3))
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO, handlers=handlers,
                         format="%(asctime)s %(levelname)s %(message)s")
+    # The SMB library (ASIAIR last-sub pictures) logs every request at INFO: thousands of lines a night
+    # that pushed real messages out of the log. Keep only its warnings, unless --verbose.
+    if not args.verbose:
+        for name in ("smbprotocol", "smbclient", "spnego"):
+            logging.getLogger(name).setLevel(logging.WARNING)
     log.info("Astro Rig Monitor %s starting, rigs: %s", __version__, ", ".join(r.id for r in cfg.rigs))
 
     now = time.time()

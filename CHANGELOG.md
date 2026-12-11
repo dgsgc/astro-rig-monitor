@@ -1,5 +1,9 @@
 # Changes
 
+## Unreleased
+
+- The monitor's log no longer fills with the SMB library's messages while it reads ASIAIR last-sub pictures (thousands of lines a night, which pushed real messages out of the log). Its warnings still show; `--verbose` shows everything.
+
 ## 1.0.2 (10 December 2026)
 
 With Mac app `mac-v1.0.2`, Windows app `win-v1.0.2` and iPhone and iPad app 1.0.
