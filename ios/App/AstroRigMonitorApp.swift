@@ -141,7 +141,22 @@ struct ContentView: View {
         feed.start(url: reg.pageURL, demo: reg.demo)
     }
 
+    /// iPad with the sidebar closed on a rig page: a way back to all rigs, like the Apple TV's button
+    /// (the sidebar button alone wasn't obvious). With the sidebar open, All Rigs is already on screen.
+    private var showAllRigsButton: Bool {
+        useSidebar && columns == .detailOnly && path.isEmpty && (selection ?? "all") != "all"
+    }
+
     @ToolbarContentBuilder private var toolbarItems: some ToolbarContent {
+        if showAllRigsButton {
+            ToolbarItem(placement: .topBarLeading) {
+                // Image + Text rather than a Label: toolbars show a Label's icon only, and the words matter here
+                Button { selection = "all" } label: {
+                    HStack(spacing: 4) { Image(systemName: "chevron.left"); Text("All Rigs") }
+                }
+                .accessibilityLabel("All Rigs")
+            }
+        }
         ToolbarItem(placement: .topBarLeading) { LinkDot(link: feed.isDemo && !feed.showsDemo ? .live : feed.link, demo: feed.showsDemo) }
         ToolbarItem(placement: .topBarTrailing) {
             Menu {
