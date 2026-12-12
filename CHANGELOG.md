@@ -1,5 +1,14 @@
 # Changes
 
+## 1.0.6 (12 December 2026): stable release
+
+With Mac app `mac-v1.0.6`, Windows app `win-v1.0.6` and iPhone, iPad and Apple TV app 1.0.1.
+
+This is the stable release of Astro Rig Monitor. It does everything planned for it, so no new features are planned. Fixes will still come if something breaks: report problems on GitHub.
+
+**Changed**
+- **Sky and last-sub pictures in a tidy box:** on the web page they sit in a fixed shape with a height limit, cropped to fill, so a tall frame or a round all-sky picture no longer pushes everything else down. Desktop cards show each last sub at the same size. Tap or click a picture to see it whole.
+
 ## 1.0.5 (12 December 2026)
 
 With Mac app `mac-v1.0.5` and Windows app `win-v1.0.5`.
