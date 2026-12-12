@@ -9,7 +9,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from arm.dew import DewReader, DewWatch, dew_urls, parse_status  # noqa: E402
+from arm.dew import DewFinder, DewReader, DewWatch, dew_urls, match_box, parse_status  # noqa: E402
 from arm.monitor import RigMonitor, RigSettings  # noqa: E402
 
 
@@ -44,6 +44,7 @@ class ParseTests(unittest.TestCase):
         self.assertEqual(dew_urls(None), [])
         self.assertEqual(dew_urls("http://a/s"), ["http://a/s"])
         self.assertEqual(dew_urls(["http://a/s", "http://1.2.3.4/s"]), ["http://a/s", "http://1.2.3.4/s"])
+        self.assertEqual(dew_urls(["auto", "http://1.2.3.4/s"]), ["auto", "http://1.2.3.4/s"])
         with self.assertRaises(ValueError):
             dew_urls("dew.local")
         with self.assertRaises(ValueError):
@@ -54,7 +55,7 @@ class WatchTests(unittest.TestCase):
     def test_warns_after_full_power_near_dew_point(self):
         w = DewWatch(settings(), 0)
         for t in range(0, 601, 30):
-            w.update(parse_status(status(spread=1.2, duty=100)), t)
+            w.update(parse_status(status(spread=round(1.8 - t / 1000, 2), duty=100)), t)   # still falling
             self.assertEqual(w.warning(t), t >= 600, t)
         w.update(parse_status(status(spread=1.2, duty=80)), 630)   # strap backs off: clears at once
         self.assertFalse(w.warning(630))
@@ -72,8 +73,39 @@ class WatchTests(unittest.TestCase):
     def test_channel_at_its_own_cap_counts_as_max(self):
         w = DewWatch(settings(), 0)
         for t in range(0, 700, 30):
-            w.update(parse_status(status(spread=1.0, duty=40, cap=40)), t)
+            w.update(parse_status(status(spread=round(1.8 - t / 1000, 2), duty=40, cap=40)), t)
         self.assertTrue(w.warning(690))
+
+    def test_no_warning_while_the_straps_hold_the_spread(self):
+        # full power near the dew point but the spread steady: the straps are keeping up
+        w = DewWatch(settings(), 0)
+        for t in range(0, 3600, 30):
+            w.update(parse_status(status(spread=1.8 + (0.1 if t % 60 else 0), duty=100)), t)
+            self.assertFalse(w.warning(t), t)
+
+    def test_warning_stays_on_once_raised(self):
+        w = DewWatch(settings(), 0)
+        for t in range(0, 601, 30):
+            w.update(parse_status(status(spread=round(1.8 - t / 1000, 2), duty=100)), t)
+        self.assertTrue(w.warning(600))
+        for t in range(630, 2000, 30):              # levels off at 1.2: still straining, still warned
+            w.update(parse_status(status(spread=1.2, duty=100)), t)
+        self.assertTrue(w.warning(1980))
+        w.update(parse_status(status(spread=2.1, duty=100)), 2010)
+        self.assertFalse(w.warning(2010))
+
+    def test_rc6_night_of_11_december(self):
+        # RC6's box that night: both straps at max from about 00:03, spread 1.9 drifting to 1.7 by 00:27
+        w = DewWatch(settings(), 0)
+        spreads = [1.9, 1.9, 1.8, 1.8, 1.8, 1.8, 1.9, 1.9, 2.0, 1.9, 1.9, 1.8, 1.8, 1.9, 1.9, 1.9, 1.9,
+                   1.9, 1.9, 1.8, 1.8, 1.7, 1.7, 1.7, 1.7, 1.7]
+        warned = None
+        for i, sp in enumerate(spreads):
+            w.update(parse_status(status(spread=sp, duty=100)), i * 60)
+            if warned is None and w.warning(i * 60):
+                warned = i
+        self.assertIsNotNone(warned)
+        self.assertGreaterEqual(warned, 10)
 
     def test_disabled_channel_ignored(self):
         w = DewWatch(settings(), 0)
@@ -83,7 +115,7 @@ class WatchTests(unittest.TestCase):
 
     def test_gaps_keep_timer_but_stale_reading_never_warns(self):
         w = DewWatch(settings(), 0)
-        w.update(parse_status(status(spread=1.0, duty=100)), 0)
+        w.update(parse_status(status(spread=1.5, duty=100)), 0)
         w.update(None, 30)
         w.update(None, 60)
         w.update(parse_status(status(spread=1.0, duty=100)), 600)
@@ -104,6 +136,57 @@ class WatchTests(unittest.TestCase):
         self.assertFalse(p["warn"])
 
 
+class FindTests(unittest.TestCase):
+    BOXES = {"102ed": "http://192.168.1.174/api/status", "adc-rc6": "http://192.168.1.178/api/status"}
+
+    def test_match_by_rig_id_or_name(self):
+        self.assertEqual(match_box(self.BOXES, "102ed"), "http://192.168.1.174/api/status")
+        self.assertEqual(match_box(self.BOXES, "uk_rig3", "RC6"), "http://192.168.1.178/api/status")
+        self.assertIsNone(match_box(self.BOXES, "sqa55", "SQA55"))
+        self.assertEqual(match_box({"dew-SQA55": "u"}, "sqa55"), "u")
+
+    def test_finder_looks_again_only_now_and_then(self):
+        calls = []
+        f = DewFinder(browse=lambda: calls.append(1) or dict(self.BOXES))
+        self.assertEqual(f.find(0), self.BOXES)
+        f.find(100)
+        f.find(100, again=True)                     # a box stopped answering: look again (once a minute at most)
+        f.find(130, again=True)
+        f.find(800)
+        self.assertEqual(len(calls), 3)
+
+    def test_finder_without_zeroconf(self):
+        def browse():
+            raise ImportError("no zeroconf")
+        self.assertEqual(DewFinder(browse=browse).find(0), {})
+
+    def test_reader_uses_the_found_box(self):
+        srv = http.server.HTTPServer(("127.0.0.1", 0), _BoxHandler)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            url = f"http://127.0.0.1:{srv.server_port}/api/status"
+            m = RigMonitor(RigSettings(id="uk_rig3", name="RC6", host="h", dew_url="auto"), 0)
+            r = DewReader(m, threading.Event(), finder=DewFinder(browse=lambda: {"adc-rc6": url}))
+            self.assertEqual(r._fetch()["name"], "dew-test")
+            r2 = DewReader(RigMonitor(RigSettings(id="sqa55", host="h", dew_url="auto"), 0), threading.Event(),
+                           finder=DewFinder(browse=lambda: {"adc-rc6": url}))
+            self.assertIsNone(r2._fetch())
+        finally:
+            srv.shutdown()
+
+
+class _BoxHandler(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        body = json.dumps(status()).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *a):
+        pass
+
+
 class MonitorTests(unittest.TestCase):
     def test_dew_warning_on_armed_rig(self):
         m = RigMonitor(settings(), 0)
@@ -112,7 +195,7 @@ class MonitorTests(unittest.TestCase):
         m.state = "guiding"
         for t in range(0, 631, 30):
             m.last_rx = m.last_frame_ts = t
-            m.set_dew(parse_status(status(spread=0.8, duty=100)), t)
+            m.set_dew(parse_status(status(spread=round(1.5 - t / 1000, 2), duty=100)), t)
             m.tick(t)
         p = m.state_payload(630)
         self.assertEqual((p["level"], p["reason"], p["reason_text"]), ("warn", "dew", "Dew strap at max"))

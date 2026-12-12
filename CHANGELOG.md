@@ -1,5 +1,13 @@
 # Changes
 
+## Unreleased
+
+**Changed**
+- **Dew warning only while the spread is still falling:** "Dew strap at max" now also needs the spread to be at least 0.1 °C lower than 10 minutes before. Straps at full power holding the spread steady are doing their job. Once on, the warning stays until the straps ease off or the spread recovers.
+
+**Added**
+- `dew_url = "auto"` finds an Automatic Dew Controller (firmware 2.12 and later) on the network by itself, matched to the rig by name.
+
 ## 1.0.4 (12 December 2026)
 
 With Mac app `mac-v1.0.4` and Windows app `win-v1.0.4`.

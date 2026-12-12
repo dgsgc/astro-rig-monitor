@@ -49,9 +49,9 @@ A section is on when it's present: delete or comment out its `[...]` line to tur
 | `sky_every_s` | 120 | How often to fetch it (also fetched straight away on ALERT) |
 | `sky_stretch` | true | Brighten a dark night image so cloud shows (at most 5×, colours kept) |
 | `sky_name` | none | A name for the all-sky camera, such as "Garden". Rigs with the same `sky_image_url` share one sky picture at the top of the web page and the iPad app; this names it (set it on any one of them; otherwise it takes the rigs' names) |
-| `dew_url` | none | A dew heater controller's status page (JSON), or a list of addresses tried in order, e.g. `["http://dew-rig.local/api/status", "http://192.168.1.50/api/status"]`. See [Dew heaters](#dew-heaters) |
+| `dew_url` | none | A dew heater controller's status page (JSON), or a list of addresses tried in order, e.g. `["http://dew-rig.local/api/status", "http://192.168.1.50/api/status"]`. `"auto"` finds an Automatic Dew Controller named after the rig on the network. See [Dew heaters](#dew-heaters) |
 | `dew_poll_s` | 30 | How often it's read |
-| `dew_spread_warn`, `dew_full_s` | 2.0, 600 | WARN when the air is within this many °C of its dew point and a strap has been at full power this long |
+| `dew_spread_warn`, `dew_full_s` | 2.0, 600 | WARN when the air is within this many °C of its dew point, a strap has been at full power this long and the spread is still falling |
 | `screen_method`, `screen_window`, `screen_dithers` | "stdev", 100, true | The figure shown. See below |
 | `alert_method`, `alert_window`, `alert_min_frames` | "stdev", 30, 10 | The figure the alert levels use: dithers and settling are always left out |
 | `enabled` | true | `false` keeps a rig in the file without watching it |
@@ -204,8 +204,10 @@ Any rig (guided or tracker) can also read a dew heater controller on the rig, so
 
 - **Shown:** spread (air temperature minus dew point) and the strap's power on the rig's row and in its detail view, on the web page and on the ESP32 display.
 - **Recorded:** each reading goes into the rig's night recording as `{"t": ..., "dew": {...}}`, and `{"dew": null}` marks the start of a gap.
-- **Warning:** WARN "Dew strap at max" when the spread is below `dew_spread_warn` (2 °C) and a strap has been at its maximum power for `dew_full_s` (10 min): the strap can't keep up. It never raises an ALERT.
+- **Warning:** WARN "Dew strap at max" when the spread is below `dew_spread_warn` (2 °C), a strap has been at its maximum power for `dew_full_s` (10 min), and the spread is still falling (at least 0.1 °C lower than 10 minutes before): the strap can't keep up. Straps at full power holding the spread steady are doing their job, so that alone doesn't warn. Once on, the warning stays until the straps ease off or the spread is back above 2 °C. It never raises an ALERT.
 - **Offline:** a controller that can't be reached shows as "Dew offline" and is never a fault. It isn't needed for guiding, and small boards often have weak WiFi. A short gap doesn't restart the 10-minute clock; after 3 minutes with no reading the warning is dropped until the controller is heard again.
+
+**Finding the box by itself:** Automatic Dew Controller boxes (firmware 2.12 and later) announce themselves on the network. With `dew_url = "auto"`, the monitor uses the box whose name is the rig's id or name, with or without `adc-` or `dew-` in front (a box called `adc-rc6` for a rig named "RC6"). It looks again every 10 minutes, and sooner when the box stops answering, so a new address doesn't matter. `"auto"` can also go first in a list, with fixed addresses after it. It needs the `zeroconf` package (in the Mac and Windows apps and the Docker image).
 
 The status page's JSON (any field may be missing or `null`):
 
