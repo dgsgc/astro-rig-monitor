@@ -194,7 +194,7 @@ private struct Fact2: View {
     }
 }
 
-/// A whole picture (not cropped) on a black ground, with its caption over the bottom.
+/// A picture cropped to fill its box (tap for the whole picture), with its caption over the bottom.
 struct CardPicture: View {
     var url: URL
     var caption: String
@@ -202,10 +202,11 @@ struct CardPicture: View {
         Color.black
             .overlay {
                 AsyncImage(url: url) { phase in
-                    if let img = phase.image { img.resizable().scaledToFit() }
+                    if let img = phase.image { img.resizable().scaledToFill() }
                     else { ProgressView().tint(Theme.muted) }
                 }
             }
+            .clipped()
             .overlay(alignment: .bottomLeading) {
                 Text(caption).font(.caption).lineLimit(1)
                     .foregroundStyle(Color(white: 0.87))

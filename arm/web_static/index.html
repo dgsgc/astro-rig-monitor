@@ -163,10 +163,11 @@ canvas.graph { width: 100%; height: 220px; display: block; }
   .cols .pics { order: 2; }
   .pics { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
   .pics > .panel { margin-bottom: 0; padding: 10px; }
-  .pics .sky img { aspect-ratio: 4 / 3; object-fit: contain; max-height: 220px; }   /* the whole picture, never cropped */
+  .pics .sky img { aspect-ratio: 4 / 3; max-height: 220px; }
   .pics .sky .cap { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
-.sky img { width: 100%; height: auto; display: block; border-radius: 8px; background: #000; }
+/* Sky and last-sub pictures: a fixed shape with a height cap, cropped to fill; tap for the whole picture. */
+.sky img { width: 100%; height: auto; aspect-ratio: 3 / 2; max-height: 340px; object-fit: cover; display: block; border-radius: 8px; background: #000; }
 .sky .zoom { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
 #skyFull { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #000; cursor: zoom-out; }
 #skyFull img { width: 100%; height: 100%; object-fit: contain; display: block; }
@@ -289,7 +290,6 @@ html.tab .tb { display: flex; flex-direction: column; gap: clamp(8px, 2.4cqh, 16
 .tpics[hidden], .tp[hidden] { display: none; }
 .tp { flex: 1; min-width: 0; position: relative; margin: 0; background: #000; border-radius: 8px; overflow: hidden; }
 .tp img { width: 100%; height: 100%; object-fit: cover; display: block; }
-html.tab.land .tp img { object-fit: contain; }        /* on its side: the whole picture */
 /* on its side the cards are short: the last sub beside the last 10 minutes */
 html.tab.land .tb { display: grid; grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); grid-template-rows: auto minmax(0, 1fr) auto auto;
   grid-template-areas: "th th" "pics trend" "plan plan" "line line"; }
@@ -348,7 +348,7 @@ html.tab .cols .pics { grid-area: pics; display: grid; grid-auto-flow: column; g
 html.tab .cols .trendpanel { grid-area: trend; display: block; align-self: stretch; }
 html.tab .cols .statpanel { grid-area: stats; }
 html.tab .cols .panel { margin-bottom: 0; }
-html.tab .pics .sky img { aspect-ratio: 4 / 3; object-fit: contain; max-height: none; }
+html.tab .pics .sky img { aspect-ratio: 4 / 3; max-height: 300px; }
 html.tab .trendpanel canvas.spark { width: 100%; height: calc(100% - 26px); min-height: 110px; margin-top: 8px; }
 html.tab .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 html.tab canvas.graph { height: max(240px, calc(100dvh - 980px)); }
@@ -380,7 +380,7 @@ html.dk body:not(.detail) .rig.rig .tb .ttrend { grid-area: trend; }
 html.dk .tpics { display: flex; gap: 14px; align-items: flex-start; overflow: hidden; height: 100%; }
 html.dk[data-n="23"] .tpics { height: auto; }
 html.dk .rig .tpics > .tp.tp { flex: none; border-radius: 10px; margin: 0; font-size: inherit; }
-html.dk .tp img { width: auto; height: 120px; object-fit: contain; }
+html.dk .tp img { width: 180px; height: 120px; object-fit: cover; }
 html.dk .tp .cap { font-size: calc(var(--dktext, 18px) * .75); }
 html.dk body:not(.detail) .rig.rig .tb .name { font-size: var(--dkname, 30px); }
 html.dk body:not(.detail) .rig.rig .tb .state { font-size: var(--dktext, 18px); }

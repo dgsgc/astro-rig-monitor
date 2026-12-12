@@ -708,7 +708,7 @@ struct RigPage: View {
 
     func picButton(_ url: URL, _ caption: String) -> some View {
         Button { full = PicItem(url: url) } label: {
-            RemotePicture(url: url).frame(width: 440, height: 248)
+            RemotePicture(url: url, fill: true).frame(width: 440, height: 248).clipped()
             Text(caption).font(.callout)
         }
         .buttonStyle(.borderless)

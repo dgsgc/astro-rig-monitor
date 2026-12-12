@@ -386,15 +386,16 @@ struct SkyCard: View {
     var body: some View {
         Card {
             Button(action: open) {
-                AsyncImage(url: url) { phase in
-                    if let img = phase.image {
-                        img.resizable().scaledToFit()
-                    } else {
-                        Rectangle().fill(Color.black).aspectRatio(16 / 11, contentMode: .fit)
-                            .overlay(ProgressView().tint(Theme.muted))
+                // A fixed shape with a height cap, cropped to fill; tapping shows the whole picture.
+                Color.black.aspectRatio(3 / 2, contentMode: .fit).frame(maxHeight: 300)
+                    .overlay {
+                        AsyncImage(url: url) { phase in
+                            if let img = phase.image { img.resizable().scaledToFill() }
+                            else { ProgressView().tint(Theme.muted) }
+                        }
                     }
-                }
-                .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .frame(maxWidth: .infinity)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(what)
@@ -415,7 +416,7 @@ func skyCaption(_ info: SkyInfo?, now: Double) -> String {
     return "Sky"
 }
 
-/// A picture half the card wide, whole on a 4:3 black ground, with its caption under it.
+/// A picture half the card wide in a 4:3 box, cropped to fill, with its caption under it.
 struct PicTile: View {
     var url: URL
     var caption: String
@@ -428,7 +429,7 @@ struct PicTile: View {
                 Color.black.aspectRatio(4 / 3, contentMode: .fit)
                     .overlay {
                         AsyncImage(url: url) { phase in
-                            if let img = phase.image { img.resizable().scaledToFit() }    // the whole picture, never cropped
+                            if let img = phase.image { img.resizable().scaledToFill() }    // cropped to the box; tap for the whole picture
                             else { ProgressView().tint(Theme.muted) }
                         }
                     }
