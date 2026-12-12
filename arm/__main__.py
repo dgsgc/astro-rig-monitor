@@ -162,7 +162,7 @@ def main(argv=None):
             NinaReader(m, stop, on_sub=hub.set_sub if web else None).start()
         if m.s.share and web:
             from .asiair_share import ShareReader
-            log.info("[%s] also reading the last sub's thumbnail from the ASIAIR's share %r (read-only)", m.s.id, m.s.share)
+            log.info("[%s] also reading the last sub from the ASIAIR's share %r (read-only)", m.s.id, m.s.share)
             ShareReader(m, stop, hub.set_sub).start()
         if m.s.dialect == "tracker":
             TrackerReader(m, stop, recorder).start()
