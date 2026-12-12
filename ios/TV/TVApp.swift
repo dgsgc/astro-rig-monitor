@@ -600,7 +600,7 @@ struct RigPage: View {
                     picButton(url, skyText(rig.skyInfo, now: now).replacingOccurrences(of: "Sky", with: name))
                 }
                 if s?.armed == true {
-                    Button(role: .destructive) { confirm = true } label: { Label("Disarm Alerts", systemImage: "bell.slash") }
+                    Button { confirm = true } label: { Label("Disarm Alerts", systemImage: "bell.slash") }
                         .confirmationDialog("Turn off alerts for \(rig.name)?", isPresented: $confirm) {
                             Button("Disarm", role: .destructive) { Task { problem = await feed.setArmed(rig, false) } }
                         } message: { Text("Only the monitor's alerts change; nothing is sent to the rig.") }
