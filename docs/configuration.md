@@ -239,7 +239,7 @@ Rigs re-arm themselves when guiding next starts.
 
 An ASIAIR lets only two devices connect at once (tested on a 2600MC Air: the ASIAIR app and the monitor fill it), so a third, such as a solar finder or a second phone, can be turned away with “Exceed the maximum number of connections”. So with `lat` and `lon`, an ASIAIR rig that isn't armed gets no connection at all from the monitor while the Sun is above -6° (from civil dawn to civil dusk): ports 4400 and 4700 and the share are all closed, and the rig shows “Daytime: back at dusk”. At civil dusk the monitor connects again by itself, in time for the night.
 
-An armed rig is never left: a rig still guiding after sunrise keeps being watched until it stops. To watch a rig during the day (solar or lunar guiding, a test), press **Arm** on its page, or set `day_sleep = false` for that rig. PHD2 rigs have no such limit, so `day_sleep` is off for them unless you turn it on.
+An armed rig is never left: a rig still guiding after sunrise keeps being watched until it stops. To watch a rig during the day (solar or lunar guiding, a test), press **Arm** on its page, or set `day_sleep = false` for that rig. PHD2 rigs have no such limit, so `day_sleep` is off for them unless you turn it on. The monitor stays connected to them, but while the Sun is up at the rig's site (with `lat` and `lon`), it isn't armed and it isn't guiding, it's shown the same way: “Daytime: back at dusk”.
 
 At night the monitor holds one of the two places. If the ASIAIR app on a second phone or tablet says “too many connections”, close the app on the other one.
 

@@ -81,6 +81,8 @@ TREND_STEP_S = 20
 # monitor closes its connections to the rig, leaving room for daytime tools (a solar finder,
 # a second phone), and opens them again at civil dusk.
 DAY_SUN_ALT = -6.0
+# Rig states that mean the rig is at work, so a daytime rig in one of them is shown as it is.
+ACTIVE_STATES = {"guiding", "dithering", "settling", "calibrating", "looping", "star_lost"}
 TREND_POINTS = 30
 
 
@@ -931,8 +933,17 @@ class RigMonitor:
         with self.lock:
             self.relay_clients[label] = set(who)
 
+    def _daytime_idle(self, now: float) -> bool:
+        """Daytime at the rig's site, not armed and not guiding: a rig without day_sleep (PHD2/N.I.N.A.)
+        stays connected but is shown like a sleeping ASIAIR ("Daytime: back at dusk")."""
+        s = self.s
+        return not s.day_sleep and not self.armed and s.lat is not None and s.lon is not None \
+            and self.state not in ACTIVE_STATES and sun_altitude(now, s.lat, s.lon) > DAY_SUN_ALT
+
     def _link_label(self, now: float) -> str:
         if self.asleep and self.link == "down":
+            return "asleep"
+        if self._daytime_idle(now):
             return "asleep"
         if self.link == "down":
             return "down"

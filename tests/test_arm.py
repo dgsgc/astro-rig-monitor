@@ -723,6 +723,22 @@ class DaySleep(unittest.TestCase):
         p = m.state_payload(t + 64)
         self.assertEqual((p["link"], p["state"], p["screen"]), ("asleep", "idle", None))
 
+    def test_phd2_rig_shown_as_daytime_but_stays_connected(self):
+        t = self.NOON
+        m = RigMonitor(rig(dialect="phd2", **SA), t)
+        m.set_link(True, t)
+        self.assertFalse(m.asleep)                               # still connected
+        self.assertEqual(m.state_payload(t)["link"], "asleep")   # but shown as "Daytime: back at dusk"
+        s = Sim(t0=t)
+        run(m, s.start().guide(60, 0.5))                         # guiding in the day: shown as it is
+        self.assertEqual(m.state_payload(t + 60)["link"], "up")
+        m2 = RigMonitor(rig(dialect="phd2", **SA), self.DUSK + 3600)    # night: as before
+        m2.set_link(True, self.DUSK + 3600)
+        self.assertNotEqual(m2.state_payload(self.DUSK + 3600)["link"], "asleep")
+        m3 = RigMonitor(rig(dialect="phd2", **SA), t)            # armed in the day: as before
+        m3.command("arm", t)
+        self.assertNotEqual(m3.state_payload(t)["link"], "asleep")
+
     def test_reader_opens_nothing_while_asleep(self):
         import socket
         import threading

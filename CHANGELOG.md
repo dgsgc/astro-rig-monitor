@@ -1,5 +1,13 @@
 # Changes
 
+## 1.0.4 (12 December 2026)
+
+With Mac app `mac-v1.0.4` and Windows app `win-v1.0.4`.
+
+**Changed**
+- **N.I.N.A. and PHD2 rigs in the daytime** show “Daytime: back at dusk” like ASIAIR rigs, instead of PHD2's “Stopped”, while the Sun is up at the rig's site (with `lat` and `lon`) and it isn't armed or guiding. The monitor still stays connected to them all day.
+- The startup log says the last sub is read from an ASIAIR's share, not its thumbnail.
+
 ## 1.0.3 (12 December 2026)
 
 With Mac app `mac-v1.0.3` and Windows app `win-v1.0.3`.
