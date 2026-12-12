@@ -337,7 +337,7 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
       <div class="mini"><h4>In your menu bar</h4><p>On a Mac, each rig's total RMS in its level colour, right in the menu bar. On Windows, the tray icon shows the worst rig's colour.</p></div>
       <div class="mini"><h4>Never controls a rig</h4><p>It only listens to your rigs and never sends them a command, so it can't upset a running plan. Arm and Disarm only switch a rig's alerts.</p></div>
       <div class="mini"><h4>Remote observatories too</h4><p>Watch a rig at a remote site over Tailscale or another VPN, alongside the ones in your garden.</p></div>
-      <div class="mini"><h4>Works with the other tools</h4><p>See how many frames each <a href="https://astroimagingtools.com/astro-target-planner/">Astro Target Planner</a> mosaic panel has had, watch <a href="https://astroimagingtools.com/star-tracker-controller/">Star Tracker Controller</a> runs, and read an <a href="https://astroimagingtools.com/automatic-dew-controller/">Automatic Dew Controller</a>'s dew spread and strap power, all on the same page.</p></div>
+      <div class="mini"><h4>Works with the other tools</h4><p>See how many frames each <a href="https://astroimagingtools.com/astro-target-planner/">Astro Target Planner</a> mosaic panel has had, watch <a href="https://astroimagingtools.com/star-tracker-controller/">Star Tracker Controller</a> runs, and read an <a href="https://astroimagingtools.com/automatic-dew-controller/">Automatic Dew Controller</a>'s dew spread and strap power (the monitor can find the boxes on your network by itself), all on the same page.</p></div>
     </div>
     <p class="small" style="margin-top:22px">Works with any ASIAIR, and with PHD2 on its own or driven by N.I.N.A.</p>
   </div>
@@ -380,7 +380,7 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
     <div class="minis three">
       <div class="mini"><h4>Live on the Lock Screen</h4><p>Each rig's figure and trend, or what it's doing instead, such as “Star lost” or “Unsafe: parked”. Starts when you arm the first rig and ends when every rig has finished. In the Dynamic Island too, on iPhones that have one.</p></div>
       <div class="mini"><h4>Arm and disarm from the phone</h4><p>Tap a rig's ARMED badge to turn its alerts off (it asks first) or back on. It never changes the rig itself.</p></div>
-      <div class="mini"><h4>The last sub and the sky</h4><p>Each rig's screen shows the last sub from N.I.N.A. and your all-sky camera's picture side by side, above the guide graph.</p></div>
+      <div class="mini"><h4>The last sub and the sky</h4><p>Each rig's screen shows the last sub from N.I.N.A. or the ASIAIR and your all-sky camera's picture side by side, above the guide graph.</p></div>
       <div class="mini"><h4>Wakes you only when it matters</h4><p>The phone lights up on a WARN or ALERT, with a sound on ALERT. Lasting alerts can stay in Notification Centre.</p></div>
       <div class="mini"><h4>Private</h4><p>No account and no data collected. Updates go from your monitor through Apple's push service, by way of a small relay that keeps nothing.</p></div>
       <div class="mini"><h4>Try it first</h4><p>A demo mode shows example rigs, so you can look round before setting anything up.</p></div>
@@ -552,9 +552,10 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
     <h3>Extras</h3>
     <dl>
       <dt>Location</dt><dd>Latitude and longitude (town level is plenty). A rig that stops as the sun comes up disarms itself and shows “Finished at dawn” instead of alerting all morning.</dd>
-      <dt>Daytime sleep</dt><dd>From dawn to dusk the monitor leaves an ASIAIR alone unless it's armed. An ASIAIR lets in only one outside device besides its app, so in the day another tool can use that place. It reconnects by itself at dusk, and arming a rig wakes it.</dd>
+      <dt>Daytime sleep</dt><dd>From dawn to dusk the monitor leaves an ASIAIR alone unless it's armed. An ASIAIR lets in only one outside device besides its app, so in the day another tool can use that place. It reconnects by itself at dusk, and arming a rig wakes it. N.I.N.A. and PHD2 rigs show “Daytime: back at dusk” too, while they're not armed or guiding.</dd>
       <dt>Other tools through the monitor</dt><dd>With the monitor connected, the ASIAIR's two places are usually full, so other tools (a solar finder, a plan sender on another computer) can connect through the monitor's computer instead, and <a href="https://astroimagingtools.com/astro-session-downloader/">Astro Session Downloader</a> hears when each plan ends: <b>More → Let other tools reach this ASIAIR through this computer</b> on the setup page. Home network only. The monitor itself still sends nothing to the rig.</dd>
       <dt>All-sky camera</dt><dd>The address of its latest picture, shown on the rig's page and refreshed at once on an alert, so you can see if it's cloud. Dropbox share links work.</dd>
+      <dt>Last sub</dt><dd>The ASIAIR's network share (“EMMC Images”). The monitor reads each new frame once and makes a picture up to 1600 px from it, in colour from a one-shot colour camera and stretched like the ASIAIR's preview. On slow WiFi it can show the ASIAIR's small preview instead. It only reads: nothing is written or deleted.</dd>
       <dt>ASIAIR app port</dt><dd>Also listen on the ASIAIR's port 4700 for target, sub count, filter and autofocus, and to tell an autofocus from a problem. Listen-only.</dd>
     </dl>
 
