@@ -57,7 +57,7 @@ struct RootView: View {
                 TabView(selection: $tab) {
                     Tab("Rigs", systemImage: "square.grid.2x2", value: "rigs") {
                         NavigationStack(path: $path) {
-                            Dashboard().navigationDestination(for: String.self) { RigPage(id: $0) }
+                            Dashboard().navigationDestination(for: String.self) { RigPage(id: $0) { path = [] } }
                         }
                     }
                     Tab("All-Sky", systemImage: "sparkles", value: "sky") { SkyTab() }
@@ -68,6 +68,10 @@ struct RootView: View {
                 ChooseMonitor()
             }
         }
+        // The remote's Back (Menu) button on a rig's page goes back to all the rigs, wherever the focus is
+        // (after "Open" from an alert it sits on the tab bar, and Back used to leave the app). On the list
+        // itself it does what tvOS normally does.
+        .onExitCommand(perform: chosen && tab == "rigs" && !path.isEmpty ? { path.removeLast() } : nil)
         .onAppear { connect(); UIApplication.shared.isIdleTimerDisabled = keepAwake }
         .onChange(of: monitor) { connect() }
         .onChange(of: demo) { connect() }
@@ -539,6 +543,7 @@ struct TrendChart: View {
 struct RigPage: View {
     @EnvironmentObject private var feed: MonitorFeed
     let id: String
+    var back: () -> Void = {}
     @State private var full: PicItem?
     @State private var confirm = false
     @State private var problem: String?
@@ -585,6 +590,8 @@ struct RigPage: View {
                 stats(rig, now: now)
             }
             VStack(spacing: 20) {
+                Button { back() } label: { Label("All Rigs", systemImage: "chevron.left") }
+                    .padding(.bottom, 16)
                 if let url = feed.subURL(rig), let at = rig.subAt {
                     picButton(url, "Last sub, \(elapsed(now - at)) ago")
                 }
