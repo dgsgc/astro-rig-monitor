@@ -1,6 +1,8 @@
 # Changes
 
-## Unreleased
+## 1.0.3 (12 December 2026)
+
+With Mac app `mac-v1.0.3` and Windows app `win-v1.0.3`.
 
 **Changed**
 - **A sharp last sub on ASIAIR rigs:** the monitor now makes the picture from the frame itself (up to 1600 px, colour from one-shot colour cameras, stretched), instead of the ASIAIR's 200 × 200 thumbnail. That's one read of each new frame from the ASIAIR's share. `share_fits = false` keeps the thumbnail.
