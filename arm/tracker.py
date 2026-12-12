@@ -65,6 +65,13 @@ STATE_MAP = {
     "Refocusing": "focusing", "Done": "done", "Stopped": "stopped", "Error": "error",
 }
 RUNNING = {"imaging", "dithering", "settling", "paused", "focusing"}
+# A controller may not answer while the camera exposes (a Star Adventurer controller with a DSLR on bulb went
+# quiet for each whole 5-min frame, 11 Dec 2026: 42 false "Rig offline" ALERTs). So while a run is going, the
+# rig counts as offline only after a frame's length (the time between frames, or remaining_s / frames left)
+# plus RUN_QUIET_EXTRA_S with no answer; RUN_QUIET_S until a frame's length is known; never more than RUN_QUIET_MAX_S.
+RUN_QUIET_EXTRA_S = 120.0
+RUN_QUIET_S = 600.0
+RUN_QUIET_MAX_S = 3600.0
 
 
 def _percent(v) -> Optional[int]:
@@ -106,6 +113,7 @@ class TrackerMonitor:
         self.status: dict = {}
         self.run_started: Optional[float] = None
         self.last_frame_ts: Optional[float] = None
+        self.frame_s: Optional[float] = None    # time between the last two frames of this run
         self._frame = None
         self._measured = 0
 
@@ -165,12 +173,16 @@ class TrackerMonitor:
             frame = _int(st.get("frame"))
             if frame is not None and frame != self._frame:
                 if self._frame is not None and frame > self._frame:
+                    if self.last_frame_ts is not None and frame == self._frame + 1 and self.run_started \
+                            and self.last_frame_ts >= self.run_started:
+                        self.frame_s = now - self.last_frame_ts
                     self.last_frame_ts = now
                 self._frame = frame
             self._evaluate(now)
 
     def _run_started(self, now: float):
         self.run_started = now
+        self.frame_s = None
         self.armed, self.acked, self.ended = True, False, None
         self.restarted = True
         self._cand.clear()
@@ -245,14 +257,37 @@ class TrackerMonitor:
         start = self._cand.setdefault(reason, now)
         return now - start >= self.s.persist_s
 
+    def _quiet_ok_s(self) -> float:
+        """How long the rig may go without answering before it counts as offline."""
+        base = self.s.offline_grace_s
+        if self.state not in RUNNING:
+            return base
+        frame = self.frame_s
+        if frame is None:
+            rem = self.status.get("remaining_s")
+            done, total = _int(self.status.get("frame")), _int(self.status.get("total"))
+            if isinstance(rem, (int, float)) and rem > 0 and done is not None and total and total > done:
+                frame = rem / (total - done)
+        allow = RUN_QUIET_S if frame is None else frame + RUN_QUIET_EXTRA_S
+        return max(base, min(allow, RUN_QUIET_MAX_S))
+
+    def _silent(self, now: float) -> bool:
+        """No answer for longer than the rig is allowed (see RUN_QUIET_*)."""
+        since = self.link_since if self.link == "down" else self.last_rx
+        if since is None:
+            return False
+        if self.link == "down" and self.last_rx is not None:
+            since = max(since, self.last_rx)
+        return now - since > self._quiet_ok_s()
+
     def _conditions(self, now: float):
         s = self.s
         conds = []
         if self.link == "down":
-            if now - self.link_since >= s.offline_grace_s:
+            if self._silent(now):
                 conds.append(("alert", "rig_offline"))
             return conds              # nothing else is known while it can't be reached
-        if self.last_rx is not None and now - self.last_rx > s.offline_grace_s:
+        if self._silent(now):
             conds.append(("alert", "rig_offline"))   # reachable, but no usable status
             return conds
         if self.state == "error":
@@ -303,7 +338,8 @@ class TrackerMonitor:
 
     def _link_label(self, now: float) -> str:
         if self.link == "down":
-            return "down"
+            # mid-run and not answering for less than a frame: busy exposing, not offline
+            return "down" if self.state not in RUNNING or self._silent(now) else "quiet"
         if self.last_rx is None or now - self.last_rx > self.s.offline_grace_s:
             return "quiet"
         return "up"

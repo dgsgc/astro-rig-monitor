@@ -126,14 +126,48 @@ class Tracker(unittest.TestCase):
         self.poll(m, T0)
         m.set_link(False, T0 + 10)
         m.tick(T0 + 20)
-        self.assertEqual(m.level, "ok")                  # within offline_grace_s
-        m.tick(T0 + 45)
+        self.assertEqual(m.level, "ok")
+        # mid-run: a frame's length (remaining_s 1200 / 55 frames left = 22 s) plus 2 min to answer again
+        m.tick(T0 + 150)
+        self.assertEqual(m.level, "ok")
+        self.assertEqual(m.state_payload(T0 + 150)["link"], "quiet")
+        m.tick(T0 + 160)
         self.assertEqual((m.level, m.reason), ("alert", "rig_offline"))
+        self.assertEqual(m.state_payload(T0 + 160)["link"], "down")
         m2 = self.new()                                  # idle rig switched off: no alert
         self.poll(m2, T0, state="Idle", frame=0)
         m2.set_link(False, T0 + 10)
         m2.tick(T0 + 100)
         self.assertEqual(m2.level, "idle")
+
+    def test_quiet_through_a_long_exposure(self):
+        # 11 Dec 2026: the controller didn't answer during each 5-min bulb frame -> 42 false "Rig offline"
+        m = self.new()
+        t = T0
+        for frame in range(3):                           # frames 5 min apart; answers only between them
+            self.poll(m, t, frame=frame, remaining_s=None)
+            m.set_link(False, t + 20)
+            for dt in range(30, 300, 30):
+                m.tick(t + dt)
+                self.assertEqual(m.level, "ok", (frame, dt))
+            m.set_link(True, t + 300)
+            t += 300
+        self.assertAlmostEqual(m.frame_s, 300)
+        self.poll(m, t, frame=3, remaining_s=None)       # then it really goes: offline after 5 + 2 min
+        m.set_link(False, t + 20)
+        m.tick(t + 400)
+        self.assertEqual(m.level, "ok")
+        m.tick(t + 445)
+        self.assertEqual((m.level, m.reason), ("alert", "rig_offline"))
+
+    def test_quiet_limit_before_a_frame_is_timed(self):
+        m = self.new()
+        self.poll(m, T0, frame=0, remaining_s=None)      # first frame, nothing to time it by: 10 min
+        m.set_link(False, T0 + 20)
+        m.tick(T0 + 600)
+        self.assertEqual(m.level, "ok")
+        m.tick(T0 + 625)
+        self.assertEqual(m.level, "alert")
 
     def test_new_measured_frame_sends_history(self):
         m = self.new()

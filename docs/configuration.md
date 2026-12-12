@@ -149,7 +149,7 @@ A camera on a star tracker with no guiding, run by a small controller that takes
 | `cloud_drop` | 0.5 | Stars found below this fraction of the run's start → WARN "Cloud?" |
 | `focus_warn_pct` | 30 | Stars this much larger (%) than at the run's start → WARN "Focus drifting" |
 | `battery_warn`, `battery_alert` | 20, 10 | Camera battery (%) → WARN / ALERT |
-| `persist_s`, `offline_grace_s`, `lat`, `lon`, `sky_image_url` | as above | Work the same as for guided rigs |
+| `persist_s`, `offline_grace_s`, `lat`, `lon`, `sky_image_url` | as above | Work the same as for guided rigs, except that during a run a controller may not answer while the camera exposes: then it counts as offline only after a frame's length plus 2 minutes (10 minutes until the first frame is timed) |
 
 It alerts when the run stops with an error, when the controller can't be reached while a run is going, and on a low camera battery; it warns on cloud, focus drift, and a card with fewer shots left than frames left in the run. A run starting arms the rig; the run finishing (or being stopped) disarms it. The night report gives each tracker its own section: time imaging, frames taken, star size from the start to the end of each run, stars found, time lost to cloud, refocuses, and a chart of star size and stars found per frame.
 
