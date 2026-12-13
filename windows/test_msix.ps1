@@ -52,7 +52,7 @@ if (-not $Started) {
 Write-Host "setup page answers"
 if (-not (Test-Path (Join-Path $Data "console.log"))) {
     Get-ChildItem -Recurse (Join-Path $env:LOCALAPPDATA "Packages\$($Pkg.PackageFamilyName)") | Select-Object -First 30 FullName | Out-String | Write-Host
-    throw "no console.log in $Data: the Store copy isn't using its own folder"
+    throw "no console.log in ${Data}: the Store copy isn't using its own folder"
 }
 if (Test-Path (Join-Path $env:LOCALAPPDATA "Astro Rig Monitor\console.log")) { throw "the Store copy wrote into the download version's folder" }
 Write-Host "files in the package's own folder"
