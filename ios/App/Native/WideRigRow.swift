@@ -10,14 +10,24 @@ struct RigGrid: View {
     @EnvironmentObject var feed: MonitorFeed
     var now: Double
     var height: CGFloat         // what the grid may fill
+    var width: CGFloat          // the grid's width
     @Environment(\.selectRig) private var selectRig
+
+    /// The shortest a card can be and still show everything (header, picture, last 10 minutes, plan, figures).
+    /// Below this the grid scrolls instead of cutting the bottom off (iPad mini on its side, iPhone Duo open).
+    static let minCard: CGFloat = 380
+    /// Narrower than this, two cards side by side cut off names and figures: one card per row instead
+    /// (iPhone Duo open or half open, beside the sidebar).
+    static let minCardWidth: CGFloat = 340
 
     var body: some View {
         let n = feed.rigs.count
-        let rows = max(1, Int(ceil(Double(n) / 2)))
         let gap: CGFloat = 16
-        let h = max(170, (height - gap * CGFloat(rows - 1)) / CGFloat(rows))
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: gap), GridItem(.flexible(), spacing: gap)], spacing: gap) {
+        let across = (width - gap) / 2 >= Self.minCardWidth ? 2 : 1
+        let rows = max(1, Int(ceil(Double(n) / Double(across))))
+        let h = across == 1 ? Self.minCard
+                            : max(Self.minCard, (height - gap * CGFloat(rows - 1)) / CGFloat(rows))
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: gap), count: across), spacing: gap) {
             ForEach(feed.rigs) { rig in
                 Group {
                     if let selectRig {          // the sidebar is showing: pick the rig there
