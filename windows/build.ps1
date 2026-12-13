@@ -3,8 +3,8 @@
 #
 #   powershell -ExecutionPolicy Bypass -File windows\build.ps1
 #
-# Result: windows\build\Astro-Rig-Monitor-Setup.exe
-param([string]$Build = "")
+# Result: windows\build\Astro-Rig-Monitor-Setup.exe (-NoInstaller: only windows\build\stage, for build_msix.ps1)
+param([string]$Build = "", [switch]$NoInstaller)
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 
@@ -64,6 +64,8 @@ if ($LASTEXITCODE -ne 0) { throw "icon failed" }
 # Check it works before packing it.
 & $Py -s -B -c "import arm, armwin.tray, armwin.launcher, armwin.task, pystray, qrcode, PIL, paho.mqtt, certifi, zeroconf; print('imports OK, monitor', arm.__version__)"
 if ($LASTEXITCODE -ne 0) { throw "the bundled Python can't import everything" }
+
+if ($NoInstaller) { Write-Host "Staged in $Stage, version $Version build $Build"; return }
 
 Write-Host "Installer"
 $Iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"

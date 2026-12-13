@@ -2,6 +2,10 @@
 and on battery too. Managed with schtasks.exe, which every Windows has.
 
     pythonw -m armwin.task install | remove | start | stop | status
+
+The Microsoft Store copy has no scheduled task (its path into WindowsApps changes with every update):
+Windows starts the launcher at login from the package's startup task, and these same functions start
+it directly, stop it through a named event and see it running through its named mutex.
 """
 
 import getpass
@@ -10,6 +14,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 from xml.sax.saxutils import escape
 
 from . import paths
@@ -90,18 +95,75 @@ def save_state(**changes):
     paths.STATE.write_text(json.dumps(s, indent=1), encoding="utf-8")
 
 
+# --- the Store copy -------------------------------------------------------------------------------
+
+SYNCHRONIZE, EVENT_MODIFY_STATE = 0x00100000, 0x0002
+DETACHED_PROCESS, CREATE_NEW_PROCESS_GROUP = 0x00000008, 0x00000200
+
+
+def _k32():
+    import ctypes
+    from ctypes import wintypes
+    k32 = ctypes.windll.kernel32
+    k32.OpenMutexW.restype = k32.OpenEventW.restype = wintypes.HANDLE
+    k32.OpenMutexW.argtypes = k32.OpenEventW.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.LPCWSTR)
+    k32.SetEvent.argtypes = k32.CloseHandle.argtypes = (wintypes.HANDLE,)
+    return k32
+
+
+def launcher_running() -> bool:
+    k32 = _k32()
+    h = k32.OpenMutexW(SYNCHRONIZE, False, paths.LAUNCHER_MUTEX)
+    if h:
+        k32.CloseHandle(h)
+    return bool(h)
+
+
+def _store_start():
+    if launcher_running():
+        return 0, "already running"
+    subprocess.Popen([str(paths.PYTHONW), *paths.PY_FLAGS, "-m", "armwin.launcher"], cwd=str(paths.APP),
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, close_fds=True,
+                     creationflags=DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW)
+    return 0, "started"
+
+
+def _store_stop():
+    k32 = _k32()
+    h = k32.OpenEventW(EVENT_MODIFY_STATE, False, paths.STOP_EVENT)
+    if not h:
+        return 0, "not running"
+    k32.SetEvent(h)
+    k32.CloseHandle(h)
+    for _ in range(50):                          # the launcher ends the monitor with it
+        if not launcher_running():
+            break
+        time.sleep(0.1)
+    return 0, "stopped"
+
+
+# --- both copies ---------------------------------------------------------------------------------
+
 def installed() -> bool:
+    if paths.STORE:
+        return True
     return schtasks("/Query", "/TN", paths.TASK)[0] == 0
 
 
 def out_of_date() -> bool:
     """Installed for another copy or build of the app (moved, or updated)?"""
+    if paths.STORE:
+        return False
     s = state()
     return s.get("task_command") != str(paths.PYTHONW) or s.get("task_build") != paths.build()
 
 
 def install():
     """Write the task (replacing any old one) and start it."""
+    if paths.STORE:
+        save_state(off=False)
+        start()
+        return
     stop()
     paths.DATA.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(suffix=".xml")
@@ -120,27 +182,36 @@ def install():
 
 def remove():
     stop()
+    if paths.STORE:
+        return
     schtasks("/Delete", "/TN", paths.TASK, "/F")
 
 
 def start():
+    if paths.STORE:
+        return _store_start()
     schtasks("/Change", "/TN", paths.TASK, "/ENABLE")
     return schtasks("/Run", "/TN", paths.TASK)
 
 
 def stop():
+    if paths.STORE:
+        return _store_stop()
     return schtasks("/End", "/TN", paths.TASK)
 
 
 def disable():
     stop()
-    schtasks("/Change", "/TN", paths.TASK, "/DISABLE")
+    if not paths.STORE:
+        schtasks("/Change", "/TN", paths.TASK, "/DISABLE")
     save_state(off=True)
 
 
 def status() -> str:
     """'Running', 'Ready' (stopped), 'Disabled', or '' if there's no task. Through PowerShell,
     because schtasks prints the status in the PC's own language."""
+    if paths.STORE:
+        return "Running" if launcher_running() else ("Disabled" if state().get("off") else "Ready")
     p = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command",
                         f"(Get-ScheduledTask -TaskName '{paths.TASK}' -ErrorAction SilentlyContinue).State"],
                        capture_output=True, text=True, creationflags=CREATE_NO_WINDOW)

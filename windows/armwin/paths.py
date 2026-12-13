@@ -10,13 +10,40 @@ PYTHONW = APP / "python" / "pythonw.exe"
 PYTHON = APP / "python" / "python.exe"
 ICON = APP / "icon.ico"
 
-DATA = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local") / "Astro Rig Monitor"
+
+
+def _package_family() -> str:
+    """The Store package's family name when running from the Microsoft Store copy, else ""."""
+    try:
+        import ctypes
+        k32 = ctypes.windll.kernel32
+        n = ctypes.c_uint32(0)
+        if k32.GetCurrentPackageFamilyName(ctypes.byref(n), None) != 122:     # ERROR_INSUFFICIENT_BUFFER
+            return ""                                                         # (15700: not packaged)
+        buf = ctypes.create_unicode_buffer(n.value)
+        return buf.value if k32.GetCurrentPackageFamilyName(ctypes.byref(n), buf) == 0 else ""
+    except Exception:
+        return ""
+
+
+PACKAGE = _package_family()
+STORE = bool(PACKAGE)                   # the Microsoft Store copy: no scheduled task, the Store updates it
+
+LOCAL = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
+DOWNLOAD_DATA = LOCAL / "Astro Rig Monitor"         # the download version's settings and recordings
+# The Store copy keeps its files where Windows would quietly redirect them anyway (the package's own
+# LocalCache), but by their real path, so Explorer, Notepad and the monitor all see the same files.
+# Windows deletes this folder when the Store app is uninstalled.
+DATA = LOCAL / "Packages" / PACKAGE / "LocalCache" / "Local" / "Astro Rig Monitor" if STORE else DOWNLOAD_DATA
 CONFIG = DATA / "config.toml"
 CONSOLE = DATA / "console.log"
 SETUP_PORT = DATA / "setup_port"        # the first-run setup page's port, chosen by the launcher
 STATE = DATA / "app.json"               # the app's own notes: is the monitor deliberately off, etc.
 
 TASK = "Astro Rig Monitor"
+# The Store copy's launcher and tray find each other by name instead of through Task Scheduler.
+LAUNCHER_MUTEX = "Local\\AstroRigMonitorLauncher"   # held while a launcher runs (either version)
+STOP_EVENT = "Local\\AstroRigMonitorStop"           # set to ask the running launcher to stop
 RELEASES = "https://github.com/dgsgc/astro-rig-monitor/releases"
 RELEASES_API = "https://api.github.com/repos/dgsgc/astro-rig-monitor/releases?per_page=30"
 

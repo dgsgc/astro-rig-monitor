@@ -4,6 +4,10 @@
     pythonw -s -B -m armwin.tray              the icon (makes sure the task is installed and current)
     pythonw -s -B -m armwin.tray --uninstall  remove the task and the login entry (the uninstaller runs this)
     python  -s -B -m armwin.tray --check      build the menu once and exit (for tests)
+
+The Microsoft Store copy (paths.STORE) differs only where Windows makes it: Windows starts the icon
+and the monitor at login (Settings → Apps → Startup), the Store updates it, and on first run it offers
+to bring over the download version's settings and to uninstall that version.
 """
 
 import ctypes
@@ -34,7 +38,8 @@ def message(title: str, text: str, yes_no: bool = False) -> bool:
 
 
 def single_instance() -> bool:
-    ctypes.windll.kernel32.CreateMutexW(None, False, "Local\\AstroRigMonitorTray")
+    name = "Local\\AstroRigMonitorTrayStore" if paths.STORE else "Local\\AstroRigMonitorTray"
+    ctypes.windll.kernel32.CreateMutexW(None, False, name)
     return ctypes.windll.kernel32.GetLastError() != 183                          # ERROR_ALREADY_EXISTS
 
 
@@ -334,13 +339,17 @@ code{{font-size:20px;background:#1d2229;padding:4px 10px;border-radius:6px}}p{{c
                 message("You're up to date", f"Astro Rig Monitor {paths.version()} is the newest Windows version.")
         threading.Thread(target=run, daemon=True).start()
 
+    def startup_apps(self):
+        os.startfile("ms-settings:startupapps")
+
     def about(self):
         try:
             import arm
             monitor = arm.__version__
         except Exception:
             monitor = "?"
-        message("Astro Rig Monitor", f"Version {paths.version()} (monitor {monitor}, build {paths.build()}).\n\n"
+        where = " from the Microsoft Store" if paths.STORE else ""
+        message("Astro Rig Monitor", f"Version {paths.version()}{where} (monitor {monitor}, build {paths.build()}).\n\n"
                 "Watches your guiding and tells you when it goes wrong. It never sends commands to your rigs.\n\n"
                 f"Settings and logs: {paths.DATA}")
 
@@ -377,12 +386,56 @@ def build_menu(model: Model, act: Actions):
             Item("Restart Monitor", do(act.restart), enabled=lambda _: model.running),
         )),
         Item("Run Monitor", lambda icon, item: act.set_running(not model.running), checked=lambda _: model.running),
-        Item("Start This Icon at Login", lambda icon, item: set_at_login(not at_login()), checked=lambda _: at_login()),
+        *([Item("Start at Login…", do(act.startup_apps))] if paths.STORE else
+          [Item("Start This Icon at Login", lambda icon, item: set_at_login(not at_login()), checked=lambda _: at_login())]),
         Menu.SEPARATOR,
-        Item("Check for Updates…", do(act.check_updates)),
+        *([] if paths.STORE else [Item("Check for Updates…", do(act.check_updates))]),
         Item("About Astro Rig Monitor", do(act.about)),
         Item("Quit Icon (the Monitor Keeps Running)", lambda icon, item: icon.stop()),
     ])
+
+
+def bring_over_settings():
+    """Store copy, first run: offer the download version's settings, recordings and reports."""
+    old = paths.DOWNLOAD_DATA
+    if paths.CONFIG.exists() or task.state().get("offered_settings") or not (old / "config.toml").exists():
+        return
+    task.save_state(offered_settings=True)
+    if not message("Use your existing settings?",
+                   "Astro Rig Monitor's download version has settings on this PC. Copy them, with its night "
+                   "recordings and reports, into this Microsoft Store version?\n\nThe originals stay where they are.",
+                   yes_no=True):
+        return
+    paths.DATA.mkdir(parents=True, exist_ok=True)
+    for name in ("config.toml", "armed.json"):
+        if (old / name).exists():
+            shutil.copy2(old / name, paths.DATA / name)
+    for name in ("nights", "reports"):
+        if (old / name).is_dir():
+            shutil.copytree(old / name, paths.DATA / name, dirs_exist_ok=True)
+
+
+def download_version_installed() -> bool:
+    return task.schtasks("/Query", "/TN", paths.TASK)[0] == 0
+
+
+def offer_uninstall_download_version():
+    """Store copy: two monitors on one PC would fight over the web page's port and the MQTT client,
+    so offer to uninstall the download version (its uninstaller keeps its settings folder)."""
+    if not download_version_installed() or task.state().get("offered_uninstall"):
+        return
+    task.save_state(offered_uninstall=True)
+    if not message("Uninstall the download version?",
+                   "Astro Rig Monitor's download version is also installed. Two monitors on one PC get in each "
+                   "other's way, so uninstall it now? Its settings folder is kept.", yes_no=True):
+        return
+    uninstaller = paths.LOCAL / "Programs" / "Astro Rig Monitor" / "unins000.exe"
+    task.schtasks("/End", "/TN", paths.TASK)
+    # Through Explorer, so the uninstaller runs as itself rather than inside this app's package.
+    if uninstaller.exists():
+        subprocess.Popen(["explorer.exe", str(uninstaller)])
+    else:
+        os.startfile("ms-settings:appsfeatures")
 
 
 def ensure_task() -> bool:
@@ -425,8 +478,14 @@ def main(argv=None):
     import pystray
     from PIL import Image
     fresh = False
+    if paths.STORE:
+        try:
+            bring_over_settings()
+            offer_uninstall_download_version()
+        except Exception as e:
+            message("Astro Rig Monitor", str(e))
     try:
-        fresh = ensure_task()
+        fresh = ensure_task() or (paths.STORE and not paths.CONFIG.exists())   # first run: open the setup page
     except Exception as e:
         message("Couldn't start the monitor", str(e))
     base = Image.open(paths.ICON)
@@ -438,6 +497,8 @@ def main(argv=None):
         shown = None
         while True:
             model.refresh()
+            if paths.STORE and not model.running and not task.state().get("off"):
+                task.start()                    # what Task Scheduler's restart-on-failure does for the download copy
             icon.title = model.tooltip
             if model.worst != shown:
                 shown = model.worst

@@ -5,6 +5,10 @@
 The monitor runs as a child process in a Windows job object, so ending the task (Restart Monitor,
 Run Monitor off, an update) always ends the monitor with it. With no config.toml yet, the monitor
 serves its setup page on 8080, or the next free port up to 8099.
+
+Only one launcher runs at a time, of either version (a named mutex). Setting the named stop event
+ends it, and the monitor with it: that's how the Microsoft Store copy, which has no scheduled task,
+stops and restarts it.
 """
 
 import ctypes
@@ -12,6 +16,7 @@ import os
 import socket
 import subprocess
 import sys
+import threading
 import time
 from ctypes import wintypes
 
@@ -72,7 +77,34 @@ def port_free(port: int) -> bool:
         s.close()
 
 
+def only_one():
+    """Hold the launcher mutex; False if another launcher (of either version) already holds it."""
+    k32 = ctypes.windll.kernel32
+    k32.CreateMutexW.restype = wintypes.HANDLE
+    only_one.handle = k32.CreateMutexW(None, False, paths.LAUNCHER_MUTEX)    # kept open for the process's life
+    return k32.GetLastError() != 183                                         # ERROR_ALREADY_EXISTS
+
+
+def stop_when_asked(log):
+    """Exit when the stop event is set; the job object then ends the monitor."""
+    k32 = ctypes.windll.kernel32
+    k32.CreateEventW.restype = wintypes.HANDLE
+    event = k32.CreateEventW(None, False, False, paths.STOP_EVENT)            # auto-reset
+
+    def wait():
+        k32.WaitForSingleObject(wintypes.HANDLE(event), 0xFFFFFFFF)
+        note(log, "asked to stop")
+        os._exit(0)
+    threading.Thread(target=wait, daemon=True).start()
+
+
 def main():
+    if not only_one():
+        return
+    if paths.STORE:
+        from .task import state
+        if state().get("off"):              # started at login, but the monitor was turned off
+            return
     paths.DATA.mkdir(parents=True, exist_ok=True)
     try:
         if paths.CONSOLE.stat().st_size > 1_000_000:
@@ -82,6 +114,7 @@ def main():
     log = open(paths.CONSOLE, "a", encoding="utf-8", buffering=1)
     sys.stdout = sys.stderr = log
     keep_awake()
+    stop_when_asked(log)
     job = kill_with_me_job()
     env = dict(os.environ, PYTHONUNBUFFERED="1", PYTHONDONTWRITEBYTECODE="1", PYTHONNOUSERSITE="1",
                ARM_RESTART_EXIT=str(RESTART), ARM_APP=paths.version())

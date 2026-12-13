@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Astro Rig Monitor as an MSIX package, for the Microsoft Store (which signs it) or a test install.
+     build_msix.ps1 fills in @NAME@, @PUBLISHER@, @PUBLISHER_DISPLAY@ and @VERSION@ (the Store gives the first three
+     in Partner Center → Product identity). Inside is the same bundled Python, monitor and armwin as the Setup.exe;
+     armwin sees it's running from a package (paths.STORE) and leaves Task Scheduler and the Run key alone. -->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:desktop2="http://schemas.microsoft.com/appx/manifest/desktop/windows10/2"
+  IgnorableNamespaces="uap uap10 rescap desktop desktop2">
+
+  <Identity Name="@NAME@" Publisher="@PUBLISHER@" Version="@VERSION@" ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>Astro Rig Monitor</DisplayName>
+    <PublisherDisplayName>@PUBLISHER_DISPLAY@</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="en-gb" />
+  </Resources>
+
+  <Applications>
+    <!-- The tray icon: what the Start menu opens. It starts the monitor if it isn't running. -->
+    <Application Id="AstroRigMonitor" Executable="python\pythonw.exe" uap10:Parameters="-s -B -m armwin.tray"
+                 EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="Astro Rig Monitor"
+                          Description="Watches the guiding on your ASIAIR and N.I.N.A. rigs and tells you when it goes wrong."
+                          BackgroundColor="transparent"
+                          Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
+      </uap:VisualElements>
+      <Extensions>
+        <desktop:Extension Category="windows.startupTask" Executable="python\pythonw.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="AstroRigMonitorIcon" Enabled="true" DisplayName="Astro Rig Monitor (icon)" />
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+
+    <!-- The monitor itself, in the background (armwin.launcher keeps it running). Not in the Start menu. -->
+    <Application Id="Monitor" Executable="python\pythonw.exe" uap10:Parameters="-s -B -m armwin.launcher"
+                 EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="Astro Rig Monitor (background)" AppListEntry="none"
+                          Description="Runs the monitor in the background."
+                          BackgroundColor="transparent"
+                          Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png" />
+      <Extensions>
+        <desktop:Extension Category="windows.startupTask" Executable="python\pythonw.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="AstroRigMonitorBackground" Enabled="true" DisplayName="Astro Rig Monitor (monitor)" />
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Extensions>
+    <!-- So phones, tablets and other PCs can open the monitor's web page (8080, or the next free port up to 8099
+         for the first-run setup page), and the iPhone app can find it over Bonjour (UDP 5353). Without these
+         Windows asks to let "Python" through the firewall; with them, the rules come with the install and go
+         with the uninstall. Only this package's Python, only these ports, and only on private (home) networks,
+         as Windows' own prompt would choose. -->
+    <desktop2:Extension Category="windows.firewallRules">
+      <desktop2:FirewallRules Executable="python\pythonw.exe">
+        <desktop2:Rule Direction="in" IPProtocol="TCP" LocalPortMin="8080" LocalPortMax="8099" Profile="domainAndPrivate" />
+        <desktop2:Rule Direction="in" IPProtocol="UDP" LocalPortMin="5353" LocalPortMax="5353" Profile="domainAndPrivate" />
+      </desktop2:FirewallRules>
+    </desktop2:Extension>
+  </Extensions>
+
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>
