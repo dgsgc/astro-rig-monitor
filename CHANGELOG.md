@@ -1,5 +1,13 @@
 # Changes
 
+## 1.0.7 (13 December 2026)
+
+With Mac app `mac-v1.0.7` and Windows app `win-v1.0.7`.
+
+**Fixed**
+- **All-sky boxes on large screens:** the camera's name and "Sky, … old" or "Camera not answering" stay inside their box at the top of the web page, instead of running out of it on big monitors.
+- **Five or more rigs on a computer:** each card shows the last 10 minutes beside the last sub, instead of leaving half the card empty.
+
 ## 1.0.6 (12 December 2026): stable release
 
 With Mac app `mac-v1.0.6`, Windows app `win-v1.0.6` and iPhone, iPad and Apple TV app 1.0.1.
