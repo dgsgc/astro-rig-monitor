@@ -280,6 +280,18 @@ footer a.fbtn.gh:hover { background: #fff; border-color: #fff; }
 footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
 .appstore { display: inline-block; line-height: 0; }
 .appstore img { height: 48px; width: auto; display: block; }
+.two-dl { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 14px; margin: 26px 0 10px; }
+.dlgrp:last-child { max-width: 330px; }
+.dlgrp { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; }
+.dlhead { margin: 0 0 12px; font-weight: 700; font-size: 17px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dlnum { width: 26px; height: 26px; border-radius: 50%; background: var(--accent, #4fb06d); color: #06140a; display: grid; place-items: center; font-size: 14px; flex: none; }
+.dlreq { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--accent, #4fb06d); border: 1px solid currentColor; border-radius: 6px; padding: 2px 7px; }
+.dlrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.dlrow .btn { min-height: 48px; padding: 10px 14px; }
+.dlgrp .small { margin: 12px 0 0; }
+ms-store-badge { display: inline-block; height: 48px; }
+@media (max-width: 860px) { .two-dl { grid-template-columns: 1fr; } .dlgrp:last-child { max-width: none; } }
+@media (max-width: 560px) { .dlrow { flex-direction: column; align-items: stretch; } .dlrow .appstore, .dlrow ms-store-badge { align-self: center; } }
 .stores { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 12px; }
 
 .faq { display: grid; gap: 10px; margin-top: 22px; max-width: 820px; }
@@ -305,13 +317,26 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
 <div class="wrap hero">
   <h1>All your rigs on one screen.<br>An alert only when guiding goes wrong.</h1>
   <p class="lead">Running more than one ASIAIR or N.I.N.A. rig means checking each one in turn to see it's still guiding. Astro Rig Monitor watches them all at once, side by side, and tells your phone when one needs you. Just as handy with a single rig.</p>
-  <div class="dl" id="dl">
-    <a class="btn primary" data-os="mac" href="#install">Download for Mac</a>
-    <a class="btn" data-os="win" href="#install">Download for Windows</a>
-    <a class="btn" data-os="pi" href="#pi">Raspberry Pi</a>
+  <div class="two-dl">
+    <div class="dlgrp">
+      <p class="dlhead"><span class="dlnum">1</span>The monitor <span class="dlreq">Required, one per home</span></p>
+      <div class="dlrow">
+        <a class="btn primary" href="#mac">Download for Mac</a>
+        <ms-store-badge productid="9N03ML5G1LHD" window-mode="direct" theme="dark" size="small" language="en-gb" animation="off"></ms-store-badge>
+        <a class="btn" href="#pi">Raspberry Pi</a>
+        <a class="btn" href="#nas">NAS or Docker</a>
+      </div>
+      <p class="small">Runs all night on a computer or NAS at home and does the watching.</p>
+    </div>
+    <div class="dlgrp">
+      <p class="dlhead"><span class="dlnum">2</span>Watch it on</p>
+      <div class="dlrow">
+        <a class="appstore" href="https://apps.apple.com/app/astro-rig-monitor/id6844165907"><img src="img/app-store-badge.svg" width="144" height="48" alt="Download on the App Store"></a>
+        <a class="btn" href="#where">Any browser</a>
+      </div>
+      <p class="small">iPhone, iPad and Apple TV, or a browser on Android, tablets and computers. Free. Shows what your monitor sees, so it needs step 1.</p>
+    </div>
   </div>
-  <p class="small">The monitor runs on a Mac, PC, Raspberry Pi or NAS at home. Then watch from the <a href="#iphone">iPhone, iPad and Apple TV app</a>, or in any browser on a phone, tablet or computer.</p>
-  <div class="stores"><a class="appstore" href="https://apps.apple.com/app/astro-rig-monitor/id6844165907"><img src="img/app-store-badge.svg" width="144" height="48" alt="Download on the App Store"></a></div>
   <p class="small">Free and open source, and it never sends your rigs a command.</p>
   <div class="devices">
     <div class="tablet"><div class="screen"><img src="img/desktop-overview.jpg" width="1600" height="1000" alt="Four rigs on one page on a tablet, with the all-sky cameras at the top: two guiding well, one with RMS creeping up, one that has lost its star"></div></div>
@@ -394,7 +419,7 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
       <div class="mini"><h4>Try it first</h4><p>A demo mode shows example rigs, so you can look round before setting anything up.</p></div>
     </div>
     <div class="stores" style="margin-top:22px"><a class="appstore" href="https://apps.apple.com/app/astro-rig-monitor/id6844165907"><img src="img/app-store-badge.svg" width="144" height="48" alt="Download on the App Store"></a></div>
-    <p class="small" style="margin:0">Free, for iOS 18 or later. <a href="support/">App help</a> · <a href="privacy/">Privacy</a></p>
+    <p class="small" style="margin:0">Free, for iOS 18 or later. Needs the monitor running at home (<a href="#install">step 1 of Get started</a>). <a href="support/">App help</a> · <a href="privacy/">Privacy</a></p>
 
     <h3 class="sub">In any browser: Android and computers</h3>
     <p class="muted">The monitor has its own web page, the same view as at the top of this page. Open it on any phone, tablet or computer on your home network, and arm or disarm a rig's alerts from it. On a phone each rig gets a compact row: its target with a progress bar, total RMS, trend line and RA/Dec. Add it to your Home Screen and it opens like an app. On a Windows PC or Mac, install it from Edge or Chrome to give it its own window. Alerts come through the free <a href="https://ntfy.sh">ntfy</a> app or Discord.</p>
@@ -421,7 +446,7 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
       <div class="fstep">
         <div class="fnum">1</div>
         <div class="fbody">
-          <h3>Install the monitor at home</h3>
+          <h3>Install the monitor at home (required)</h3>
           <p class="muted">On a computer or NAS that's on through the night, on the same network as your rigs. Its setup page opens when it's installed.</p>
           <div class="install two">
             <div class="card" id="mac">
@@ -440,12 +465,11 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
             <div class="card" id="win">
               <h3>Windows</h3>
               <span class="small">Windows 10 or 11, 64-bit</span>
-              <ol>
-                <li>Download and run the installer. If Windows warns you, click <b>More info</b> → <b>Run anyway</b>.</li>
-                <li>Allow it through the firewall on private networks.</li>
-              </ol>
-              <div class="btns"><a class="btn primary" data-asset="win" href="https://github.com/dgsgc/astro-rig-monitor/releases/download/win-v1.0.6/Astro-Rig-Monitor-Setup.exe">Download installer</a></div>
-              <p class="small" style="margin-top:10px">It lives in the system tray, its icon showing the worst rig's colour.</p>
+              <p class="muted" style="margin:12px 0 0">From the Microsoft Store: it keeps itself up to date, opens its own firewall rules on private networks and uninstalls cleanly.</p>
+              <div class="btns"><ms-store-badge productid="9N03ML5G1LHD" window-mode="direct" theme="dark" size="small" language="en-gb" animation="off"></ms-store-badge></div>
+              <p class="small" style="margin-top:10px">It lives in the system tray, its icon showing the worst rig's colour. It starts when you log in; to change that, its menu → <b>Start at Login…</b></p>
+              <p class="small" style="margin-top:10px"><b>Other ways to install:</b> no Store on your PC (LTSC, locked-down or offline)? <a data-asset="win" href="https://github.com/dgsgc/astro-rig-monitor/releases/download/win-v1.0.6/Astro-Rig-Monitor-Setup.exe">Download the installer</a>. If Windows warns you, click <b>More info</b> → <b>Run anyway</b>, and allow it through the firewall on private networks.</p>
+              <p class="small" style="margin-top:6px">Pick one or the other, not both: two monitors send every alert twice. If you move to the Store version, it offers to bring your settings over and remove the download version.</p>
             </div>
             <div class="card" id="pi">
               <h3>Raspberry Pi or Linux</h3>
@@ -505,6 +529,7 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
             <figure class="gshot"><img src="img/setup-iphone.jpg" width="1200" height="820" alt="The setup page's Phone alerts section, with the iPhone app ticked and an example ntfy topic" loading="lazy"><figcaption class="cap">Phone alerts on the setup page.</figcaption></figure>
           </div>
           <p style="margin:22px 0 0"><b>Then open it:</b></p>
+          <div class="stores"><a class="appstore" href="https://apps.apple.com/app/astro-rig-monitor/id6844165907"><img src="img/app-store-badge.svg" width="144" height="48" alt="Download on the App Store"></a></div>
           <div class="watch">
             <div class="wrow"><span class="wicon apple"><svg viewBox="0 0 384 512" aria-hidden="true"><path fill="currentColor" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg></span><p><b>iPhone and iPad:</b> open the <a href="#iphone">app</a>. It finds the monitor on your home Wi-Fi, or scan the QR code from <b>Open on Your Phone…</b> in the menu. After that it works away from home too, and alerts you by itself.</p></div>
             <div class="wrow"><span class="wicon"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#3ddc84" d="M17.6 9.48l1.84-3.18a.38.38 0 0 0-.65-.38l-1.86 3.22A11.4 11.4 0 0 0 12 8.1c-1.77 0-3.42.39-4.93 1.04L5.21 5.92a.38.38 0 0 0-.65.38L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg></span><p><b>Android:</b> scan that QR code and choose <b>Add to Home Screen</b>, and it opens like an app.</p></div>
@@ -520,6 +545,7 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
   <div class="wrap">
     <h2>Questions</h2>
     <div class="faq">
+      <details><summary>Can I use just the iPhone app?</summary><p>No. The app shows what your monitor sees. The monitor runs on a Mac, Windows PC, Raspberry Pi or NAS at home and does the watching; the app, a browser or a desk display are just ways to look at it. One monitor, as many viewers as you like.</p></details>
       <details><summary>Can it upset a running session?</summary><p>No. It only listens to the guiding your ASIAIR or PHD2 already broadcasts, and never sends a rig a command. Arm and Disarm only switch alerts. (When you press Listen during setup, PHD2 is asked one read-only question: its guide scale.)</p></details>
       <details><summary>Which rigs does it work with?</summary><p>Any ASIAIR, and PHD2 2.6 or later, on its own or driven by N.I.N.A. A star tracker run by <a href="https://astroimagingtools.com/star-tracker-controller/">Star Tracker Controller</a> can join in too.</p></details>
       <details><summary>Does a computer have to stay on all night?</summary><p>Yes: the monitor runs on a Mac, Windows PC, Raspberry Pi or NAS on the same network as your rigs. Your phone, tablet or other computers only watch it.</p></details>
@@ -626,6 +652,7 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
   const ua = navigator.userAgent;
   const os = /Mac OS X|Macintosh/.test(ua) && !/iPhone|iPad/.test(ua) ? "mac" : /Windows/.test(ua) ? "win" : /Linux|X11/.test(ua) && !/Android/.test(ua) ? "pi" : null;
   const box = document.getElementById("dl");
+  if (!box) return;
   box.querySelectorAll("a").forEach(a => { a.href = "#" + a.dataset.os; });
   if (os) {
     box.querySelectorAll("a").forEach(a => a.classList.toggle("primary", a.dataset.os === os));
@@ -676,5 +703,6 @@ document.getElementById("copy").addEventListener("click", async e => {
   d.addEventListener("click", e => { if (e.target === d) close(); });
 })();
 </script>
+<script type="module" src="https://get.microsoft.com/badge/ms-store-badge.bundled.js"></script>
 </body>
 </html>
