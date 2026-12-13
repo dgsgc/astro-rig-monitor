@@ -281,17 +281,20 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
 .appstore { display: inline-block; line-height: 0; }
 .appstore img { height: 48px; width: auto; display: block; }
 .ptitle2 { font-weight: 600; margin: 0 0 12px; }
-.two-dl { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,340px); gap: 14px; margin: 0 0 30px; }
+.two-dl { display: grid; grid-template-columns: minmax(0,1fr); gap: 14px; margin: 0 0 30px; }
 .dlgrp { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; }
 .dlhead { margin: 0 0 12px; font-weight: 700; font-size: 17px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .dlnum { width: 26px; height: 26px; border-radius: 50%; background: var(--accent, #4fb06d); color: #06140a; display: grid; place-items: center; font-size: 14px; flex: none; }
 .dlreq { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--accent, #4fb06d); border: 1px solid currentColor; border-radius: 6px; padding: 2px 7px; }
-.dlrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.dlrow { display: flex; flex-wrap: wrap; gap: 12px 14px; align-items: flex-start; }
+.dlitem { display: inline-flex; flex-direction: column; align-items: center; gap: 6px; }
+.dlcap { font-size: 13px; color: var(--text2); text-align: center; line-height: 1.35; }
+.dlreq.free { color: var(--text2); }
 .dlrow .btn { min-height: 48px; padding: 10px 14px; }
 .dlgrp .small { margin: 12px 0 0; }
 ms-store-badge { display: inline-block; height: 48px; }
 @media (max-width: 860px) { .two-dl { grid-template-columns: 1fr; } }
-@media (max-width: 560px) { .dlrow { flex-direction: column; align-items: stretch; } .dlrow .appstore, .dlrow ms-store-badge { align-self: center; } }
+@media (max-width: 560px) { .dlrow { flex-direction: column; align-items: stretch; gap: 14px; } .dlitem { align-items: stretch; } .dlitem .btn { justify-content: center; } .dlitem .appstore, .dlitem ms-store-badge { align-self: center; } }
 .stores { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 12px; }
 
 .faq { display: grid; gap: 10px; margin-top: 22px; max-width: 820px; }
@@ -355,27 +358,28 @@ ms-store-badge { display: inline-block; height: 48px; }
       <div class="dlgrp">
         <p class="dlhead"><span class="dlnum">1</span>The monitor <span class="dlreq">Required, one per home</span></p>
         <div class="dlrow">
-          <a class="btn primary" href="#mac">Download for Mac</a>
-          <ms-store-badge productid="9N03ML5G1LHD" window-mode="direct" theme="dark" size="small" language="en-gb" animation="off"></ms-store-badge>
-          <a class="btn" href="#pi">Raspberry Pi</a>
-          <a class="btn" href="#nas">NAS or Docker</a>
+          <div class="dlitem"><a class="btn primary" href="#mac">Download for Mac</a><span class="dlcap">macOS 13 or later, signed by Apple</span></div>
+          <div class="dlitem"><ms-store-badge productid="9N03ML5G1LHD" window-mode="direct" theme="dark" size="small" language="en-gb" animation="off"></ms-store-badge><span class="dlcap">Windows 10 or 11 · or <a href="#win">the installer</a></span></div>
+          <div class="dlitem"><a class="btn" href="#pi">Raspberry Pi or Linux</a><span class="dlcap">One command</span></div>
+          <div class="dlitem"><a class="btn" href="#nas">NAS or Docker</a><span class="dlcap">Synology, QNAP, Unraid and more</span></div>
         </div>
-        <p class="small">One per home, on a Mac, Windows PC, Raspberry Pi or NAS that stays on all night. It does the work: listens to every rig, decides OK, WARN or ALERT, sends the alerts and writes the morning report.</p>
+        <p class="small">Runs all night on a computer or NAS on the same network as your rigs. It does the work: listens to every rig, decides OK, WARN or ALERT, sends the alerts and writes the morning report.</p>
       </div>
       <div class="dlgrp">
-        <p class="dlhead"><span class="dlnum">2</span>The viewers</p>
+        <p class="dlhead"><span class="dlnum">2</span>The viewers <span class="dlreq free">Free, as many as you like</span></p>
         <div class="dlrow">
-          <a class="appstore" href="https://apps.apple.com/app/astro-rig-monitor/id6844165907"><img src="img/app-store-badge.svg" width="144" height="48" alt="Download on the App Store"></a>
-          <a class="btn" href="#where">Any browser</a>
+          <div class="dlitem"><a class="appstore" href="https://apps.apple.com/app/astro-rig-monitor/id6844165907"><img src="img/app-store-badge.svg" width="144" height="48" alt="Download on the App Store"></a><span class="dlcap">iPhone, iPad and Apple TV</span></div>
+          <div class="dlitem"><a class="btn" href="#browser">Any browser</a><span class="dlcap">Android, tablets and computers</span></div>
+          <div class="dlitem"><a class="btn" href="#desk">Desk display</a><span class="dlcap">ESP32, optional</span></div>
         </div>
-        <p class="small">Show what the monitor sees, so they need part 1: the iPhone, iPad and Apple TV app, the monitor's web page in any browser, or a desk display. Free. They never touch a rig, and you can use as many as you like.</p>
+        <p class="small">They show what your monitor sees, so they need part 1, and none of them ever touches a rig. Alerts reach any phone: through the iPhone app, or free through ntfy or Discord.</p>
       </div>
     </div>
     <ol class="steps">
       <li><h3>Install the monitor</h3><p>Pick your computer or NAS from part 1 above. <a href="#install">Get started</a> shows how.</p></li>
       <li><h3>Add your rigs</h3><p>Each ASIAIR or PHD2 by its address, with your warning and alert levels.</p></li>
       <li><h3>Image as usual</h3><p>A rig arms itself when guiding starts, and disarms when its plan finishes or the sun comes up.</p></li>
-      <li><h3>Look when you like, or when it tells you</h3><p>Every rig is OK, WARN or ALERT. Only a real problem alerts you.</p></li>
+      <li><h3>Look when you like, or when it tells you</h3><p>Open any viewer from part 2. Every rig is OK, WARN or ALERT, and only a real problem alerts you.</p></li>
     </ol>
     <h3 class="sub">What the levels mean</h3>
     <div class="levelbox">
@@ -410,13 +414,13 @@ ms-store-badge { display: inline-block; height: 48px; }
       <div class="mini"><h4>Private</h4><p>No account and no data collected. Updates go from your monitor through Apple's push service, by way of a small relay that keeps nothing.</p></div>
       <div class="mini"><h4>Try it first</h4><p>A demo mode shows example rigs, so you can look round before setting anything up.</p></div>
     </div>
-    <div class="stores" style="margin-top:22px"><a class="appstore" href="https://apps.apple.com/app/astro-rig-monitor/id6844165907"><img src="img/app-store-badge.svg" width="144" height="48" alt="Download on the App Store"></a></div>
+    <div class="stores" style="margin-top:22px"><div class="dlitem"><a class="appstore" href="https://apps.apple.com/app/astro-rig-monitor/id6844165907"><img src="img/app-store-badge.svg" width="144" height="48" alt="Download on the App Store"></a><span class="dlcap">iPhone, iPad and Apple TV</span></div></div>
     <p class="small" style="margin:0">Free, for iOS 18 or later. Needs the monitor running at home (<a href="#install">step 1 of Get started</a>). <a href="support/">App help</a> · <a href="privacy/">Privacy</a></p>
 
-    <h3 class="sub">In any browser: Android and computers</h3>
+    <h3 class="sub" id="browser">In any browser: Android and computers</h3>
     <p class="muted">The monitor has its own web page, the same view as at the top of this page. Open it on any phone, tablet or computer on your home network, and arm or disarm a rig's alerts from it. On a phone each rig gets a compact row: its target with a progress bar, total RMS, trend line and RA/Dec. Add it to your Home Screen and it opens like an app. On a Windows PC or Mac, install it from Edge or Chrome to give it its own window. Alerts come through the free <a href="https://ntfy.sh">ntfy</a> app or Discord.</p>
 
-    <h3 class="sub">On a desk display (optional)</h3>
+    <h3 class="sub" id="desk">On a desk display (optional)</h3>
     <p class="muted">A small touch screen with a warning light, for beside the sofa. The firmware is included for a low-cost ESP32 board.</p>
     <div class="grid3">
       <div><div class="shot"><img src="img/esp32-overview.jpg" width="720" height="499" alt="Desk display: all rigs" loading="lazy"></div></div>
@@ -521,7 +525,7 @@ ms-store-badge { display: inline-block; height: 48px; }
             <figure class="gshot"><img src="img/setup-iphone.jpg" width="1200" height="820" alt="The setup page's Phone alerts section, with the iPhone app ticked and an example ntfy topic" loading="lazy"><figcaption class="cap">Phone alerts on the setup page.</figcaption></figure>
           </div>
           <p style="margin:22px 0 0"><b>Then open it:</b></p>
-          <div class="stores"><a class="appstore" href="https://apps.apple.com/app/astro-rig-monitor/id6844165907"><img src="img/app-store-badge.svg" width="144" height="48" alt="Download on the App Store"></a></div>
+          <div class="stores"><div class="dlitem"><a class="appstore" href="https://apps.apple.com/app/astro-rig-monitor/id6844165907"><img src="img/app-store-badge.svg" width="144" height="48" alt="Download on the App Store"></a><span class="dlcap">iPhone, iPad and Apple TV</span></div></div>
           <div class="watch">
             <div class="wrow"><span class="wicon apple"><svg viewBox="0 0 384 512" aria-hidden="true"><path fill="currentColor" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg></span><p><b>iPhone and iPad:</b> open the <a href="#iphone">app</a>. It finds the monitor on your home Wi-Fi, or scan the QR code from <b>Open on Your Phone…</b> in the menu. After that it works away from home too, and alerts you by itself.</p></div>
             <div class="wrow"><span class="wicon"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#3ddc84" d="M17.6 9.48l1.84-3.18a.38.38 0 0 0-.65-.38l-1.86 3.22A11.4 11.4 0 0 0 12 8.1c-1.77 0-3.42.39-4.93 1.04L5.21 5.92a.38.38 0 0 0-.65.38L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg></span><p><b>Android:</b> scan that QR code and choose <b>Add to Home Screen</b>, and it opens like an app.</p></div>
