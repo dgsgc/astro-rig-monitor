@@ -322,6 +322,7 @@ ms-store-badge { display: inline-block; height: 48px; }
 .faq details[open] summary::after { content: "\2212"; }
 .faq details p { margin: 0 0 16px; color: var(--text2); }
 </style>
+<link rel="stylesheet" href="https://astroimagingtools.com/design/feedback.css?v=1">
 </head>
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <symbol id="i-mac" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></symbol>
@@ -550,6 +551,30 @@ ms-store-badge { display: inline-block; height: 48px; }
   </div>
 </section>
 
+<section id="feedback" class="fbsec" style="--fb:#4fb06d;--fbt:#06140a">
+  <div class="wrap">
+    <h2>Feedback</h2>
+    <div class="fbgrid">
+      <div class="fbintro">
+        <p class="muted">Questions, ideas, or how it went, good or bad. It comes straight to me, not to a public page.</p>
+        <p class="fbgh">A problem with a download or install? <a href="https://github.com/dgsgc/astro-rig-monitor/issues">Open an issue on GitHub</a>.</p>
+      </div>
+      <form class="fbform" action="https://astro-interest-form.dgsgc.workers.dev/" method="post" novalidate>
+        <input type="hidden" name="tool" value="arm"><input type="hidden" name="kind" value="feedback">
+        <div class="fbrow">
+          <label>Name<input name="name" autocomplete="name" required maxlength="200"></label>
+          <label><em style="font-style:normal">Email <span>(optional, for a reply)</span></em><input name="email" type="email" autocomplete="email" maxlength="320"></label>
+        </div>
+        <label><em style="font-style:normal">Your setup <span>(optional)</span></em><input name="setup" maxlength="200" placeholder="e.g. two ASIAIRs and a N.I.N.A. rig, monitor on a Mac"></label>
+        <label>Your message<textarea name="message" required maxlength="5000"></textarea></label>
+        <div class="hp" aria-hidden="true"><label>Company<input name="company" tabindex="-1" autocomplete="off"></label></div>
+        <button class="fbbtn" type="submit">Send feedback</button>
+        <div class="fbout" aria-live="polite"></div>
+      </form>
+    </div>
+  </div>
+</section>
+
 </main>
 
 
@@ -696,5 +721,6 @@ document.getElementById("copy").addEventListener("click", async e => {
 })();
 </script>
 <script type="module" src="https://get.microsoft.com/badge/ms-store-badge.bundled.js"></script>
+<script src="https://astroimagingtools.com/design/feedback.js?v=1" defer></script>
 </body>
 </html>
