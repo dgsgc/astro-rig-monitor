@@ -36,13 +36,13 @@ Get-NetFirewallRule -PolicyStore ActiveStore -ErrorAction SilentlyContinue |
 Write-Host "== start the background monitor as its startup task would"
 $Started = $false
 try {
-    Invoke-CommandInDesktopPackage -PackageFamilyName $Pkg.PackageFamilyName -AppId "Monitor" `
+    Invoke-CommandInDesktopPackage -PackageFamilyName $Pkg.PackageFamilyName -AppId "AstroRigMonitor" `
         -Command (Join-Path $Pkg.InstallLocation "python\AstroRigMonitorBackground.exe")
     $Started = Wait-For "http://127.0.0.1:8080/setup/api/state" "{" 60
 } catch { Write-Host "Invoke-CommandInDesktopPackage: $_" }
 if (-not $Started) {
     Write-Host "trying through the shell"
-    Start-Process "shell:AppsFolder\$($Pkg.PackageFamilyName)!Monitor"
+    Start-Process "shell:AppsFolder\$($Pkg.PackageFamilyName)!AstroRigMonitor"
     $Started = Wait-For "http://127.0.0.1:8080/setup/api/state" "{" 60
 }
 if (-not $Started) {

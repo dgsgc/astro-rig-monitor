@@ -44,17 +44,8 @@
         <desktop:Extension Category="windows.startupTask" Executable="python\AstroRigMonitor.exe" EntryPoint="Windows.FullTrustApplication">
           <desktop:StartupTask TaskId="AstroRigMonitorIcon" Enabled="true" DisplayName="Astro Rig Monitor (icon)" />
         </desktop:Extension>
-      </Extensions>
-    </Application>
-
-    <!-- The monitor itself, in the background (armwin.launcher keeps it running). Not in the Start menu. -->
-    <Application Id="Monitor" Executable="python\AstroRigMonitorBackground.exe"
-                 EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements DisplayName="Astro Rig Monitor (background)" AppListEntry="none"
-                          Description="Runs the monitor in the background."
-                          BackgroundColor="transparent"
-                          Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png" />
-      <Extensions>
+        <!-- The monitor itself, in the background (armwin.launcher keeps it running). One app with two startup
+             tasks: the Store refuses a second app with no Start menu entry (a "headless app"). -->
         <desktop:Extension Category="windows.startupTask" Executable="python\AstroRigMonitorBackground.exe" EntryPoint="Windows.FullTrustApplication">
           <desktop:StartupTask TaskId="AstroRigMonitorBackground" Enabled="true" DisplayName="Astro Rig Monitor (monitor)" />
         </desktop:Extension>
