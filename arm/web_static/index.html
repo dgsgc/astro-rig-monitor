@@ -153,7 +153,8 @@ canvas.graph { width: 100%; height: 220px; display: block; }
 .stat .v { font-size: 17px; font-weight: 600; }
 .stat .v small { font-size: 12px; color: var(--muted); font-weight: 500; }
 .cols { display: grid; gap: 10px; grid-template-columns: 1fr; }
-@media (min-width: 900px) { .cols { grid-template-columns: 1.4fr 1fr; } .cols.nosky { grid-template-columns: 1fr; } }
+/* the pictures' column is never wider than a 3:2 picture at its height limit (340 px) needs, so wide screens give the graph the room */
+@media (min-width: 900px) { .cols { grid-template-columns: minmax(0, 1fr) min(41%, 550px); } .cols.nosky { grid-template-columns: 1fr; } }
 .sky[hidden] { display: none; }
 .pics { align-self: start; }
 /* Phones and tablets: the last sub and the sky side by side, smaller, so both show at once */
