@@ -5,9 +5,9 @@
 #                                                                                # Store signs it)
 #   powershell -ExecutionPolicy Bypass -File windows\build_msix.ps1 -TestSign    # signed with a throwaway test
 #                                                                                # certificate (.cer beside it)
-# The identity defaults follow the publisher's other Store apps (Partner Center → Product identity); -Name must
-# match the name Partner Center gives when "Astro Rig Monitor" is reserved. -TestSign signs with a throwaway
-# certificate for that same Publisher, so a test install matches the Store copy.
+# The defaults are the Store's identity (Partner Center → Product identity, reserved 13 Dec 2026, Store ID
+# 9N03ML5G1LHD). -TestSign signs with a throwaway certificate for that same Publisher, so a test install matches
+# the Store copy.
 #
 # Result: windows\build\Astro-Rig-Monitor.msix (and Astro-Rig-Monitor-test.cer with -TestSign)
 param(
