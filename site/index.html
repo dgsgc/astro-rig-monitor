@@ -335,7 +335,7 @@ ms-store-badge { display: inline-block; height: 48px; }
 .faq details[open] summary::after { content: "\2212"; }
 .faq details p { margin: 0 0 16px; color: var(--text2); }
 </style>
-<link rel="stylesheet" href="https://astroimagingtools.com/design/feedback.css?v=1">
+<link rel="stylesheet" href="https://astroimagingtools.com/design/feedback.css?v=2">
 </head>
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <symbol id="i-mac" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></symbol>
@@ -559,10 +559,7 @@ ms-store-badge { display: inline-block; height: 48px; }
   <div class="wrap">
     <h2>Feedback</h2>
     <div class="fbgrid">
-      <div class="fbintro">
-        <p class="muted">Questions, ideas, or how it went, good or bad. It comes straight to me, not to a public page.</p>
-        <p class="fbgh">A problem with a download or install? <a href="https://github.com/dgsgc/astro-rig-monitor/issues">Open an issue on GitHub</a>.</p>
-      </div>
+      <p class="fbintro muted">Send questions, ideas or how it went, good or bad, with the form below; for a problem with a download or install, <a href="https://github.com/dgsgc/astro-rig-monitor/issues">open an issue on GitHub</a>.</p>
       <form class="fbform" action="https://astro-interest-form.dgsgc.workers.dev/" method="post" novalidate>
         <input type="hidden" name="tool" value="arm"><input type="hidden" name="kind" value="feedback">
         <div class="fbrow">
@@ -729,6 +726,6 @@ document.getElementById("copy").addEventListener("click", async e => {
   d.addEventListener("click", e => { if (e.target === d) close(); });
 })();
 </script>
-<script src="https://astroimagingtools.com/design/feedback.js?v=1" defer></script>
+<script src="https://astroimagingtools.com/design/feedback.js?v=2" defer></script>
 </body>
 </html>
