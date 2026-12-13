@@ -4,8 +4,10 @@
 every rig on your network from an **ASIAIR** or **PHD2** (including PHD2 driven by **N.I.N.A.**) and tells you when RMS
 creeps up, the guide star is lost, guiding stops and doesn't come back or a rig goes offline.
 
-- **Web page** for your phone, tablet or computer: every rig at a glance, a guide graph per rig and a red night mode.
-- **Phone alerts** through the free [ntfy](https://ntfy.sh) app or Discord.
+- **iPhone, iPad and Apple TV app** ([App Store](https://apps.apple.com/app/astro-rig-monitor/id6844165907), free): armed rigs on the Lock Screen and in the Dynamic Island,
+  every rig on one dashboard, and alerts straight from your monitor.
+- **Web page** for any phone, tablet or computer: every rig at a glance, a guide graph per rig and a red night mode.
+- **Phone alerts** through the iPhone app, the free [ntfy](https://ntfy.sh) app or Discord.
 - **A report every morning:** each rig's guiding through the night, every alert and why each pause happened.
 - **Works with the other tools:** it shows how many frames each [Astro Target Planner](https://astroimagingtools.com/astro-target-planner/)
   mosaic panel has had (**Show in Target Planner**), and watches [Star Tracker Controller](https://github.com/dgsgc/star-tracker-controller)
@@ -24,8 +26,8 @@ Run it on a computer that stays on through the night, on the same network as you
 
 | Computer | Get it | Step by step |
 |---|---|---|
-| **Mac** (macOS 13+) | [Apple Silicon](https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v1.0.6/Astro-Rig-Monitor-Apple-Silicon.zip) · [Intel](https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v1.0.6/Astro-Rig-Monitor-Intel.zip) | [Mac guide](mac/README.md) |
-| **Windows** 10 or 11 | [Installer](https://github.com/dgsgc/astro-rig-monitor/releases/download/win-v1.0.6/Astro-Rig-Monitor-Setup.exe) | [Windows guide](windows/README.md) |
+| **Mac** (macOS 13+) | [Apple Silicon](https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v1.0.7/Astro-Rig-Monitor-Apple-Silicon.zip) · [Intel](https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v1.0.7/Astro-Rig-Monitor-Intel.zip) | [Mac guide](mac/README.md) |
+| **Windows** 10 or 11 | [Microsoft Store](https://apps.microsoft.com/detail/9N03ML5G1LHD) · [Installer](https://github.com/dgsgc/astro-rig-monitor/releases/download/win-v1.0.7/Astro-Rig-Monitor-Setup.exe) | [Windows guide](windows/README.md) |
 | **Raspberry Pi** or Linux | `curl -fsSL https://raw.githubusercontent.com/dgsgc/astro-rig-monitor/main/tools/install.sh \| bash` | [Raspberry Pi guide](docs/raspberry-pi.md) |
 | **NAS** with Docker (Synology, QNAP, Unraid…) | `ghcr.io/dgsgc/astro-rig-monitor` | [NAS guide](docs/docker.md) |
 
@@ -34,8 +36,12 @@ Then the setup page opens: **[Getting started](docs/getting-started.md)** walks 
 1. **Add each rig:** its address, then **Listen to detect its settings** while it's guiding; it fills in the rest.
 2. **Set its levels:** WARN and ALERT in total RMS. A good start is WARN at half your imaging pixel scale and ALERT
    at 0.8×; adjust after the first morning report.
-3. **Phone alerts:** install the free [ntfy](https://ntfy.sh) app and subscribe to the topic the page gives you.
-4. **Open it on your phone:** the app's menu shows a QR code. *Share → Add to Home Screen* makes it open like an app.
+3. **Phone alerts:** on an iPhone, tick **Use the Astro Rig Monitor iPhone app**. On other phones, subscribe to the
+   topic the page gives you in the free [ntfy](https://ntfy.sh) app, or use a Discord channel.
+4. **Open a viewer:** the [iPhone and iPad app](https://apps.apple.com/app/astro-rig-monitor/id6844165907) finds the monitor on your home Wi-Fi (or scan the QR code from
+   **Open on Your Phone…** in the menu), then works away from home too. On Android, scan that QR code and choose
+   *Add to Home Screen*. On a computer, open the web page in any browser. No monitor yet? The app's
+   **Settings → Demo** shows example rigs.
 
 **Works with:** any ASIAIR, and PHD2 2.6 or later on its own or driven by N.I.N.A. (its event server, *Tools → Enable
 Server*, is on by default). With N.I.N.A., also install its free **Advanced API** plugin to see the target, filter and
@@ -61,11 +67,19 @@ One bad frame never alerts, and dithers don't count. Routine pauses (slews, auto
 
 ## Questions
 
+**Can I use just the iPhone app?** No. The app shows what your monitor sees. The monitor runs on a Mac, Windows PC,
+Raspberry Pi or NAS at home that stays on all night and does the watching; the app, a browser or a desk display are
+just ways to look at it.
+
 **Can it upset a running session?** No. It only listens to what the ASIAIR or PHD2 already broadcast and never sends a
 rig a command. (When you press **Listen** during setup, PHD2 is asked one read-only question, its guide scale.)
 
-**Does it need the internet?** No, everything runs on your own network. Phone alerts go out through ntfy or Discord,
-so those need it.
+**Does it collect any data?** No. There's no account, and the monitor keeps everything on your own computer. The
+iPhone app's updates go from your monitor through Apple's push service, by way of a small relay that keeps nothing
+([privacy](https://astroimagingtools.com/astro-rig-monitor/privacy/)).
+
+**Does it need the internet?** No, everything runs on your own network. Only the phone alerts need it, as they go
+out through ntfy, Discord or the iPhone app.
 
 **Where's the morning report?** At 08:00 it builds a one-page report for the night, linked at the bottom of the web
 page.
@@ -81,6 +95,7 @@ explains the settings that make them match.
 
 ## Documentation
 
+- [App help](https://astroimagingtools.com/astro-rig-monitor/support/): the iPhone, iPad and Apple TV app.
 - [Getting started](docs/getting-started.md): the setup page step by step, with pictures.
 - Install guides: [Mac](mac/README.md), [Windows](windows/README.md), [Raspberry Pi or Linux](docs/raspberry-pi.md), [NAS (Docker)](docs/docker.md).
 - [Configuration](docs/configuration.md): every setting, ASIAIR / PHD2 / NINA notes, alerts, night reports, the web page.
