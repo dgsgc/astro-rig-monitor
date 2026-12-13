@@ -50,7 +50,7 @@ The service runs from its own copy of `config.toml`. Changes made on the setup p
 | `arm/tracker.py` | Trackers without guiding: reads the controller's status page |
 | `mac/` | The Mac app: menu-bar app and launcher (Swift), `build.sh` (bundles Python), icon tool. See [mac/README.md](../mac/README.md) |
 | `windows/` | The Windows app: tray icon, launcher and scheduled task (`armwin`, Python), `build.ps1` (bundles Python, builds the Inno Setup installer), `test_install.ps1` (CI). See [windows/README.md](../windows/README.md) |
-| `esp32/` | Firmware for the ESP32 desk display (Arduino, LVGL) and its WiFi update script |
+| `esp32/` | Firmware for the ESP32 desk display (Arduino, LVGL) and its Wi-Fi update script |
 | `examples/` | Starting points for your own display: a web page and a desktop window (see [build-a-display.md](build-a-display.md)) |
 
 ## Tests
@@ -85,5 +85,5 @@ Any rig setting can be overridden in the replay to try alternatives, e.g. `--scr
 
 1. Bump `arm/__init__.py` (the monitor), and `mac/VERSION` / `windows/VERSION` for app changes; add a `CHANGELOG.md` entry.
 2. Tag `v…` (the monitor, marked **Latest**: the Pi installer falls back to the latest-release page), `mac-v…` and `win-v…` (never marked Latest). The Mac zips come from `mac/build.sh`, the Windows installer from the `windows app` workflow's artifact on `main`.
-3. **Update the direct download links** to the new `mac-v…` / `win-v…` tags: the README's Install table, `mac/README.md` and `windows/README.md`.
+3. **Update the direct download links** to the new `mac-v…` / `win-v…` tags: the README's Install table, `mac/README.md`, `windows/README.md` and the fallback links in `site/index.html`.
 

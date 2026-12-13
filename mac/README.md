@@ -10,8 +10,8 @@ Needs macOS 13 Ventura or later.
 
 | Your Mac | Download |
 |---|---|
-| Apple Silicon (M1 and later) | [Astro-Rig-Monitor-Apple-Silicon.zip](https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v1.0.6/Astro-Rig-Monitor-Apple-Silicon.zip) |
-| Intel | [Astro-Rig-Monitor-Intel.zip](https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v1.0.6/Astro-Rig-Monitor-Intel.zip) |
+| Apple Silicon (M1 and later) | [Astro-Rig-Monitor-Apple-Silicon.zip](https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v1.0.7/Astro-Rig-Monitor-Apple-Silicon.zip) |
+| Intel | [Astro-Rig-Monitor-Intel.zip](https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v1.0.7/Astro-Rig-Monitor-Intel.zip) |
 
 Not sure which? Apple menu → About This Mac: “Chip: Apple M…” is Apple Silicon, “Processor: … Intel” is Intel.
 
@@ -34,7 +34,7 @@ Then choose **Open on Your Phone…** in the menu and scan the QR code.
 | A line per rig | What it's doing and its total RMS (frames for a tracker), with its colour. Click one to open that rig's page. |
 | Show Guiding Figures in the Menu Bar | Each rig's total RMS in its colour, instead of the dots |
 | Open in Browser on This Mac | The live web page |
-| Open on Your Phone… | A QR code to scan with your phone's camera, and the address to type or copy. The phone must be on the same WiFi. |
+| Open on Your Phone… | A QR code to scan with your phone's camera, and the address to type or copy. The phone must be on the same Wi-Fi. |
 | Add Rigs or Change Settings… | The setup page, in its own window: add rigs, or start again (the old settings are kept as a backup). After **Save and start** the window shows the monitor's page; close it when you're done. |
 | Send Test Notification | Checks your ntfy or Discord alerts arrive |
 | More → Edit Settings File… | `config.toml` in TextEdit, for settings the setup page doesn't cover ([configuration.md](../docs/configuration.md)). Then **Restart Monitor**. |

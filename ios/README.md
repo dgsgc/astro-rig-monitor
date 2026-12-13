@@ -1,16 +1,17 @@
-# Astro Rig Monitor for iPhone and iPad
+# Astro Rig Monitor for iPhone, iPad and Apple TV
 
 A Live Activity for the monitor: every armed rig on the Lock Screen and in the Dynamic Island, with its
-level colour, what it's doing and its total RMS. Tapping it opens the app: a card per rig, and for each rig its guide graph, figures, plan progress and sky picture, live from the monitor (the monitor's web page is one tap away). On an iPad it has a sidebar of rigs, a 2 × 2 dashboard with the last sub and all-sky picture on each card, and keyboard shortcuts. Demo mode (Settings) shows made-up rigs without a monitor.
+level colour, what it's doing and its total RMS. Tapping it opens the app: a card per rig, and for each rig its guide graph, figures, plan progress and sky picture, live from the monitor (the monitor's web page is one tap away). On an iPad it has a sidebar of rigs, a 2 × 2 dashboard with the last sub and all-sky picture on each card, and keyboard shortcuts. Settings → Demo shows made-up rigs without a monitor.
 
-The monitor pushes the updates itself, through Apple's push service, signed with your own key. That's why,
-for now, you build the app yourself: pushes have to come from the same developer account as the app.
+**Most people don't need this page:** the app is free on the [App Store](https://apps.apple.com/app/astro-rig-monitor/id6844165907) for iPhone, iPad and Apple TV, and works with any monitor 1.0 or later (tick **Use the Astro Rig Monitor iPhone app** on its setup page). See [App help](https://astroimagingtools.com/astro-rig-monitor/support/).
+
+This page is for building the app yourself from this source. Pushes have to be signed by the same developer account as the app, so a build of your own needs your own APNs key in the monitor's settings (the App Store app's pushes go through the project's push relay instead).
 
 ## What you need
 
 - A Mac with Xcode 16 or later, and a paid Apple developer account.
 - An iPhone with iOS 18 or later. With an Apple Watch (watchOS 11 or later), the Live Activity also shows in the Watch's Smart Stack with its own compact layout, and ALERT notifications tap your wrist.
-- The monitor 0.3.8 or later, running on a computer with `curl` (HTTP/2) and `openssl`; macOS has both.
+- The monitor 1.0 or later, running on a computer with `curl` (HTTP/2) and `openssl`; macOS has both.
 
 ## Steps
 

@@ -101,7 +101,7 @@ share = "EMMC Images"     # Finder → Go → Connect to Server → smb://<addre
 
 It looks every `share_poll_s` (60 s) while the rig is on, as a guest, and only lists folders and reads files: nothing is mounted, written or deleted. With `app_port` it looks in the current target's folder first.
 
-The ASIAIR's JPEG is only 200 × 200, so when a new frame appears the monitor reads that frame's `.fit` once (about 18 MB from an ASI533, 52 MB from an ASI2600) and makes a picture up to 1600 px from it: shrunk, colour from one-shot colour cameras, and stretched like the ASIAIR's preview. Until the frame is fully saved, or if it can't be read, the ASIAIR's JPEG is shown instead. If the ASIAIR's WiFi is slow, `share_fits = false` keeps to the small JPEG. It needs the `smbprotocol` package (included in the Mac and Windows apps and the Docker image; `pip install smbprotocol` otherwise). A share that can't be read just means no picture. Frames saved to a USB drive in the ASIAIR are on its `UDISK` share instead.
+The ASIAIR's JPEG is only 200 × 200, so when a new frame appears the monitor reads that frame's `.fit` once (about 18 MB from an ASI533, 52 MB from an ASI2600) and makes a picture up to 1600 px from it: shrunk, colour from one-shot colour cameras, and stretched like the ASIAIR's preview. Until the frame is fully saved, or if it can't be read, the ASIAIR's JPEG is shown instead. If the ASIAIR's Wi-Fi is slow, `share_fits = false` keeps to the small JPEG. It needs the `smbprotocol` package (included in the Mac and Windows apps and the Docker image; `pip install smbprotocol` otherwise). A share that can't be read just means no picture. Frames saved to a USB drive in the ASIAIR are on its `UDISK` share instead.
 
 ### Other tools through the monitor (optional, `relay_port`)
 
@@ -205,7 +205,7 @@ Any rig (guided or tracker) can also read a dew heater controller on the rig, so
 - **Shown:** spread (air temperature minus dew point) and the strap's power on the rig's row and in its detail view, on the web page and on the ESP32 display.
 - **Recorded:** each reading goes into the rig's night recording as `{"t": ..., "dew": {...}}`, and `{"dew": null}` marks the start of a gap.
 - **Warning:** WARN "Dew strap at max" when the spread is below `dew_spread_warn` (2 °C), a strap has been at its maximum power for `dew_full_s` (10 min), and the spread is still falling (at least 0.1 °C lower than 10 minutes before): the strap can't keep up. Straps at full power holding the spread steady are doing their job, so that alone doesn't warn. Once on, the warning stays until the straps ease off or the spread is back above 2 °C. It never raises an ALERT.
-- **Offline:** a controller that can't be reached shows as "Dew offline" and is never a fault. It isn't needed for guiding, and small boards often have weak WiFi. A short gap doesn't restart the 10-minute clock; after 3 minutes with no reading the warning is dropped until the controller is heard again.
+- **Offline:** a controller that can't be reached shows as "Dew offline" and is never a fault. It isn't needed for guiding, and small boards often have weak Wi-Fi. A short gap doesn't restart the 10-minute clock; after 3 minutes with no reading the warning is dropped until the controller is heard again.
 
 **Finding the box by itself:** Automatic Dew Controller boxes (firmware 2.12 and later) announce themselves on the network. With `dew_url = "auto"`, the monitor uses the box whose name is the rig's id or name, with or without `adc-` or `dew-` in front (a box called `adc-rc6` for a rig named "RC6"). It looks again every 10 minutes, and sooner when the box stops answering, so a new address doesn't matter. `"auto"` can also go first in a list, with fixed addresses after it. It needs the `zeroconf` package (in the Mac and Windows apps and the Docker image).
 
@@ -264,7 +264,15 @@ ntfy_url = "https://ntfy.sh/arm-a-long-random-name"
 
 ## iPhone Live Activity
 
-Every armed rig on the iPhone's Lock Screen and in the Dynamic Island, updated by the monitor through Apple's push service. For now you build the app yourself (`ios/`, see [ios/README.md](../ios/README.md)), which needs a paid Apple developer account; it isn't in the App Store.
+Every armed rig on the iPhone's Lock Screen and in the Dynamic Island, updated by the monitor through Apple's push service. The app is free on the [App Store](https://apps.apple.com/app/astro-rig-monitor/id6844165907) for iPhone, iPad and Apple TV (help: [App help](https://astroimagingtools.com/astro-rig-monitor/support/)). Tick **Use the Astro Rig Monitor iPhone app** on the setup page, or add an empty section:
+
+```toml
+[ios]
+# rows = 4            # rigs shown (the Lock Screen fits about 4); with more armed, the worst win
+# sound = "alert"     # "alert": a sound only on ALERT; "warn": on WARN as well
+```
+
+That's all: the pushes go through the project's push relay (below). Only if you build the app yourself (`ios/`, see [ios/README.md](../ios/README.md), which needs a paid Apple developer account) does the monitor need your own APNs key:
 
 ```toml
 [ios]
@@ -272,13 +280,11 @@ key_file = "~/.arm-apns/AuthKey_ABC123DEFG.p8"   # your APNs key; never put it i
 key_id = "ABC123DEFG"
 team_id = "ABCDE12345"
 bundle_id = "com.yourname.rigmonitor"            # as you built the app
-# rows = 4            # rigs shown (the Lock Screen fits about 4); with more armed, the worst win
-# sound = "alert"     # "alert": a sound only on ALERT; "warn": on WARN as well
 ```
 
 - **What it does:** when the first rig is armed, the monitor starts the Live Activity on every registered iPhone; when every rig is disarmed (plan finished, dawn) it ends it. iOS limits an activity to 8 hours, so after 7.5 hours the monitor starts a fresh one. A rig rising to WARN or ALERT updates at once and lights the phone; other changes go quietly, at most once a minute. If the monitor stops, the phone shows "No update since …" after 15 minutes instead of old figures.
-- **Registering:** open the app on the same network as the monitor (or Tailscale) and enter the web page's address; it hands over its tokens (`POST /api/ios/register`, refused from outside your network and Tailscale). After that it works anywhere.
-- **The push relay (for the App Store version of the app, not released yet):** an App Store app can only be reached with its publisher's key, so with no `key_file` the monitor sends its pushes to the project's push relay instead (`relay/` in this repository, a Cloudflare Worker), which signs them and passes them to Apple. Then `[ios]` needs nothing else. The relay only passes on this monitor's own kinds of push, keeps nothing, and is rate-limited; `relay = "https://…"` points at another one. It only reaches the project's own build of the app, so an app you build yourself needs your own key as above.
+- **Registering:** open the app on the same network as the monitor (or Tailscale): it finds the monitor by itself, or scan the QR code from **Open on Your Phone…** in the Mac or Windows menu, or type the web page's address. It hands over its tokens (`POST /api/ios/register`, refused from outside your network and Tailscale). After that it works anywhere.
+- **The push relay:** an App Store app can only be reached with its publisher's key, so with no `key_file` the monitor sends its pushes to the project's push relay instead (`relay/` in this repository, a Cloudflare Worker), which signs them and passes them to Apple. Then `[ios]` needs nothing else. The relay only passes on this monitor's own kinds of push, keeps nothing, and is rate-limited; `relay = "https://…"` points at another one. It only reaches the project's own build of the app, so an app you build yourself needs your own key as above.
 - **With your own key, needs `curl` with HTTP/2 and `openssl`** on the monitor's computer (macOS has both). The phones' tokens are kept in `ios-devices.json` next to the other data.
 - **Lasting alerts (optional, in the app's Settings → Alerts):** a Live Activity alert only lights the screen for a moment. Turn on **Notify on ALERT** (and **Also on WARN** if you like) and the phone also gets an ordinary notification when a rig goes red, once each time: it stays in Notification Center until you clear it, and gets through Focus as Time Sensitive. Nothing to set in the monitor.
 - ntfy stays the alert to rely on (it can also remind you, `repeat_min`): the Live Activity is for glancing.

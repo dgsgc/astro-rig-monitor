@@ -8,7 +8,7 @@ Needs 64-bit Windows 10 or 11.
 
 ## Install
 
-**Download:** [Astro-Rig-Monitor-Setup.exe](https://github.com/dgsgc/astro-rig-monitor/releases/download/win-v1.0.6/Astro-Rig-Monitor-Setup.exe)
+**Download:** [Astro-Rig-Monitor-Setup.exe](https://github.com/dgsgc/astro-rig-monitor/releases/download/win-v1.0.7/Astro-Rig-Monitor-Setup.exe)
 
 1. **Run the installer.** If Windows says **"Windows protected your PC"**, click **More info**, then **Run anyway** (it isn't signed with a paid certificate). It installs for your user only and doesn't need administrator rights.
 2. **Set up:** the setup window opens by itself (an Edge window without tabs; your usual browser if Edge isn't there). Add your rigs (use **Listen to detect its settings** while a rig is guiding), choose your phone alerts and press **Save and start**.
@@ -25,7 +25,7 @@ Right-click the icon. Left-click opens the web page.
 | Status | Running and how many rigs, not set up yet or stopped |
 | A line per rig | What it's doing and its total RMS (frames for a tracker). Click one to open that rig's page. |
 | Open in Browser on This PC | The live web page |
-| Open on Your Phone… | A page with a QR code to scan with your phone's camera, and the address to type. The phone must be on the same WiFi. |
+| Open on Your Phone… | A page with a QR code to scan with your phone's camera, and the address to type. The phone must be on the same Wi-Fi. |
 | Add Rigs or Change Settings… | The setup page, in its own window: add rigs, or start again (the old settings are kept as a backup). After **Save and start** the window shows the monitor's page; close it when you're done. |
 | Send Test Notification | Checks your ntfy or Discord alerts arrive |
 | More → Edit Settings File… | `config.toml` in Notepad, for settings the setup page doesn't cover ([configuration.md](../docs/configuration.md)). Then **Restart Monitor**. |

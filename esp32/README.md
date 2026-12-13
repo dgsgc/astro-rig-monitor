@@ -21,11 +21,11 @@ It's written for one board, the **Guition JC3248W535**: ESP32-S3, 3.5″ 320×48
 - **Trackers without guiding:** the frame count in place of RMS, star size and stars found, panel and time left, and a graph of star size and stars found through the run.
 - **Two LEDs** (optional). Solid means look soon, flashing means look now:
   - **Guiding LED:** off when every rig is OK or idle, solid on any warning, flashing on any alert.
-  - **Health LED:** flashing when an armed rig can't be seen (monitor offline, rig offline or silent, or the display's own WiFi or MQTT down for 20 s). Solid for the same faults while nothing is armed, or a low LiPo.
+  - **Health LED:** flashing when an armed rig can't be seen (monitor offline, rig offline or silent, or the display's own Wi-Fi or MQTT down for 20 s). Solid for the same faults while nothing is armed, or a low LiPo.
 - **Its own checks:** no monitor heartbeat for 30 s, or a rig's data older than 30 s, turns armed rigs into alerts. A dead monitor can't report itself.
 - **Screen:** off after 60 s with nothing new (tap to wake; the first tap only wakes it), on at full brightness while any rig is in alert.
-- **Power saving while the screen is off:** nothing is redrawn, the CPU drops to 80 MHz and WiFi sleeps between beacons. A small (2,650 mAh) USB power bank should last over a day; this is an estimate, not yet measured.
-- **Updates over WiFi** with automatic rollback if a new firmware can't get back online.
+- **Power saving while the screen is off:** nothing is redrawn, the CPU drops to 80 MHz and Wi-Fi sleeps between beacons. A small (2,650 mAh) USB power bank should last over a day; this is an estimate, not yet measured.
+- **Updates over Wi-Fi** with automatic rollback if a new firmware can't get back online.
 
 ## What you need
 
@@ -42,7 +42,7 @@ It's written for one board, the **Guition JC3248W535**: ESP32-S3, 3.5″ 320×48
    - **PubSubClient**
    - **ArduinoJson 7.x**
    - **JPEGDEC** (Larry Bank), for the sky picture. 1.6.1 tested.
-3. **Secrets:** in `esp32/arm_display/`, copy `secrets.example.h` to `secrets.h` and fill in your WiFi, the broker's address (and login if it has one), and an `OTA_PASSWORD` for updates over WiFi. `secrets.h` is ignored by git.
+3. **Secrets:** in `esp32/arm_display/`, copy `secrets.example.h` to `secrets.h` and fill in your Wi-Fi, the broker's address (and login if it has one), and an `OTA_PASSWORD` for updates over Wi-Fi. `secrets.h` is ignored by git.
 4. **Your rigs and settings:** create `config_local.h` next to `config.h` (also ignored by git). The rig ids must match the monitor's `config.toml`:
 
    ```cpp
@@ -72,9 +72,9 @@ arduino-cli upload --fqbn 'esp32:esp32:esp32s3:PSRAM=opi,FlashSize=16M,Partition
 
 Don't cut the upload short (for example by piping it into `head`): stopping it part-way can leave the board without a bootable app until you upload again.
 
-## Updates over WiFi
+## Updates over Wi-Fi
 
-After the first USB upload, later builds can go over WiFi:
+After the first USB upload, later builds can go over Wi-Fi:
 
 ```bash
 esp32/ota_flash.sh esp32/build/arm_display.ino.bin            # finds arm-display.local
@@ -83,7 +83,7 @@ esp32/ota_flash.sh esp32/build/arm_display.ino.bin 192.168.1.80   # or by addres
 
 - Send the sketch's own `.bin` from the build folder, not the merged image. The password comes from `secrets.h`.
 - If the display's screen is off it's in power saving and may not answer straight away: tap it first.
-- **Rollback:** a firmware that arrives over WiFi boots on trial. If it doesn't get back onto WiFi within 3 minutes (`OTA_TRIAL_S`), or crashes first, the board goes back to the previous firmware by itself. USB remains the recovery route.
+- **Rollback:** a firmware that arrives over Wi-Fi boots on trial. If it doesn't get back onto Wi-Fi within 3 minutes (`OTA_TRIAL_S`), or crashes first, the board goes back to the previous firmware by itself. USB remains the recovery route.
 
 ## Check it's working
 

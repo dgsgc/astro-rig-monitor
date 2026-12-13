@@ -167,13 +167,13 @@ mosquitto_sub -h 192.168.1.20 -t 'arm/#' -v
 
 - **Buffer size.** The `history` message is 2–3 KB and the sky picture up to 40 KB. With PubSubClient call `client.setBufferSize(4096)` (or 48 KB if you show the sky picture; ESP32-S3 boards with PSRAM manage this easily). The default 256 bytes silently drops them.
 - **Parsing:** [ArduinoJson](https://arduinojson.org) handles the payloads; `JsonDocument` with the default allocator is enough for `state`.
-- **Never block.** Reconnect WiFi and MQTT from your main loop with a timer instead of a `while (!connected) delay(5000)` loop, so the LEDs keep flashing and the stale timers keep running while the network is down. Treat your own lost WiFi or MQTT connection like a lost monitor after a short grace (say 20 s).
+- **Never block.** Reconnect Wi-Fi and MQTT from your main loop with a timer instead of a `while (!connected) delay(5000)` loop, so the LEDs keep flashing and the stale timers keep running while the network is down. Treat your own lost Wi-Fi or MQTT connection like a lost monitor after a short grace (say 20 s).
 - **Time:** use NTP, or fall back to the heartbeat's `ts`.
-- **Battery:** WiFi uses far more than the screen. Use the ESP32's modem sleep (`WiFi.setSleep(true)`), an MQTT keepalive of about 60 s, and dim the backlight while everything is OK.
-- **One LED for every rig** works well: the worst rig decides (off when all OK or idle, solid on any warning, flashing on any alert). A second LED can show the display's own health (monitor lost, WiFi down, low battery).
+- **Battery:** Wi-Fi uses far more than the screen. Use the ESP32's modem sleep (`WiFi.setSleep(true)`), an MQTT keepalive of about 60 s, and dim the backlight while everything is OK.
+- **One LED for every rig** works well: the worst rig decides (off when all OK or idle, solid on any warning, flashing on any alert). A second LED can show the display's own health (monitor lost, Wi-Fi down, low battery).
 - **Pick rows when you have more rigs than room:** show armed rigs and rigs at WARN or ALERT first, then the most recently active.
 
-**Ready-made firmware:** [`esp32/`](../esp32/README.md) has complete firmware for the Guition JC3248W535 (a 3.5″ ESP32-S3 touch screen): overview rows, guide graph, sky picture, two LEDs, power saving and updates over WiFi. Use it as it is, or as a model for another board.
+**Ready-made firmware:** [`esp32/`](../esp32/README.md) has complete firmware for the Guition JC3248W535 (a 3.5″ ESP32-S3 touch screen): overview rows, guide graph, sky picture, two LEDs, power saving and updates over Wi-Fi. Use it as it is, or as a model for another board.
 
 **MicroPython** works too: `umqtt.simple` plus `json`, with the same topics and rules.
 
