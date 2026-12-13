@@ -28,7 +28,7 @@ jobs:
           fetch-depth: 0
       - name: Build a test-signed Store package
         shell: pwsh
-        run: windows\build_msix.ps1 -TestSign
+        run: windows\build_msix.ps1 -TestSign -PackageVersion "$((Get-Content windows\VERSION).Trim()).${{ github.run_number }}"
       - name: Install, start, stop and uninstall it
         shell: pwsh
         run: windows\test_msix.ps1

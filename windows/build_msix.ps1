@@ -15,6 +15,7 @@ param(
     [string]$Publisher = "CN=12002DEA-96D2-4923-89C1-DE1926B30977",
     [string]$PublisherDisplay = "Astro Imaging Tools",
     [string]$Build = "",
+    [string]$PackageVersion = "",           # default VERSION.0 (the Store needs .0); test builds can count up
     [switch]$TestSign
 )
 $ErrorActionPreference = "Stop"
@@ -24,12 +25,20 @@ $Out = Join-Path $Here "build"
 & (Join-Path $Here "build.ps1") -NoInstaller -Build $Build
 $Stage = Join-Path $Out "stage"
 
+# Entry programs that need no arguments (Windows starts startup tasks without them): copies of pythonw.exe that
+# armwin._entry recognises by name, through a line in the bundled Python's .pth file.
+$PyDir = Join-Path $Stage "python"
+Copy-Item (Join-Path $PyDir "pythonw.exe") (Join-Path $PyDir "AstroRigMonitor.exe")
+Copy-Item (Join-Path $PyDir "pythonw.exe") (Join-Path $PyDir "AstroRigMonitorBackground.exe")
+Add-Content -Path (Join-Path $PyDir "Lib\site-packages\astro-rig-monitor.pth") -Value "import armwin._entry" -Encoding ascii
+
 # The package's own files beside the app: manifest and pictures.
 $Version = (Get-Content (Join-Path $Here "VERSION")).Trim()
 if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw "VERSION must be a.b.c, got $Version" }
+if (-not $PackageVersion) { $PackageVersion = "$Version.0" }
 $Manifest = (Get-Content -Raw (Join-Path $Here "msix\AppxManifest.xml")).
     Replace("@NAME@", $Name).Replace("@PUBLISHER@", $Publisher).
-    Replace("@PUBLISHER_DISPLAY@", $PublisherDisplay).Replace("@VERSION@", "$Version.0")
+    Replace("@PUBLISHER_DISPLAY@", $PublisherDisplay).Replace("@VERSION@", $PackageVersion)
 Set-Content -Path (Join-Path $Stage "AppxManifest.xml") -Value $Manifest -Encoding utf8
 Copy-Item -Recurse -Force (Join-Path $Here "msix\Assets") (Join-Path $Stage "Assets")
 
@@ -56,4 +65,4 @@ if ($TestSign) {
     Remove-Item "Cert:\CurrentUser\My\$($Cert.Thumbprint)"
 }
 $Hash = (Get-FileHash -Algorithm SHA256 $Msix).Hash.ToLower()
-Write-Host "Built $Msix ($([math]::Round((Get-Item $Msix).Length / 1MB)) MB), version $Version.0, SHA-256 $Hash"
+Write-Host "Built $Msix ($([math]::Round((Get-Item $Msix).Length / 1MB)) MB), version $PackageVersion, SHA-256 $Hash"

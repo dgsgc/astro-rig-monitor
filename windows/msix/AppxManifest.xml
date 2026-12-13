@@ -2,7 +2,9 @@
 <!-- Astro Rig Monitor as an MSIX package, for the Microsoft Store (which signs it) or a test install.
      build_msix.ps1 fills in @NAME@, @PUBLISHER@, @PUBLISHER_DISPLAY@ and @VERSION@ (the Store gives the first three
      in Partner Center → Product identity). Inside is the same bundled Python, monitor and armwin as the Setup.exe;
-     armwin sees it's running from a package (paths.STORE) and leaves Task Scheduler and the Run key alone. -->
+     armwin sees it's running from a package (paths.STORE) and leaves Task Scheduler and the Run key alone.
+     AstroRigMonitor.exe and AstroRigMonitorBackground.exe are copies of pythonw.exe that start the tray and the
+     launcher by their own name (armwin/_entry.py): Windows runs startup tasks without command-line arguments. -->
 <Package
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
@@ -30,7 +32,7 @@
 
   <Applications>
     <!-- The tray icon: what the Start menu opens. It starts the monitor if it isn't running. -->
-    <Application Id="AstroRigMonitor" Executable="python\pythonw.exe" uap10:Parameters="-s -B -m armwin.tray"
+    <Application Id="AstroRigMonitor" Executable="python\AstroRigMonitor.exe"
                  EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements DisplayName="Astro Rig Monitor"
                           Description="Watches the guiding on your ASIAIR and N.I.N.A. rigs and tells you when it goes wrong."
@@ -39,21 +41,21 @@
         <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
       </uap:VisualElements>
       <Extensions>
-        <desktop:Extension Category="windows.startupTask" Executable="python\pythonw.exe" EntryPoint="Windows.FullTrustApplication">
+        <desktop:Extension Category="windows.startupTask" Executable="python\AstroRigMonitor.exe" EntryPoint="Windows.FullTrustApplication">
           <desktop:StartupTask TaskId="AstroRigMonitorIcon" Enabled="true" DisplayName="Astro Rig Monitor (icon)" />
         </desktop:Extension>
       </Extensions>
     </Application>
 
     <!-- The monitor itself, in the background (armwin.launcher keeps it running). Not in the Start menu. -->
-    <Application Id="Monitor" Executable="python\pythonw.exe" uap10:Parameters="-s -B -m armwin.launcher"
+    <Application Id="Monitor" Executable="python\AstroRigMonitorBackground.exe"
                  EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements DisplayName="Astro Rig Monitor (background)" AppListEntry="none"
                           Description="Runs the monitor in the background."
                           BackgroundColor="transparent"
                           Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png" />
       <Extensions>
-        <desktop:Extension Category="windows.startupTask" Executable="python\pythonw.exe" EntryPoint="Windows.FullTrustApplication">
+        <desktop:Extension Category="windows.startupTask" Executable="python\AstroRigMonitorBackground.exe" EntryPoint="Windows.FullTrustApplication">
           <desktop:StartupTask TaskId="AstroRigMonitorBackground" Enabled="true" DisplayName="Astro Rig Monitor (monitor)" />
         </desktop:Extension>
       </Extensions>
