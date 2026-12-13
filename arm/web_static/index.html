@@ -399,9 +399,11 @@ html.dk[data-n="23"] body:not(.detail) .rig.rig .tb { grid-template-rows: auto a
 html.dk[data-n="4"] body:not(.detail) .rig.rig .tb { grid-template-columns: minmax(0, 55fr) minmax(0, 45fr); grid-template-rows: auto auto minmax(0, 1fr);
   grid-template-areas: "th th" "pics plan" "pics line"; height: 100%; }
 html.dk[data-n="4"] body:not(.detail) .rig.rig .tb .tline { align-self: end; flex-direction: column; flex-wrap: nowrap; }
-html.dk[data-n="4"] .ttrend, html.dk[data-n="c"] .ttrend { display: none; }
-/* five or more: compact, the target and RA / Dec on one line under the pictures */
-html.dk[data-n="c"] body:not(.detail) .rig.rig .tb { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "th th" "pics pics" "plan line"; height: 100%; }
+html.dk[data-n="4"] .ttrend { display: none; }
+/* five or more: compact, the last 10 minutes beside the pictures, the target and RA / Dec on one line under them */
+html.dk[data-n="c"] body:not(.detail) .rig.rig .tb { grid-template-columns: minmax(0, 55fr) minmax(0, 45fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "th th" "pics trend" "plan line"; height: 100%; }
+html.dk[data-n="c"] body:not(.detail) .rig.rig .tb .tline { justify-self: end; }
+html.dk[data-n="c"] body:not(.detail) .rig.rig .tb .tpics[hidden] ~ .ttrend { grid-column: 1 / -1; grid-row: 2; }
 html.dk[data-n="c"] body:not(.detail) .rig.rig .tb .plan .prog { display: none; }
 html.dk[data-n="c"] body:not(.detail) .rig.rig .tb .tline > :not(.ra):not(.dec) { display: none; }
 /* Tablets and larger: each all-sky camera once, in the top bar (rigs that share a camera share one picture) */
@@ -417,8 +419,10 @@ html.tab:not(.land) #skies button { flex: 1; max-width: none; }
   border-radius: 12px; background: var(--row); color: var(--text); font: inherit; text-align: left; cursor: zoom-in; }
 #skies img { width: 84px; height: 63px; object-fit: cover; border-radius: 8px; flex: none; background: #000; }
 html.dk #skies img { width: clamp(84px, 6vw, 128px); height: clamp(63px, 4.5vw, 96px); }
+html.dk #skies button { max-width: clamp(260px, 20vw, 400px); }
 #skies .sn { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#skies .sa { color: var(--muted); font-size: 13px; white-space: nowrap; }
+#skies button > span { min-width: 0; }
+#skies .sa { color: var(--muted); font-size: 13px; line-height: 1.3; overflow-wrap: anywhere; }
 #skies .sa.bad { color: var(--amber); }
 html.dk #skies .sn { font-size: clamp(15px, 1vw, 20px); } html.dk #skies .sa { font-size: clamp(13px, .8vw, 16px); }
 /* a tracker has no last sub: its star size graph takes the picture's place */
