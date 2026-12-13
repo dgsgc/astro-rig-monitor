@@ -150,7 +150,7 @@ struct MonitorSection: View {
         } header: {
             Text(changing ? "Change monitor" : "Choose your monitor")
         } footer: {
-            Text(verbatim: "Monitors on this WiFi show up here (monitor 0.3.10 or later): tap Use. Or scan the code from the monitor's menu (Open on Phone), or type its web page address, e.g. http://192.168.1.10:8080.")
+            Text(verbatim: "Monitors on this WiFi show up here (monitor 0.3.10 or later): tap Use. Or scan the code from Open on Your Phone… in the monitor's menu, or type its web page address, e.g. http://192.168.1.10:8080.")
         }
     }
 

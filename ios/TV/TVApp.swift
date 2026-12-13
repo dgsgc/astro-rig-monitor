@@ -157,7 +157,7 @@ struct ChooseMonitor: View {
                         Label("\(m.name) (\(m.url.host ?? ""))", systemImage: "scope")
                     }
                 }
-                Text("Or type its address, as shown in the Mac or Windows menu (More → Open on Phone):")
+                Text("Or type its address, as shown under Open on Your Phone… in the Mac or Windows menu:")
                     .font(.callout).foregroundStyle(Theme.text2)
                     .fixedSize(horizontal: false, vertical: true)
                 TextField("192.168.1.10:8080", text: $typed)

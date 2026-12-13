@@ -1,5 +1,5 @@
 // Finding the monitor without typing its address: monitors announce themselves on the home network
-// (Bonjour, `_arm._tcp`; arm/bonjour.py), and the Mac menu's "Open on Phone" QR code holds the address.
+// (Bonjour, `_arm._tcp`; arm/bonjour.py), and the Mac menu's "Open on Your Phone…" QR code holds the address.
 
 import Network
 import SwiftUI
@@ -132,7 +132,7 @@ func monitorAddress(fromQR text: String) -> String? {
 }
 
 #if os(iOS)
-/// The camera, looking for the QR code the Mac menu shows (More → Open on Phone).
+/// The camera, looking for the QR code the Mac menu shows (Open on Your Phone…).
 struct QRScanSheet: View {
     var done: (String) -> Void
     @Environment(\.dismiss) private var dismiss
@@ -152,7 +152,7 @@ struct QRScanSheet: View {
                             }
                         }
                         .ignoresSafeArea()
-                        Text(wrong ?? "Point at the code in your monitor's menu: Open on Phone.")
+                        Text(wrong ?? "Point at the code in your monitor's menu: Open on Your Phone…")
                             .font(.subheadline).padding(12)
                             .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10))
                             .padding(.bottom, 30)
