@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Astro Rig Monitor (ARM): all your rigs on one screen</title>
-<meta name="description" content="Free monitor for ASIAIR and N.I.N.A./PHD2 rigs: every rig's guiding on one screen, an iPhone and iPad app, and a phone alert only when one needs you. Runs on Mac, Windows, Raspberry Pi or a NAS.">
+<meta name="description" content="Free monitor for ASIAIR and N.I.N.A./PHD2 rigs: every rig's guiding on one screen, an iPhone, iPad and Apple TV app, and a phone alert only when one needs you. Runs on Mac, Windows, Raspberry Pi or a NAS.">
 <meta property="og:title" content="Astro Rig Monitor (ARM)">
-<meta property="og:description" content="All your ASIAIR and N.I.N.A. rigs on one screen and in an iPhone and iPad app, with an alert only when guiding goes wrong.">
+<meta property="og:description" content="All your ASIAIR and N.I.N.A. rigs on one screen and in an iPhone, iPad and Apple TV app, with an alert only when guiding goes wrong.">
 <meta property="og:image" content="https://astroimagingtools.com/astro-rig-monitor/img/og.jpg?v=4">
 <meta property="og:url" content="https://astroimagingtools.com/astro-rig-monitor/">
 <meta property="og:type" content="website">
@@ -19,7 +19,7 @@
  "@type": "SoftwareApplication",
  "name": "Astro Rig Monitor",
  "alternateName": "ARM",
- "description": "Free monitor for ASIAIR and N.I.N.A./PHD2 rigs: every rig's guiding on one screen, an iPhone and iPad app, and a phone alert only when one needs you. Runs on Mac, Windows, Raspberry Pi or a NAS.",
+ "description": "Free monitor for ASIAIR and N.I.N.A./PHD2 rigs: every rig's guiding on one screen, an iPhone, iPad and Apple TV app, and a phone alert only when one needs you. Runs on Mac, Windows, Raspberry Pi or a NAS.",
  "url": "https://astroimagingtools.com/astro-rig-monitor/",
  "image": "https://astroimagingtools.com/astro-rig-monitor/img/og.jpg?v=4",
  "applicationCategory": "UtilitiesApplication",
@@ -150,6 +150,12 @@ h3.sub { font-size: 22px; margin: 52px 0 6px; }
 .tag.warn { background: rgba(224,164,58,.18); color: var(--warn); }
 .tag.alert { background: rgba(226,91,75,.2); color: var(--alert); }
 
+.parts { border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); padding: 16px 20px; margin: 0 0 26px; }
+.parts p { margin: 0; }
+.parts .ptitle { font-weight: 600; margin-bottom: 8px; }
+.parts .pgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 30px; color: var(--text2); }
+.parts b { color: var(--text); }
+@media (max-width: 700px) { .parts .pgrid { grid-template-columns: 1fr; } }
 .steps { list-style: none; counter-reset: st; padding: 0; margin: 8px 0 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px 34px; }
 .steps li { counter-increment: st; position: relative; padding-left: 46px; }
 .steps li::before { content: counter(st); position: absolute; left: 0; top: -2px; width: 32px; height: 32px; border-radius: 50%;
@@ -304,7 +310,7 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
     <a class="btn" data-os="win" href="#install">Download for Windows</a>
     <a class="btn" data-os="pi" href="#pi">Raspberry Pi</a>
   </div>
-  <p class="small">Runs on a Mac, PC, Raspberry Pi or NAS at home. Then watch from the <a href="#iphone">iPhone, iPad and Apple TV app</a>, or in any browser on a phone, tablet or computer.</p>
+  <p class="small">The monitor runs on a Mac, PC, Raspberry Pi or NAS at home. Then watch from the <a href="#iphone">iPhone, iPad and Apple TV app</a>, or in any browser on a phone, tablet or computer.</p>
   <div class="stores"><a class="appstore" href="https://apps.apple.com/app/astro-rig-monitor/id6844165907"><img src="img/app-store-badge.svg" width="144" height="48" alt="Download on the App Store"></a></div>
   <p class="small">Free and open source, and it never sends your rigs a command.</p>
   <div class="devices">
@@ -341,6 +347,13 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
 <section id="use">
   <div class="wrap">
     <h2>How you use it</h2>
+    <div class="parts">
+      <p class="ptitle">Astro Rig Monitor comes in two parts.</p>
+      <div class="pgrid">
+        <p><b>The monitor:</b> one per home, on a Mac, Windows PC, Raspberry Pi or NAS that stays on all night. It does the work: listens to every rig, decides OK, WARN or ALERT, sends the alerts and writes the morning report.</p>
+        <p><b>The viewers:</b> show what the monitor sees. The iPhone, iPad and Apple TV app, the monitor's web page in any browser, or a desk display. They never touch a rig, and you can use as many as you like.</p>
+      </div>
+    </div>
     <ol class="steps">
       <li><h3>Install it on a computer at home</h3><p>A Mac, a Windows PC, a Raspberry Pi or a NAS that stays on through the night. <a href="#install">Get started</a> shows how.</p></li>
       <li><h3>Add your rigs</h3><p>Each ASIAIR or PHD2 by its address, with your warning and alert levels.</p></li>
@@ -384,7 +397,7 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
     <p class="small" style="margin:0">Free, for iOS 18 or later. <a href="support/">App help</a> · <a href="privacy/">Privacy</a></p>
 
     <h3 class="sub">In any browser: Android and computers</h3>
-    <p class="muted">The monitor has its own web page, the same view as at the top of this page. Open it on any phone, tablet or computer on your home network, and arm or disarm a rig's alerts from it. On a phone each rig gets a compact row: its target with a progress bar, total RMS, trend line and RA/Dec. Add it to your Home Screen and it opens like an app; alerts come through the free <a href="https://ntfy.sh">ntfy</a> app or Discord.</p>
+    <p class="muted">The monitor has its own web page, the same view as at the top of this page. Open it on any phone, tablet or computer on your home network, and arm or disarm a rig's alerts from it. On a phone each rig gets a compact row: its target with a progress bar, total RMS, trend line and RA/Dec. Add it to your Home Screen and it opens like an app. On a Windows PC or Mac, install it from Edge or Chrome to give it its own window. Alerts come through the free <a href="https://ntfy.sh">ntfy</a> app or Discord.</p>
 
     <h3 class="sub">On a desk display (optional)</h3>
     <p class="muted">A small touch screen with a warning light, for beside the sofa. The firmware is included for a low-cost ESP32 board.</p>
@@ -446,7 +459,7 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
             </div>
             <div class="card" id="nas">
               <h3>NAS or Docker</h3>
-              <span class="small">Any NAS that can run Docker containers: Synology &ldquo;+&rdquo; models, QNAP, Asustor, TerraMaster, Unraid, TrueNAS SCALE, OpenMediaVault, or any Linux computer with Docker. Intel, AMD or 64-bit ARM.</span>
+              <span class="small">Any NAS that can run Docker containers: Synology &ldquo;+&rdquo; models, QNAP, Asustor, TerraMaster, Unraid, TrueNAS SCALE, OpenMediaVault or any Linux computer with Docker. Intel, AMD or 64-bit ARM.</span>
               <p class="muted" style="margin:12px 0 0">If your NAS is on all night anyway, run it there: no computer has to stay on. Look for Container Manager, Container Station or Docker in its app centre.</p>
               <p class="small" style="margin-top:6px">Not on Synology &ldquo;j&rdquo; and value models, older 32-bit NAS boxes or TrueNAS CORE.</p>
               <ol>
@@ -493,9 +506,9 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
           </div>
           <p style="margin:22px 0 0"><b>Then open it:</b></p>
           <div class="watch">
-            <div class="wrow"><span class="wicon apple"><svg viewBox="0 0 384 512" aria-hidden="true"><path fill="currentColor" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg></span><p><b>iPhone:</b> open the <a href="#iphone">app</a>. It finds the monitor on your home Wi-Fi, or scan the QR code from <b>Open on Your Phone…</b> in the menu. After that it works away from home too, and alerts you by itself.</p></div>
+            <div class="wrow"><span class="wicon apple"><svg viewBox="0 0 384 512" aria-hidden="true"><path fill="currentColor" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg></span><p><b>iPhone and iPad:</b> open the <a href="#iphone">app</a>. It finds the monitor on your home Wi-Fi, or scan the QR code from <b>Open on Your Phone…</b> in the menu. After that it works away from home too, and alerts you by itself.</p></div>
             <div class="wrow"><span class="wicon"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#3ddc84" d="M17.6 9.48l1.84-3.18a.38.38 0 0 0-.65-.38l-1.86 3.22A11.4 11.4 0 0 0 12 8.1c-1.77 0-3.42.39-4.93 1.04L5.21 5.92a.38.38 0 0 0-.65.38L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg></span><p><b>Android:</b> scan that QR code and choose <b>Add to Home Screen</b>, and it opens like an app.</p></div>
-            <div class="wrow"><span class="wicon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 20.5h8M12 17v3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><p><b>iPad, tablets and computers:</b> open the monitor's web page in any browser on your home network.</p></div>
+            <div class="wrow"><span class="wicon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 20.5h8M12 17v3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><p><b>Computers and other tablets:</b> open the monitor's web page in any browser on your home network. For its own window on a Windows PC or Mac, install it as an app: in Edge, <b>… → Apps → Install this site as an app</b>; in Chrome, <b>⋮ → Cast, save and share → Install page as app</b>.</p></div>
           </div>
         </div>
       </div>
