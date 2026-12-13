@@ -280,8 +280,8 @@ footer a.fbtn.gh:hover { background: #fff; border-color: #fff; }
 footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
 .appstore { display: inline-block; line-height: 0; }
 .appstore img { height: 48px; width: auto; display: block; }
-.two-dl { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 14px; margin: 26px 0 10px; }
-.dlgrp:last-child { max-width: 330px; }
+.ptitle2 { font-weight: 600; margin: 0 0 12px; }
+.two-dl { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,340px); gap: 14px; margin: 0 0 30px; }
 .dlgrp { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; }
 .dlhead { margin: 0 0 12px; font-weight: 700; font-size: 17px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .dlnum { width: 26px; height: 26px; border-radius: 50%; background: var(--accent, #4fb06d); color: #06140a; display: grid; place-items: center; font-size: 14px; flex: none; }
@@ -290,7 +290,7 @@ footer .fgrid > p, footer .fmain > p { max-width: 60ch; }
 .dlrow .btn { min-height: 48px; padding: 10px 14px; }
 .dlgrp .small { margin: 12px 0 0; }
 ms-store-badge { display: inline-block; height: 48px; }
-@media (max-width: 860px) { .two-dl { grid-template-columns: 1fr; } .dlgrp:last-child { max-width: none; } }
+@media (max-width: 860px) { .two-dl { grid-template-columns: 1fr; } }
 @media (max-width: 560px) { .dlrow { flex-direction: column; align-items: stretch; } .dlrow .appstore, .dlrow ms-store-badge { align-self: center; } }
 .stores { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 12px; }
 
@@ -317,26 +317,6 @@ ms-store-badge { display: inline-block; height: 48px; }
 <div class="wrap hero">
   <h1>All your rigs on one screen.<br>An alert only when guiding goes wrong.</h1>
   <p class="lead">Running more than one ASIAIR or N.I.N.A. rig means checking each one in turn to see it's still guiding. Astro Rig Monitor watches them all at once, side by side, and tells your phone when one needs you. Just as handy with a single rig.</p>
-  <div class="two-dl">
-    <div class="dlgrp">
-      <p class="dlhead"><span class="dlnum">1</span>The monitor <span class="dlreq">Required, one per home</span></p>
-      <div class="dlrow">
-        <a class="btn primary" href="#mac">Download for Mac</a>
-        <ms-store-badge productid="9N03ML5G1LHD" window-mode="direct" theme="dark" size="small" language="en-gb" animation="off"></ms-store-badge>
-        <a class="btn" href="#pi">Raspberry Pi</a>
-        <a class="btn" href="#nas">NAS or Docker</a>
-      </div>
-      <p class="small">Runs all night on a computer or NAS at home and does the watching.</p>
-    </div>
-    <div class="dlgrp">
-      <p class="dlhead"><span class="dlnum">2</span>Watch it on</p>
-      <div class="dlrow">
-        <a class="appstore" href="https://apps.apple.com/app/astro-rig-monitor/id6844165907"><img src="img/app-store-badge.svg" width="144" height="48" alt="Download on the App Store"></a>
-        <a class="btn" href="#where">Any browser</a>
-      </div>
-      <p class="small">iPhone, iPad and Apple TV, or a browser on Android, tablets and computers. Free. Shows what your monitor sees, so it needs step 1.</p>
-    </div>
-  </div>
   <p class="small">Free and open source, and it never sends your rigs a command.</p>
   <div class="devices">
     <div class="tablet"><div class="screen"><img src="img/desktop-overview.jpg" width="1600" height="1000" alt="Four rigs on one page on a tablet, with the all-sky cameras at the top: two guiding well, one with RMS creeping up, one that has lost its star"></div></div>
@@ -372,15 +352,29 @@ ms-store-badge { display: inline-block; height: 48px; }
 <section id="use">
   <div class="wrap">
     <h2>How you use it</h2>
-    <div class="parts">
-      <p class="ptitle">Astro Rig Monitor comes in two parts.</p>
-      <div class="pgrid">
-        <p><b>The monitor:</b> one per home, on a Mac, Windows PC, Raspberry Pi or NAS that stays on all night. It does the work: listens to every rig, decides OK, WARN or ALERT, sends the alerts and writes the morning report.</p>
-        <p><b>The viewers:</b> show what the monitor sees. The iPhone, iPad and Apple TV app, the monitor's web page in any browser, or a desk display. They never touch a rig, and you can use as many as you like.</p>
+    <p class="ptitle2">Astro Rig Monitor comes in two parts.</p>
+    <div class="two-dl">
+      <div class="dlgrp">
+        <p class="dlhead"><span class="dlnum">1</span>The monitor <span class="dlreq">Required, one per home</span></p>
+        <div class="dlrow">
+          <a class="btn primary" href="#mac">Download for Mac</a>
+          <ms-store-badge productid="9N03ML5G1LHD" window-mode="direct" theme="dark" size="small" language="en-gb" animation="off"></ms-store-badge>
+          <a class="btn" href="#pi">Raspberry Pi</a>
+          <a class="btn" href="#nas">NAS or Docker</a>
+        </div>
+        <p class="small">One per home, on a Mac, Windows PC, Raspberry Pi or NAS that stays on all night. It does the work: listens to every rig, decides OK, WARN or ALERT, sends the alerts and writes the morning report.</p>
+      </div>
+      <div class="dlgrp">
+        <p class="dlhead"><span class="dlnum">2</span>The viewers</p>
+        <div class="dlrow">
+          <a class="appstore" href="https://apps.apple.com/app/astro-rig-monitor/id6844165907"><img src="img/app-store-badge.svg" width="144" height="48" alt="Download on the App Store"></a>
+          <a class="btn" href="#where">Any browser</a>
+        </div>
+        <p class="small">Show what the monitor sees, so they need part 1: the iPhone, iPad and Apple TV app, the monitor's web page in any browser, or a desk display. Free. They never touch a rig, and you can use as many as you like.</p>
       </div>
     </div>
     <ol class="steps">
-      <li><h3>Install it on a computer at home</h3><p>A Mac, a Windows PC, a Raspberry Pi or a NAS that stays on through the night. <a href="#install">Get started</a> shows how.</p></li>
+      <li><h3>Install the monitor</h3><p>Pick your computer or NAS from part 1 above. <a href="#install">Get started</a> shows how.</p></li>
       <li><h3>Add your rigs</h3><p>Each ASIAIR or PHD2 by its address, with your warning and alert levels.</p></li>
       <li><h3>Image as usual</h3><p>A rig arms itself when guiding starts, and disarms when its plan finishes or the sun comes up.</p></li>
       <li><h3>Look when you like, or when it tells you</h3><p>Every rig is OK, WARN or ALERT. Only a real problem alerts you.</p></li>
