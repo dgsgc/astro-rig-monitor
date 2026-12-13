@@ -1,5 +1,10 @@
 # Changes
 
+## Unreleased
+
+**Fixed**
+- **A rig's pictures on a computer:** the last sub and all-sky picture stay 3:2 on a wide screen instead of being cropped into a strip, and the guide graph takes the rest of the width.
+
 ## 1.0.7 (13 December 2026)
 
 With Mac app `mac-v1.0.7` and Windows app `win-v1.0.7`.
