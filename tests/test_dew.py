@@ -137,13 +137,13 @@ class WatchTests(unittest.TestCase):
 
 
 class FindTests(unittest.TestCase):
-    BOXES = {"102ed": "http://192.168.1.174/api/status", "adc-rc6": "http://192.168.1.178/api/status"}
+    BOXES = {"refractor": "http://192.168.1.60/api/status", "dew-rc8": "http://192.168.1.61/api/status"}
 
     def test_match_by_rig_id_or_name(self):
-        self.assertEqual(match_box(self.BOXES, "102ed"), "http://192.168.1.174/api/status")
-        self.assertEqual(match_box(self.BOXES, "uk_rig3", "RC6"), "http://192.168.1.178/api/status")
-        self.assertIsNone(match_box(self.BOXES, "sqa55", "SQA55"))
-        self.assertEqual(match_box({"dew-SQA55": "u"}, "sqa55"), "u")
+        self.assertEqual(match_box(self.BOXES, "refractor"), "http://192.168.1.60/api/status")
+        self.assertEqual(match_box(self.BOXES, "uk_rig3", "RC6"), "http://192.168.1.61/api/status")
+        self.assertIsNone(match_box(self.BOXES, "newtonian", "Newtonian"))
+        self.assertEqual(match_box({"dew-Newtonian": "u"}, "newtonian"), "u")
 
     def test_finder_looks_again_only_now_and_then(self):
         calls = []
@@ -166,10 +166,10 @@ class FindTests(unittest.TestCase):
         try:
             url = f"http://127.0.0.1:{srv.server_port}/api/status"
             m = RigMonitor(RigSettings(id="uk_rig3", name="RC6", host="h", dew_url="auto"), 0)
-            r = DewReader(m, threading.Event(), finder=DewFinder(browse=lambda: {"adc-rc6": url}))
+            r = DewReader(m, threading.Event(), finder=DewFinder(browse=lambda: {"dew-rc8": url}))
             self.assertEqual(r._fetch()["name"], "dew-test")
-            r2 = DewReader(RigMonitor(RigSettings(id="sqa55", host="h", dew_url="auto"), 0), threading.Event(),
-                           finder=DewFinder(browse=lambda: {"adc-rc6": url}))
+            r2 = DewReader(RigMonitor(RigSettings(id="newtonian", host="h", dew_url="auto"), 0), threading.Event(),
+                           finder=DewFinder(browse=lambda: {"dew-rc8": url}))
             self.assertIsNone(r2._fetch())
         finally:
             srv.shutdown()

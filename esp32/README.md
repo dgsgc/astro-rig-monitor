@@ -78,7 +78,7 @@ After the first USB upload, later builds can go over Wi-Fi:
 
 ```bash
 esp32/ota_flash.sh esp32/build/arm_display.ino.bin            # finds arm-display.local
-esp32/ota_flash.sh esp32/build/arm_display.ino.bin 192.168.1.80   # or by address
+esp32/ota_flash.sh esp32/build/arm_display.ino.bin 192.168.1.40   # or by address
 ```
 
 - Send the sketch's own `.bin` from the build folder, not the merged image. The password comes from `secrets.h`.

@@ -82,7 +82,7 @@ class Running:
         return ip
 
     def listing(self) -> list:
-        """[{"rig": "sqa55", "asiair": "192.168.1.228", "4400": 14400, "4700": 14700}, ...]"""
+        """[{"rig": "refractor", "asiair": "192.168.1.50", "4400": 14400, "4700": 14700}, ...]"""
         with self._lock:
             rigs = {k: {"host": v["host"], "ports": dict(v["ports"])} for k, v in self._rigs.items()}
         out = []

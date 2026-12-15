@@ -1,7 +1,7 @@
 // Settings → Monitor: which monitor this device uses, and whether it's registered with it.
 //
 // Two states. With a monitor chosen: one card saying which monitor and how registering went, with
-// Register again and Change monitor. Without one (or while changing): the monitors found on this WiFi,
+// Register again and Change monitor. Without one (or while changing): the monitors found on this Wi-Fi,
 // each with a Use button, then the QR code and a typed address. Choosing one registers straight away,
 // so there's no separate step to miss.
 
@@ -81,7 +81,7 @@ struct MonitorSection: View {
         return Theme.muted
     }
 
-    /// The name the monitor announces, when it's one found on this WiFi; else its host.
+    /// The name the monitor announces, when it's one found on this Wi-Fi; else its host.
     private var displayName: String {
         if let m = finder.found.first(where: { same($0.url.absoluteString, reg.monitor) }) { return m.name }
         let url = URL(string: reg.monitor.contains("://") ? reg.monitor : "http://" + reg.monitor)
@@ -117,7 +117,7 @@ struct MonitorSection: View {
                 } else {
                     HStack(spacing: 10) {
                         ProgressView()
-                        Text("Looking on this WiFi…").foregroundStyle(.secondary)
+                        Text("Looking on this Wi-Fi…").foregroundStyle(.secondary)
                     }
                     .task { try? await Task.sleep(for: .seconds(8)); waited = true }
                     if waited { NoMonitorNote() }
@@ -150,7 +150,7 @@ struct MonitorSection: View {
         } header: {
             Text(changing ? "Change monitor" : "Choose your monitor")
         } footer: {
-            Text(verbatim: "Monitors on this WiFi show up here (monitor 0.3.10 or later): tap Use. Or scan the code from Open on Your Phone… in the monitor's menu, or type its web page address, e.g. http://192.168.1.10:8080.")
+            Text(verbatim: "Monitors on this Wi-Fi show up here: tap Use. Or scan the code from Open on Your Phone… in the monitor's menu, or type its web page address, e.g. http://192.168.1.10:8080.")
         }
     }
 

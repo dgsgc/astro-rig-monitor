@@ -88,7 +88,7 @@ class OnceOnThePhoneTest(unittest.TestCase):
     def test_one_notification_and_the_reason_instead_of_the_figure(self):
         d = tempfile.mkdtemp()
         rec, now = Recorder(), [1000.0]
-        live = LiveActivities(IosSettings(devices_file=os.path.join(d, "dev.json")), rec, {"k": "KKRO"},
+        live = LiveActivities(IosSettings(devices_file=os.path.join(d, "dev.json")), rec, {"k": "Remote"},
                               threading.Event(), clock=lambda: now[0], start=False)
         live.register({"device": "p", "env": "development", "start_token": "aa" * 32,
                        "alert_token": "cc" * 32, "alerts": "alert"})
@@ -96,7 +96,7 @@ class OnceOnThePhoneTest(unittest.TestCase):
         def run(dt, **st):
             now[0] += dt
             live.publish("bridge/main/heartbeat", {"ts": now[0]})
-            live.publish("rig/k/state", {"name": "KKRO", "state": "guiding", "armed": True, "ts": now[0],
+            live.publish("rig/k/state", {"name": "Remote", "state": "guiding", "armed": True, "ts": now[0],
                                          "screen": {"total": 0.61}, **st})
             live.step(now[0])
 
@@ -129,14 +129,14 @@ class OnceForNtfyTest(unittest.TestCase):
                      clock=lambda: now[0], start=False)
         sent = []
         n._queue = lambda *a: sent.append(a)
-        n.observe("k", {"name": "KKRO", "level": "ok"})
-        st = {"name": "KKRO", "level": "alert", "reason": "unsafe", "notify_once": True}
+        n.observe("k", {"name": "Remote", "level": "ok"})
+        st = {"name": "Remote", "level": "alert", "reason": "unsafe", "notify_once": True}
         n.observe("k", {**st, "reason_text": "Unsafe: parking"})
         for _ in range(6):
             now[0] += 900
             n.observe("k", {**st, "reason_text": "Unsafe: parked"})
         self.assertEqual(len(sent), 1)
-        n.observe("k", {"name": "KKRO", "level": "alert", "reason": "unsafe_unparked"})
+        n.observe("k", {"name": "Remote", "level": "alert", "reason": "unsafe_unparked"})
         self.assertEqual(len(sent), 2)                                  # a real problem still notifies
 
 

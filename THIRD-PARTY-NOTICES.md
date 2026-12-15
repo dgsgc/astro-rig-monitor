@@ -18,6 +18,22 @@ own licence; the full texts come with each package (its `*.dist-info` folder) an
 | [qrcode](https://github.com/lincolnloop/python-qrcode) (Windows app only) | the phone QR code | BSD-3-Clause |
 | [six](https://github.com/benjaminp/six) (Windows app only) | needed by pystray | MIT |
 
+**Docker image:** built on the official [`python:3.12-slim`](https://hub.docker.com/_/python) image, which is
+Debian with Python. Its Debian packages keep their own licences (mostly GPL, LGPL, BSD and MIT); the list and texts
+are inside the image under `/usr/share/doc/*/copyright`.
+
+**ESP32 desk display firmware** (built by you from `esp32/`; no binaries are published) uses these libraries:
+
+| Software | Used for | Licence |
+|---|---|---|
+| [Arduino core for the ESP32](https://github.com/espressif/arduino-esp32) (with Espressif's ESP-IDF) | the board itself, Wi-Fi, updates | LGPL-2.1-or-later; ESP-IDF Apache-2.0 |
+| [LVGL](https://github.com/lvgl/lvgl) 8.4 | the screen | MIT |
+| [PubSubClient](https://github.com/knolleary/pubsubclient) | MQTT | MIT |
+| [ArduinoJson](https://github.com/bblanchon/ArduinoJson) 7 | reading the monitor's messages | MIT |
+| [JPEGDEC](https://github.com/bitbank2/JPEGDEC) | sky pictures | Apache-2.0 |
+
+The iPhone, iPad and Apple TV app and the push relay (`relay/`) use no third-party code.
+
 **LGPL packages (zeroconf, pystray):** they are included as ordinary, unmodified Python packages that the
 monitor imports. You may replace them with your own version, built from their source at the links above: in
 the apps they are plain files in the bundled Python's `site-packages` folder (Mac: inside

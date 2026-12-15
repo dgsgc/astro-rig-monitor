@@ -201,7 +201,7 @@ class Levels(unittest.TestCase):
         self.assertEqual((m.task, m.level), ("Paused by plan", "ok"))
 
     def test_asiair_plan_finished_disarms(self):
-        # 13 Nov 2026, sqa55 at 04:39: guiding stopped, mount homed, guide camera stopped.
+        # A real night at 04:39: guiding stopped, mount homed, guide camera stopped.
         m, s = new(rig(planned_stop_grace_s=600))
         run(m, s.guide(60, 0.5))
         s._emit("GuidingStopped")
@@ -260,7 +260,7 @@ class Levels(unittest.TestCase):
         self.assertEqual(m.level, "ok")
 
     def test_star_found_now_and_then_still_alerts(self):
-        # Cloud, or a closed roof with PHD2 left guiding (KKRO, 7 Dec 2026): lost for a few
+        # Cloud, or a closed roof with PHD2 left guiding (a remote observatory): lost for a few
         # frames, then one far-off frame "found", again and again. Each find used to reset the
         # star-lost timer and the RMS wait, so the rig stayed OK.
         m, s = new(dialect="phd2")
@@ -338,7 +338,7 @@ class Levels(unittest.TestCase):
         self.assertEqual(m.settle_fail_streak, 3)
 
     def test_new_guiding_start_forgets_old_settle_failures(self):
-        # 13 Nov 2026, 102ed: 122 failed settles while clouds came in, then guiding restarted at
+        # A real night: 122 failed settles while clouds came in, then guiding restarted at
         # 05:34 and alerted "Settle failing" straight away from the old count.
         m, s = new(dialect="phd2")
         run(m, s.guide(40, 0.5))
@@ -1024,32 +1024,32 @@ class Config(unittest.TestCase):
 class Web(unittest.TestCase):
     def hub(self):
         from arm.web import WebHub
-        return WebHub({"102ed": "102ED", "sqa55": "SQA55"})
+        return WebHub({"refractor": "Refractor", "newtonian": "Newtonian"})
 
     def test_new_browser_gets_the_latest_of_everything(self):
         hub = self.hub()
-        m = RigMonitor(rig(name="102ED"), T0)
+        m = RigMonitor(rig(name="Refractor"), T0)
         hub.publish("bridge/main/heartbeat", {"v": 1, "ts": T0})
-        hub.publish("rig/102ed/state", m.state_payload(T0), retain=True)
-        hub.publish("rig/102ed/state", dict(m.state_payload(T0 + 5), level="warn"), retain=True)
-        hub.publish("rig/102ed/frame", {"n": 1, "ra": 0.1, "dec": 0.2})   # not kept: history covers it
-        hub.publish("rig/102ed/sky", b"\xff\xd8jpeg", retain=True)
+        hub.publish("rig/refractor/state", m.state_payload(T0), retain=True)
+        hub.publish("rig/refractor/state", dict(m.state_payload(T0 + 5), level="warn"), retain=True)
+        hub.publish("rig/refractor/frame", {"n": 1, "ra": 0.1, "dec": 0.2})   # not kept: history covers it
+        hub.publish("rig/refractor/sky", b"\xff\xd8jpeg", retain=True)
         hub.publish("rig/other/state", {"level": "ok"})                    # unknown rig: ignored
         msgs = hub.hello()
         self.assertEqual(msgs[0]["t"], "hello")
-        self.assertEqual([r["id"] for r in msgs[0]["rigs"]], ["102ed", "sqa55"])
+        self.assertEqual([r["id"] for r in msgs[0]["rigs"]], ["refractor", "newtonian"])
         kinds = [(m.get("rig"), m["t"]) for m in msgs[1:]]
-        self.assertEqual(kinds, [(None, "heartbeat"), ("102ed", "state"), ("102ed", "sky")])
+        self.assertEqual(kinds, [(None, "heartbeat"), ("refractor", "state"), ("refractor", "sky")])
         self.assertEqual(msgs[2]["d"]["level"], "warn")
-        self.assertEqual(hub.sky_image("102ed"), b"\xff\xd8jpeg")
-        self.assertIsNone(hub.sky_image("sqa55"))
+        self.assertEqual(hub.sky_image("refractor"), b"\xff\xd8jpeg")
+        self.assertIsNone(hub.sky_image("newtonian"))
 
     def test_slow_browser_is_dropped_not_waited_for(self):
         from arm import web
         hub = self.hub()
         q = hub.add_client()
         for i in range(web.CLIENT_QUEUE + 5):
-            hub.publish("rig/102ed/frame", {"n": i, "ra": 0, "dec": 0})
+            hub.publish("rig/refractor/frame", {"n": i, "ra": 0, "dec": 0})
         self.assertNotIn(q, hub.clients)
 
     def test_tee_feeds_both_and_passes_resend_through(self):
@@ -1061,28 +1061,28 @@ class Web(unittest.TestCase):
         self.assertFalse(out.resend_all)
         import contextlib, io
         with contextlib.redirect_stdout(io.StringIO()) as printed:
-            tee.publish("rig/sqa55/trend", {"v": 1, "total": [0.5]}, retain=True)
-        self.assertIn("arm/rig/sqa55/trend", printed.getvalue())
-        self.assertEqual(hub.hello()[-1], {"t": "trend", "rig": "sqa55", "d": {"v": 1, "total": [0.5]}})
+            tee.publish("rig/newtonian/trend", {"v": 1, "total": [0.5]}, retain=True)
+        self.assertIn("arm/rig/newtonian/trend", printed.getvalue())
+        self.assertEqual(hub.hello()[-1], {"t": "trend", "rig": "newtonian", "d": {"v": 1, "total": [0.5]}})
 
     def test_server_serves_page_events_and_sky(self):
         import threading
         import urllib.request
         from arm.web import WebServer
         hub, stop = self.hub(), threading.Event()
-        hub.publish("rig/sqa55/sky", b"\xff\xd8img")
+        hub.publish("rig/newtonian/sky", b"\xff\xd8img")
         srv = WebServer(hub, "127.0.0.1", 0, stop)
         srv.start()
         base = f"http://127.0.0.1:{srv.port}"
         try:
             page = urllib.request.urlopen(base + "/", timeout=5).read().decode()
             self.assertIn("EventSource", page)
-            self.assertEqual(urllib.request.urlopen(base + "/sky/sqa55.jpg", timeout=5).read(), b"\xff\xd8img")
-            large = base + "/sky/large/sqa55.jpg"
+            self.assertEqual(urllib.request.urlopen(base + "/sky/newtonian.jpg", timeout=5).read(), b"\xff\xd8img")
+            large = base + "/sky/large/newtonian.jpg"
             self.assertEqual(urllib.request.urlopen(large, timeout=5).read(), b"\xff\xd8img")     # small until there's a large one
-            hub.set_sky_large("sqa55", b"\xff\xd8big")
+            hub.set_sky_large("newtonian", b"\xff\xd8big")
             self.assertEqual(urllib.request.urlopen(large, timeout=5).read(), b"\xff\xd8big")
-            for missing in ("/sky/102ed.jpg", "/sky/large/102ed.jpg"):
+            for missing in ("/sky/refractor.jpg", "/sky/large/refractor.jpg"):
                 with self.assertRaises(urllib.error.HTTPError):
                     urllib.request.urlopen(base + missing, timeout=5)
             with self.assertRaises(urllib.error.HTTPError):
@@ -1092,7 +1092,7 @@ class Web(unittest.TestCase):
             first = json.loads(ev.readline().decode()[len("data: "):])
             self.assertEqual(first["t"], "hello")
             ev.readline()
-            hub.publish("rig/102ed/state", {"level": "alert"})
+            hub.publish("rig/refractor/state", {"level": "alert"})
             got = None
             for _ in range(10):
                 line = ev.readline().decode()
@@ -1100,7 +1100,7 @@ class Web(unittest.TestCase):
                     got = json.loads(line[6:])
                     if got["t"] == "state":
                         break
-            self.assertEqual(got, {"t": "state", "rig": "102ed", "d": {"level": "alert"}})
+            self.assertEqual(got, {"t": "state", "rig": "refractor", "d": {"level": "alert"}})
             ev.close()
         finally:
             stop.set()
@@ -1113,8 +1113,8 @@ class Web(unittest.TestCase):
         for origin in ("", "*"):
             hub, stop = self.hub(), threading.Event()
             hub.publish("bridge/main/heartbeat", {"v": 1, "ts": T0})
-            hub.publish("rig/102ed/state", {"v": 1, "level": "warn"})
-            hub.publish("rig/102ed/frame", {"n": 1})
+            hub.publish("rig/refractor/state", {"v": 1, "level": "warn"})
+            hub.publish("rig/refractor/frame", {"n": 1})
             srv = WebServer(hub, "127.0.0.1", 0, stop, allow_origin=origin)
             srv.start()
             try:
@@ -1122,7 +1122,7 @@ class Web(unittest.TestCase):
                 self.assertEqual(r.headers["Access-Control-Allow-Origin"], origin or None)
                 d = json.loads(r.read())
                 self.assertEqual(d["heartbeat"], {"v": 1, "ts": T0})
-                self.assertEqual([x["id"] for x in d["rigs"]], ["102ed", "sqa55"])
+                self.assertEqual([x["id"] for x in d["rigs"]], ["refractor", "newtonian"])
                 self.assertEqual(d["rigs"][0]["state"], {"v": 1, "level": "warn"})
                 self.assertIsNone(d["rigs"][1]["state"])
                 self.assertNotIn("frame", d["rigs"][0])
@@ -1158,14 +1158,14 @@ class NightReports(unittest.TestCase):
         from arm.morning import MorningReport
         self.record_night()                                   # night of 12 Nov
         self.record_night(evening=datetime(2026, 11, 13, 20, 0))
-        src = os.path.join(self.nights, "2026-11-12", "102ed.jsonl")
+        src = os.path.join(self.nights, "2026-11-12", "refractor.jsonl")
         arch = os.path.join(self.tmp, "archive")
         at = lambda *d: (lambda: datetime(*d).timestamp())
         mr = MorningReport([], self.nights, self.reports, archive_dir=arch, clock=at(2026, 11, 13, 12, 0))
         self.assertEqual(mr.archive(), [])                    # 12 Nov's night is still being recorded until noon
         mr.clock = at(2026, 11, 13, 12, 31)
         self.assertEqual(mr.archive(), ["2026-11-12"])
-        with gzip.open(os.path.join(arch, "2026-11-12", "102ed.jsonl.gz"), "rb") as f, open(src, "rb") as g:
+        with gzip.open(os.path.join(arch, "2026-11-12", "refractor.jsonl.gz"), "rb") as f, open(src, "rb") as g:
             self.assertEqual(f.read(), g.read())
         self.assertEqual(mr.archive(), [])                    # once only
         mr.clock = at(2026, 11, 20, 9, 0)
@@ -1199,7 +1199,7 @@ class NightReports(unittest.TestCase):
         self.assertIn("Cloud? few stars", html)
         self.assertIn("Run finished after 20 frames", html)
 
-    def record_night(self, rig_id="102ed", evening=None):
+    def record_night(self, rig_id="refractor", evening=None):
         """A synthetic night through the recorder: 20:00 onwards on `evening`."""
         from datetime import datetime
         from arm.recorder import NightRecorder
@@ -1220,15 +1220,15 @@ class NightReports(unittest.TestCase):
         self.assertEqual(night_of(datetime(2026, 11, 13, 13, 0).timestamp()), "2026-11-13")
         rec = NightRecorder(self.nights)
         t = datetime(2026, 11, 12, 23, 0).timestamp()
-        rec.line("sqa55", '{"Event":"Version","PHDVersion":"x"}', t)
-        rec.line("sqa55", '{"Event":"GuideStep","Frame":1}', t)
-        rec.line("sqa55", '{"Event":"GuideStep","Frame":2}', t + 6 * 3600)    # 05:00: same night
-        rec.line("sqa55", '{"Event":"GuideStep","Frame":3}', t + 20 * 3600)   # next evening
+        rec.line("newtonian", '{"Event":"Version","PHDVersion":"x"}', t)
+        rec.line("newtonian", '{"Event":"GuideStep","Frame":1}', t)
+        rec.line("newtonian", '{"Event":"GuideStep","Frame":2}', t + 6 * 3600)    # 05:00: same night
+        rec.line("newtonian", '{"Event":"GuideStep","Frame":3}', t + 20 * 3600)   # next evening
         rec.close()
-        with open(rec.path("2026-11-12", "sqa55")) as f:
+        with open(rec.path("2026-11-12", "newtonian")) as f:
             lines = [json.loads(x) for x in f]
         self.assertEqual([json.loads(x["raw"])["Frame"] for x in lines], [1, 2])
-        self.assertTrue(os.path.exists(rec.path("2026-11-13", "sqa55")))
+        self.assertTrue(os.path.exists(rec.path("2026-11-13", "newtonian")))
 
     def test_recorder_removes_old_nights(self):
         from datetime import datetime
@@ -1242,7 +1242,7 @@ class NightReports(unittest.TestCase):
 
     def morning(self, now):
         from arm.morning import MorningReport
-        return MorningReport([RigSettings(id="102ed", name="102ED", warn=0.8, alert=1.2)],
+        return MorningReport([RigSettings(id="refractor", name="Refractor", warn=0.8, alert=1.2)],
                              self.nights, self.reports, at="08:00", clock=lambda: now)
 
     def test_report_built_once_after_its_time(self):
@@ -1253,7 +1253,7 @@ class NightReports(unittest.TestCase):
         with open(os.path.join(self.reports, "guiding-night-2026-11-12.html"), encoding="utf-8") as f:
             page = f.read()
         self.assertIn("12–13 Nov 2026", page)
-        self.assertIn("102ED", page)
+        self.assertIn("Refractor", page)
         self.assertIn('href="../"', page)                   # back to the monitor
         self.assertIsNone(self.morning(datetime(2026, 11, 13, 9, 0).timestamp()).run_once())   # e.g. after a restart
 
@@ -1265,8 +1265,8 @@ class NightReports(unittest.TestCase):
 
     def test_pause_causes(self):
         from arm.report import pause_cause
-        s = RigSettings(id="sqa55", lat=51.5, lon=0.0)
-        t = 1794521454.0                                   # 12 Nov 2026 22:10:54, as the sqa55 flipped
+        s = RigSettings(id="newtonian", lat=51.5, lon=0.0)
+        t = 1794521454.0                                   # 12 Nov 2026 22:10:54, as a rig flipped
         flip = [(t, {"Event": "ScopeGoto", "RA": 1.55, "Dec": 29.5}), (t + 55, {"Event": "ScopeGoto", "RA": 1.59, "Dec": 30.8}),
                 (t + 330, {"Event": "Calibrating", "State": "West step 1"})]
         self.assertEqual(pause_cause(t - 600, t + 500, flip, [], s), "Meridian flip and recalibration")
@@ -1291,7 +1291,7 @@ class NightReports(unittest.TestCase):
             with open(os.path.join(self.reports, name), "wb") as f:
                 f.write(b"<p>report</p>" if name.endswith(".html") else b"x")
         stop = threading.Event()
-        srv = WebServer(WebHub({"102ed": "102ED"}), "127.0.0.1", 0, stop, self.reports)
+        srv = WebServer(WebHub({"refractor": "Refractor"}), "127.0.0.1", 0, stop, self.reports)
         srv.start()
         base = f"http://127.0.0.1:{srv.port}"
         try:
@@ -1657,7 +1657,7 @@ class Setup(unittest.TestCase):
     def test_rig_ids(self):
         from arm.setup import rig_id
         self.assertEqual(rig_id("Esprit 100 ED", []), "esprit_100_ed")
-        self.assertEqual(rig_id("102ED", []), "rig_102ed")
+        self.assertEqual(rig_id("8SE", []), "rig_8se")
         self.assertEqual(rig_id("Refractor", ["refractor"]), "refractor_2")
 
 
@@ -1918,16 +1918,16 @@ class RelayTests(unittest.TestCase):
         from arm.web import WebHub, WebServer
         running = Running()
         stop = threading.Event()
-        srv = WebServer(WebHub({"sqa55": "SQA55"}), "127.0.0.1", 0, stop, relays=running)
+        srv = WebServer(WebHub({"newtonian": "Newtonian"}), "127.0.0.1", 0, stop, relays=running)
         srv.start()
         url = f"http://127.0.0.1:{srv.port}/api/relay"
         try:
             self.assertEqual(json.load(urllib.request.urlopen(url, timeout=5)), [])
-            running.add("sqa55", "192.168.1.228", 4400, 14400)
-            running.add("sqa55", "192.168.1.228", 4700, 14700)
+            running.add("newtonian", "192.168.1.50", 4400, 14400)
+            running.add("newtonian", "192.168.1.50", 4700, 14700)
             running.add("rc6", "localhost", 4400, 14401)              # a name is given as its address
             got = json.load(urllib.request.urlopen(url, timeout=5))
-            self.assertEqual(got[0], {"rig": "sqa55", "asiair": "192.168.1.228", "4400": 14400, "4700": 14700})
+            self.assertEqual(got[0], {"rig": "newtonian", "asiair": "192.168.1.50", "4400": 14400, "4700": 14700})
             self.assertEqual((got[1]["rig"], got[1]["asiair"], got[1]["4400"]), ("rc6", "127.0.0.1", 14401))
         finally:
             stop.set()
@@ -1938,13 +1938,13 @@ class PlannerRigsTest(unittest.TestCase):
     def test_kinds_and_addresses(self):
         from types import SimpleNamespace as R
         from arm.progress import planner_rigs
-        rigs = [R(id="sqa55", name="SQA55", dialect="asiair", host="192.168.1.228", lat=51.5, lon=0.3, nina_url=None),
-                R(id="kkro", name="KKRO", dialect="phd2", host="100.1.2.3", lat=-32.7, lon=19.6,
+        rigs = [R(id="newtonian", name="Newtonian", dialect="asiair", host="192.168.1.50", lat=52.0, lon=-1.0, nina_url=None),
+                R(id="remote", name="Remote", dialect="phd2", host="100.1.2.3", lat=-31.0, lon=20.0,
                   nina_url="http://astro-pc.local:1888/v2/api"),
                 R(id="pc", name=None, dialect="phd2", host="10.0.0.5", lat=None, lon=None, nina_url=None),
                 R(id="sa", name="Star Adv", dialect="tracker", host="rig.local", lat=None, lon=None, nina_url=None)]
         self.assertEqual(planner_rigs(rigs), [
-            ["SQA55", "asiair", "192.168.1.228", 51.5, 0.3],
-            ["KKRO", "nina", "astro-pc.local", -32.7, 19.6],
+            ["Newtonian", "asiair", "192.168.1.50", 52.0, -1.0],
+            ["Remote", "nina", "astro-pc.local", -31.0, 20.0],
             ["pc", "nina", "10.0.0.5", None, None],
             ["Star Adv", "tracker", "rig.local", None, None]])

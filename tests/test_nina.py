@@ -124,8 +124,8 @@ class SubPreviewTest(unittest.TestCase):
         from arm.nina import NinaReader
         from arm.web import WebHub
 
-        m = RigMonitor(RigSettings(id="kkro", host="h", dialect="phd2", nina_url="http://pc:1888"), 1000.0)
-        hub = WebHub({"kkro": "KKRO"})
+        m = RigMonitor(RigSettings(id="remote", host="h", dialect="phd2", nina_url="http://pc:1888"), 1000.0)
+        hub = WebHub({"remote": "Remote"})
         r = NinaReader(m, None, on_sub=hub.set_sub)
         iso = lambda t: datetime.fromtimestamp(t, timezone.utc).isoformat()
         now = time.time()
@@ -142,6 +142,6 @@ class SubPreviewTest(unittest.TestCase):
             r._sub()                                    # same frame: not fetched again
         self.assertEqual(len(urls), 1)
         self.assertIn("/v2/api/image/2?", urls[0])      # history index of the newest light frame
-        self.assertEqual(hub.sub_image("kkro"), b"\xff\xd8jpeg")
+        self.assertEqual(hub.sub_image("remote"), b"\xff\xd8jpeg")
         self.assertEqual(hub.snapshot()["rigs"][0]["sub_at"], round(now - 60))
-        self.assertIn({"t": "sub", "rig": "kkro", "at": round(now - 60)}, hub.hello())
+        self.assertIn({"t": "sub", "rig": "remote", "at": round(now - 60)}, hub.hello())
