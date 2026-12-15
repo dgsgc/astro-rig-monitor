@@ -82,7 +82,7 @@ The main message, enough to draw a rig's row on the overview and the text on the
 | `state` | What the rig is doing: `guiding`, `dithering`, `settling`, `star_lost`, `stopped`, `looping`, `calibrating`, `busy` (a known task, see `task`), `idle`, `unknown` |
 | `task` | When known: `calibration`, `Paused by NINA` or `Paused by plan` (a PHD2 or ASIAIR rig with `planned_stop_grace_s`: NINA or the ASIAIR plan stopped guiding for a goto, target change, autofocus or flip); otherwise `null` |
 | `level` | `ok`, `warn`, `alert`, or `idle` (grey: not imaging, or disarmed) |
-| `reason` | Code for warn/alert: `rms_high`, `star_lost`, `stopped`, `settle_failed`, `mount_failed`, `task_too_long`, `rig_offline`, `data_stale`, `asiair_health` (only with `app_port`: the ASIAIR reports under-voltage, overheating or over-current), `dew` (warn only, with `dew_url`: a dew strap at full power with the air near its dew point) |
+| `reason` | Code for warn/alert: `rms_high`, `star_lost`, `stopped`, `settle_failed`, `mount_failed`, `task_too_long`, `flip_failed`, `flip_retry`, `rig_offline`, `data_stale`, `asiair_health` (only with `app_port`: the ASIAIR reports under-voltage, overheating or over-current), `dew` (warn only, with `dew_url`: a dew strap at full power with the air near its dew point) |
 | `reason_text` | Short label for the screen (≤ 20 characters), e.g. `"Star lost"`. The display adds the elapsed time from `since`, so it can count up between messages |
 | `since` | When the current `level` + `reason` began |
 | `armed` / `acked` | See *Arming and acknowledging* below |
@@ -190,6 +190,7 @@ All are per-rig settings (see [configuration.md](configuration.md)).
 - **A known task running longer than its limit** → ALERT `task_too_long` (`task_limit_s`, default 10 min).
 - **Star lost most of the time** → ALERT `star_lost` also when at least half the frames of the last 60 s were lost, even if the star is found now and then (cloud; a closed roof with guiding left running).
 - **Mount not moving** → ALERT `mount_failed` when PHD2 reports "PulseGuide command to mount has failed" 5 times within 60 s while guiding (mount parked, disconnected or stopped).
+- **Meridian flips (ASIAIR, with `lon`):** neither port announces a flip, so a flip is a slew that starts within an hour of the meridian, swings at least 10° away and comes back to within 5° of where it started. The pause shows as "Meridian flip". If guiding isn't back within `planned_stop_grace_s` → ALERT `flip_failed` ("Flip not finished") instead of `stopped`. A second flip attempt within 30 minutes (guiding resumed in between) → ALERT `flip_retry` ("Flip retrying"), which clears 30 minutes after the last attempt.
 - **Repeated settle failures** → ALERT `settle_failed` (`settle_fail_limit` dithers in a row, default 3; a retried settle counts once). It clears after `settle_clear_s` (default 120 s) of guiding within the levels, or when a settle succeeds.
 - **While armed:** the rig unreachable or silent → ALERT `rig_offline` / `data_stale`.
 

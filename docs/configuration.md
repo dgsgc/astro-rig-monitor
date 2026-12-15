@@ -60,7 +60,7 @@ A section is on when it's present: delete or comment out its `[...]` line to tur
 
 - **Units:** ASIAIRs report RA/Dec errors in arcsec, at the guide scale the ASIAIR worked out. Use `units = "arcsec"`; no guide scale is needed. `setup` checks this from live frames (the ratio between the RA/Dec error and the camera-pixel error is the guide scale).
 - **Telling ASIAIRs apart:** every ASIAIR calls itself "ASI AIR guider", so each rig is known by its address. Give each one a DHCP reservation on your router.
-- **Plans:** an ASIAIR plan stops guiding for each slew, autofocus and meridian flip, while the guide camera keeps looping. With `planned_stop_grace_s = 600` these show as "Paused by plan" and only alert if guiding isn't back within 10 minutes.
+- **Plans:** an ASIAIR plan stops guiding for each slew, autofocus and meridian flip, while the guide camera keeps looping. With `planned_stop_grace_s = 600` these show as "Paused by plan" and only alert if guiding isn't back within 10 minutes. With `lon` set, a meridian flip shows as "Meridian flip": one that doesn't get guiding back in time alerts as "Flip not finished", and a second flip attempt within 30 minutes alerts as "Flip retrying" (a failed flip that keeps trying all night).
 - **End of a plan:** the plan stops the guide camera only when it has finished. The rig then disarms itself and shows "Plan finished".
 - **Connections:** an ASIAIR drops each port 4400 connection about 16 s after it opens, and after an ASIAIR restart an old connection can go silently dead. The program reconnects at once and, by default, keeps two connections opened half a cycle apart, so one is always listening and no guide frames are missed (each line is used once). It also re-opens a link that has been silent for 90 s.
 

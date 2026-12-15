@@ -54,7 +54,7 @@ frames taken ([`nina_url`](docs/configuration.md#what-nina-is-imaging-optional-n
 |---|---|
 | OK | Guiding, total RMS below your WARN level |
 | WARN | Total RMS above WARN for about 20 s |
-| ALERT | RMS above ALERT for about 20 s; star lost or guiding stopped for more than 20 s; a slew, autofocus or meridian flip that takes too long; settling failing 3 times in a row; the rig going offline |
+| ALERT | RMS above ALERT for about 20 s; star lost or guiding stopped for more than 20 s; a slew, autofocus or meridian flip that takes too long, or a flip tried again; settling failing 3 times in a row; the rig going offline |
 
 One bad frame never alerts, and dithers don't count. Routine pauses (slews, autofocus, filter changes, flips) show as
 “Paused by plan”. A rig disarms itself when its plan finishes or the sun comes up, so it doesn't alert all morning.

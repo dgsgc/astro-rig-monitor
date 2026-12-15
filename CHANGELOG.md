@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+**Added**
+- **Meridian flip watchdog (ASIAIR, with the rig's location):** a flip now shows as "Meridian flip". If guiding isn't back in time it alerts "Flip not finished" (it used to say "Guiding stopped"), and a second flip attempt within 30 minutes alerts "Flip retrying", so a flip that fails and keeps trying can't go unnoticed all night. Checked against every recorded night: no new alerts, and three slow flips are now named.
+
 **Changed**
 - **Night recordings keep each ASIAIR sub's start, end and file name** (port 4700 `Exposure` and `SaveImage`, when the app port is on), a few hundred lines a night. They're the groundwork for hours per target, guiding per sub and a flip watchdog.
 

@@ -1955,3 +1955,83 @@ class PlannerRigsTest(unittest.TestCase):
             ["Remote", "nina", "astro-pc.local", -31.0, 20.0],
             ["pc", "nina", "10.0.0.5", None, None],
             ["Star Adv", "tracker", "rig.local", None, None]])
+
+
+class FlipWatchdog(unittest.TestCase):
+    """Meridian flips on an ASIAIR, spotted from the 4400 ScopeGoto progress lines."""
+
+    def setUp(self):
+        from arm.monitor import hour_angle
+        self.st = rig(planned_stop_grace_s=600, lon=0.0)   # no lat: no dawn disarm in the test
+        self.m, self.s = new(self.st)
+        self.ra = hour_angle(T0, 0.0, 0.0) % 24          # on the meridian at T0
+        self.s.start().guide(120, 0.5)
+
+    def slew(self, path, complete=True):
+        s = self.s
+        for i, (ra, dec) in enumerate(path):
+            s._emit("ScopeGoto", state="working", lapse_ms=i * 1000, RA=ra % 24, Dec=dec, route=[])
+            s.t += 1
+        if complete:
+            s._emit("ScopeGoto", state="complete", lapse_ms=len(path) * 1000, RA=path[-1][0] % 24,
+                    Dec=path[-1][1], route=[])
+
+    def flip(self, complete=True):
+        r = self.ra
+        self.slew([(r, 30), (r, 50), (r, 70), (r, 88), (r + 12, 80), (r + 12, 60), (r, 40), (r, 30)], complete)
+
+    def pause(self, seconds):
+        self.s._emit("GuidingStopped")
+        for k in range(int(seconds / 2)):
+            self.s.t += 2
+            self.s._emit("LoopingExposures", Frame=k)
+
+    def test_a_normal_flip_is_named_and_never_alerts(self):
+        self.s._emit("GuidingStopped")
+        self.flip()
+        run(self.m, self.s)
+        self.assertEqual(self.m.task, "Meridian flip")
+        self.pause(90)
+        self.s.start().guide(300, 0.5)
+        run(self.m, self.s)
+        self.assertEqual(self.m.level, "ok")
+
+    def test_a_flip_that_never_finishes(self):
+        self.s._emit("GuidingStopped")
+        self.flip(complete=False)
+        self.pause(700)
+        run(self.m, self.s)
+        self.assertEqual((self.m.level, self.m.reason), ("alert", "flip_failed"))
+        self.assertEqual(self.m.state_payload(self.s.t)["reason_text"], "Flip not finished")
+
+    def test_a_flip_tried_again(self):
+        self.s._emit("GuidingStopped")
+        self.flip()
+        self.pause(60)
+        self.s.start().guide(60, 0.5)
+        self.s._emit("GuidingStopped")
+        self.flip()
+        run(self.m, self.s)
+        self.assertEqual((self.m.level, self.m.reason), ("alert", "flip_retry"))
+        self.s.start().guide(1900, 0.5)                 # no more attempts: clears after 30 minutes
+        run(self.m, self.s)
+        self.assertEqual(self.m.level, "ok")
+
+    def test_a_new_target_near_the_meridian_is_not_a_flip(self):
+        r = self.ra
+        for _ in range(2):
+            self.s._emit("GuidingStopped")
+            self.slew([(r, 30), (r + 0.5, 40), (r + 1, 50), (r + 1.5, 55)])
+            self.pause(60)
+            self.s.start().guide(60, 0.5)
+            r += 1.5
+        run(self.m, self.s)
+        self.assertEqual(self.m.level, "ok")
+        self.assertFalse(self.m.flip_attempts)
+
+    def test_a_centring_slew_is_not_a_flip(self):
+        self.s._emit("GuidingStopped")
+        self.slew([(self.ra, 30), (self.ra + 0.01, 30.1)])
+        self.pause(700)
+        run(self.m, self.s)
+        self.assertEqual(self.m.reason, "stopped")

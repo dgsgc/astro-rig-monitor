@@ -22,7 +22,7 @@ from datetime import datetime, timedelta
 from typing import List, Optional, Tuple
 
 from .config import load
-from .monitor import FRAMES_EXPECTED, RigMonitor, RigSettings, af_reason
+from .monitor import FRAMES_EXPECTED, RigMonitor, RigSettings, af_reason, hour_angle
 
 MERGE_S = 10          # level changes closer than this are one episode
 SPIKE_ARCSEC = 5.0    # a single frame this far out, and 4x its neighbours, is a jump
@@ -55,13 +55,6 @@ def sd(v):
 
 
 # --------------------------------------------------------------------------- analysis
-
-def hour_angle(t: float, ra_hours: float, lon: float) -> float:
-    """Hour angle in hours (-12..12) of a target at Unix time t, longitude east +."""
-    d = t / 86400.0 - 10957.5
-    lst = ((280.46061837 + 360.98564736629 * d + lon) % 360) / 15
-    return (lst - ra_hours + 12) % 24 - 12
-
 
 def short_cause(cause: str) -> str:
     first = cause.split(" and ")[0]

@@ -41,6 +41,8 @@ REASON_TEXT = {
     "dew": "Dew strap at max",
     "unsafe": "Unsafe: parked",
     "unsafe_unparked": "Unsafe, not parked",
+    "flip_failed": "Flip not finished",
+    "flip_retry": "Flip retrying",
 }
 # Notified once, without the reminders other ALERTs repeat: the observatory closed for the weather
 # and N.I.N.A. parked the mount, which can last all night and needs nothing doing.
@@ -48,8 +50,19 @@ ONCE_REASONS = {"unsafe"}
 # Reasons not raised for a few minutes after the roof reopens, while N.I.N.A. starts up again.
 REOPEN_HELD = {"stopped", "star_lost", "data_stale", "rig_offline", "task_too_long"}
 # When two conditions have the same severity, the earlier reason wins.
-REASON_PRIORITY = ["unsafe_unparked", "unsafe", "rig_offline", "data_stale", "mount_failed", "star_lost", "stopped",
+REASON_PRIORITY = ["unsafe_unparked", "unsafe", "rig_offline", "data_stale", "mount_failed", "flip_failed", "flip_retry",
+                   "star_lost", "stopped",
                    "task_too_long", "settle_failed", "asiair_health", "dew", "rms_high"]
+
+# Meridian flips (ASIAIR): neither port announces one, so a flip is a slew that starts near the meridian,
+# swings at least FLIP_SWING_DEG away and comes back to within FLIP_BACK_DEG of where it started (a real
+# flip on 12 Nov 2026 landed 2.1° off, before centring).
+# A new target ends far away; a centring slew never swings far.
+FLIP_HA_H = 1.0              # start within this many hours of the meridian
+FLIP_SWING_DEG = 10.0
+FLIP_BACK_DEG = 5.0
+FLIP_RETRY_S = 1800          # a second flip attempt this soon after the first -> ALERT "Flip retrying"
+SLEW_GAP_S = 30              # ScopeGoto progress lines further apart than this belong to separate slews
 
 APP_LINK_STALE_S = 60    # app port (4700) silent this long: forget what it said was running
 FILTER_IN_NAME = re.compile(r"_Bin\d+_[^_]+_([A-Za-z0-9]{1,6})_gain")   # ..._Bin1_533MM_O_gain100_...
@@ -244,6 +257,9 @@ class RigMonitor:
         self.safe_again_at: Optional[float] = None
         self.star_lost_since: Optional[float] = None
         self.star_seen = deque()          # (t, lost?) per frame, last STAR_WINDOW_S
+        self._slew: Optional[dict] = None    # the slew in progress: start position, furthest swing
+        self.flip_at: Optional[float] = None  # the last flip-like slew (one per planned pause)
+        self.flip_attempts = deque()          # times of flip attempts, last FLIP_RETRY_S
         self.mount_fails = deque()        # times of PHD2's pulse-guide failures, last MOUNT_FAIL_WINDOW_S
         self.settling = False
         self.settling_since: Optional[float] = None
@@ -507,6 +523,8 @@ class RigMonitor:
     @property
     def _planned_task(self) -> str:
         """Label for a planned pause: what the app port says the plan is doing, if known."""
+        if self._slew and self._slew.get("flip"):
+            return "Meridian flip"
         return self.activity or PLANNED_STOP_TASK[self.s.dialect]
 
     def _planned_stop(self, now: float) -> bool:
@@ -563,6 +581,8 @@ class RigMonitor:
                 self._set_state("stopped", now)
             elif not self.planned:
                 self._set_state("stopped", now)
+        elif event == "ScopeGoto":
+            self._on_slew(p, now)
         elif event in ("StartCalibration", "Calibrating"):
             self._set_state("busy", now, task="calibration")
         elif event == "CalibrationFailed":
@@ -611,6 +631,55 @@ class RigMonitor:
             if MOUNT_FAIL_TEXT.lower() in str(p.get("Msg", "")).lower():
                 self.mount_fails.append(now)
         # Version, LockPositionSet, StarSelected, ConfigurationChange... need nothing.
+
+    def _on_slew(self, p: dict, now: float):
+        """ASIAIR ScopeGoto progress (the mount's position every second, then "complete"): spot
+        meridian flips, for "Flip not finished" and "Flip retrying"."""
+        ra, dec = p.get("RA"), p.get("Dec")
+        if self.s.dialect != "asiair" or self.s.lon is None \
+                or not isinstance(ra, (int, float)) or not isinstance(dec, (int, float)):
+            return
+        sl = self._slew
+        if sl is None or p.get("lapse_ms") == 0 or now - sl["last"] > SLEW_GAP_S:
+            if sl and sl["flip"] and not sl["counted"]:
+                self._count_flip(now)              # the last flip-like slew never finished: it counts
+            sl = self._slew = {"start": (ra, dec), "swing": 0.0, "t0": now, "last": now, "counted": False,
+                               "near": abs(hour_angle(now, ra, self.s.lon)) < FLIP_HA_H, "flip": False}
+        sl["last"] = now
+        sl["swing"] = max(sl["swing"], sky_sep(sl["start"], (ra, dec)))
+        if sl["near"] and sl["swing"] >= FLIP_SWING_DEG and self.armed and not sl["flip"]:
+            sl["flip"] = True                      # looks like a flip so far: name the pause
+            if self.planned:
+                self.task = "Meridian flip"
+        if p.get("state") == "complete":
+            if sl["flip"]:
+                if sky_sep(sl["start"], (ra, dec)) <= FLIP_BACK_DEG:
+                    self._count_flip(now)          # back where it started: a flip
+                elif self.planned and self.task == "Meridian flip":
+                    self.task = self.activity or PLANNED_STOP_TASK[self.s.dialect]   # a new target after all
+            self._slew = None
+
+    def _count_flip(self, now: float):
+        sl = self._slew
+        if sl is not None:
+            if sl["counted"]:
+                return
+            sl["counted"] = True
+        if self.flip_at is None or (self.guiding_since or 0) > self.flip_at:
+            self.flip_attempts.append(now)         # a new attempt, not the same pause's second slew
+        self.flip_at = now
+
+    def _flip_stuck(self, now: float):
+        """A flip-like slew that hasn't finished after 2 minutes counts as a flip (a normal slew takes
+        under a minute), so a flip that stalls is named even though it never comes back."""
+        sl = self._slew
+        if sl and sl["flip"] and not sl["counted"] and now - sl["t0"] > 120:
+            self._count_flip(now)
+
+    def _flip_retrying(self, now: float) -> bool:
+        while self.flip_attempts and now - self.flip_attempts[0] > FLIP_RETRY_S:
+            self.flip_attempts.popleft()
+        return len(self.flip_attempts) >= 2
 
     # ------------------------------------------------------ ASIAIR app port
 
@@ -850,7 +919,11 @@ class RigMonitor:
             conds.append(("warn", "asiair_health"))
         if self.planned:
             if dur > s.planned_stop_grace_s:
-                conds.append(("alert", "stopped"))
+                flip = self.flip_at is not None and self.flip_at >= self.state_since - 120
+                conds.append(("alert", "flip_failed" if flip else "stopped"))
+        self._flip_stuck(now)
+        if self._flip_retrying(now):
+            conds.append(("alert", "flip_retry"))
         elif self.state == "busy" and dur > s.task_limit_s:
             conds.append(("alert", "task_too_long"))
         if self.settle_fail_streak >= s.settle_fail_limit:
@@ -1008,3 +1081,17 @@ def plan_progress(p: dict) -> Optional[dict]:
         "finished": bool(prog.get("plan_end") or where.get("plan_end")),
     }
     return out if out["target"] or out["total"] else None
+
+
+def hour_angle(t: float, ra_hours: float, lon: float) -> float:
+    """Hour angle in hours (-12..12) of a target at Unix time t, longitude east +."""
+    d = t / 86400.0 - 10957.5
+    lst = ((280.46061837 + 360.98564736629 * d + lon) % 360) / 15
+    return (lst - ra_hours + 12) % 24 - 12
+
+
+def sky_sep(a: tuple, b: tuple) -> float:
+    """Angle in degrees between two (RA hours, Dec degrees) positions."""
+    ra1, d1, ra2, d2 = math.radians(a[0] * 15), math.radians(a[1]), math.radians(b[0] * 15), math.radians(b[1])
+    c = math.sin(d1) * math.sin(d2) + math.cos(d1) * math.cos(d2) * math.cos(ra1 - ra2)
+    return math.degrees(math.acos(max(-1.0, min(1.0, c))))
