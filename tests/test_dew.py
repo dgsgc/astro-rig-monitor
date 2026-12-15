@@ -95,7 +95,7 @@ class WatchTests(unittest.TestCase):
         self.assertFalse(w.warning(2010))
 
     def test_rc6_night_of_11_december(self):
-        # RC6's box that night: both straps at max from about 00:03, spread 1.9 drifting to 1.7 by 00:27
+        # A real box one night: both straps at max from about 00:03, spread 1.9 drifting to 1.7 by 00:27
         w = DewWatch(settings(), 0)
         spreads = [1.9, 1.9, 1.8, 1.8, 1.8, 1.8, 1.9, 1.9, 2.0, 1.9, 1.9, 1.8, 1.8, 1.9, 1.9, 1.9, 1.9,
                    1.9, 1.9, 1.8, 1.8, 1.7, 1.7, 1.7, 1.7, 1.7]
@@ -141,7 +141,7 @@ class FindTests(unittest.TestCase):
 
     def test_match_by_rig_id_or_name(self):
         self.assertEqual(match_box(self.BOXES, "refractor"), "http://192.168.1.60/api/status")
-        self.assertEqual(match_box(self.BOXES, "uk_rig3", "RC6"), "http://192.168.1.61/api/status")
+        self.assertEqual(match_box(self.BOXES, "rig3", "RC8"), "http://192.168.1.61/api/status")
         self.assertIsNone(match_box(self.BOXES, "newtonian", "Newtonian"))
         self.assertEqual(match_box({"dew-Newtonian": "u"}, "newtonian"), "u")
 
@@ -165,7 +165,7 @@ class FindTests(unittest.TestCase):
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         try:
             url = f"http://127.0.0.1:{srv.server_port}/api/status"
-            m = RigMonitor(RigSettings(id="uk_rig3", name="RC6", host="h", dew_url="auto"), 0)
+            m = RigMonitor(RigSettings(id="rig3", name="RC8", host="h", dew_url="auto"), 0)
             r = DewReader(m, threading.Event(), finder=DewFinder(browse=lambda: {"dew-rc8": url}))
             self.assertEqual(r._fetch()["name"], "dew-test")
             r2 = DewReader(RigMonitor(RigSettings(id="newtonian", host="h", dew_url="auto"), 0), threading.Event(),
