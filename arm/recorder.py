@@ -20,7 +20,7 @@ log = logging.getLogger(__name__)
 SKIP_EVENTS = ('"Event":"Version"', '"Event":"INDIServer"', '"Event": "Version"', '"Event": "INDIServer"')
 
 
-APP_KEEP = ("AutoFocus", "WheelMove", "Sequence", "RestartGuide", "PiStatus", "PlateSolve")
+APP_KEEP = ("AutoFocus", "WheelMove", "Sequence", "RestartGuide", "PiStatus", "PlateSolve", "Exposure", "SaveImage")
 
 
 def night_of(t: float) -> str:
@@ -77,6 +77,12 @@ class NightRecorder:
             return                       # only a power or heat problem is worth keeping
         if '"PlateSolve"' in text and '"state":"complete"' not in text.replace(" ", ""):
             return                       # only the result (camera angle, field of view) is used
+        if '"Exposure"' in text:
+            flat = text.replace(" ", "")
+            if '"page":"plan"' not in flat or '"state":"downloading"' in flat:
+                return                   # each plan sub's start and end (shutter time, length); not focus or solve frames
+        if '"SaveImage"' in text and '"state":"complete"' not in text.replace(" ", ""):
+            return                       # each saved sub's file name, to match it with its guiding
         self._write(rig, t, {"t": round(t, 3), "app": text})
 
     def line(self, rig: str, text: str, t: float):

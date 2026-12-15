@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+**Changed**
+- **Night recordings keep each ASIAIR sub's start, end and file name** (port 4700 `Exposure` and `SaveImage`, when the app port is on), a few hundred lines a night. They're the groundwork for hours per target, guiding per sub and a flip watchdog.
+
 **Fixed**
 - **A rig's pictures on a computer:** the last sub and all-sky picture stay 3:2 on a wide screen instead of being cropped into a strip, and the guide graph takes the rest of the width.
 

@@ -577,7 +577,13 @@ class AppPort(unittest.TestCase):
                        {"Event": "PiStatus", "is_undervolt": False}, {"Event": "PiStatus", "is_undervolt": True},
                        {"Event": "WheelMove", "state": "start"},
                        {"Event": "PlateSolve", "state": "solving"},
-                       {"Event": "PlateSolve", "state": "complete", "result": {"angle": 92.9}}):
+                       {"Event": "PlateSolve", "state": "complete", "result": {"angle": 92.9}},
+                       {"Event": "Exposure", "state": "start", "page": "plan", "exp_us": 300000000},
+                       {"Event": "Exposure", "state": "downloading", "page": "plan"},
+                       {"Event": "Exposure", "state": "complete", "page": "plan"},
+                       {"Event": "Exposure", "state": "start", "page": "preview", "tag": "AutoFocus"},
+                       {"Event": "SaveImage", "state": "start"},
+                       {"Event": "SaveImage", "state": "complete", "filename": "Light_M31_300.0s.fit"}):
                 rec.app_line("r", json.dumps(ev), T0)
             rec.close()
             (night,) = os.listdir(d)
@@ -585,7 +591,8 @@ class AppPort(unittest.TestCase):
                 lines = [json.loads(json.loads(x)["app"]) for x in f]
         self.assertEqual([(e["Event"], e.get("state")) for e in lines],
                          [("AutoFocus", "start"), ("PiStatus", None), ("WheelMove", "start"),
-                          ("PlateSolve", "complete")])
+                          ("PlateSolve", "complete"), ("Exposure", "start"), ("Exposure", "complete"),
+                          ("SaveImage", "complete")])
 
     def test_report_names_the_pause(self):
         from arm import report
