@@ -13,6 +13,8 @@ Safety:
   can't read the token or send that header, so it can't change the settings.
 - Listening to a rig uses the same probe as the wizard: it sends an ASIAIR nothing, and PHD2 only
   the read-only question get_pixel_scale, once.
+- Find my rigs (arm.discover) listens for ASIAIRs' Bonjour announcements, then opens port 4400 on
+  the other addresses of the home network for a moment each: it sends nothing.
 - Starting again keeps the old file as config.toml.bak-<date>; adding a rig keeps every line of
   the existing file and appends to it.
 """
@@ -51,13 +53,15 @@ def network_hint(error: str) -> str:
 
 class SetupService:
     def __init__(self, config_path: str, allow_lan: bool = False, probe=listen,
-                 on_saved: Optional[Callable[[], None]] = None, sky_check=None):
+                 on_saved: Optional[Callable[[], None]] = None, sky_check=None, finder=None):
         from .sky import check
         self.path = config_path
         self.sky_check = sky_check or check
         self.allow_lan = allow_lan
         self.probe = probe
         self.on_saved = on_saved
+        self.finder = finder
+        self.finding = threading.Lock()
         # In a container the page's port is set by the port mapping (compose.yaml), and the address in
         # the browser can carry another port: the monitor must keep listening where it does now.
         self.container = bool(os.environ.get("ARM_CONTAINER"))
@@ -117,10 +121,10 @@ class SetupService:
                     got = self.jobs.get(job)
                 self._json(h, 200 if got else 404, got or {"error": "no such listen"})
             elif method == "POST" and path in ("/setup/api/probe", "/setup/api/save", "/setup/api/test-notify",
-                                                  "/setup/api/sky"):
+                                                  "/setup/api/sky", "/setup/api/discover"):
                 body = self._read(h)
                 fn = {"/setup/api/probe": self.start_probe, "/setup/api/save": self.save,
-                      "/setup/api/test-notify": self.test_notify, "/setup/api/sky": self.check_sky}[path]
+                      "/setup/api/test-notify": self.test_notify, "/setup/api/sky": self.check_sky, "/setup/api/discover": self.discover}[path]
                 self._json(h, 200, fn(body))
             else:
                 self._json(h, 404, {"error": "not found"})
@@ -201,6 +205,24 @@ class SetupService:
 
         threading.Thread(target=run, name="setup-listen", daemon=True).start()
         return {"job": job}
+
+    def discover(self, body: dict) -> dict:
+        """Find my rigs: what's on the home network, leaving out rigs already in the settings."""
+        from .discover import find_rigs
+        known = []
+        if os.path.exists(self.path):
+            try:
+                from .config import load
+                known = [{"host": r.host, "dialect": r.dialect, "name": r.name or r.id}
+                         for r in load(self.path).rigs]
+            except Exception:
+                pass
+        if not self.finding.acquire(blocking=False):
+            raise ValueError("already looking; wait a few seconds")
+        try:
+            return (self.finder or find_rigs)(known=known)
+        finally:
+            self.finding.release()
 
     def check_sky(self, body: dict) -> dict:
         """Fetch an all-sky picture once and return a preview (the camera is only read)."""

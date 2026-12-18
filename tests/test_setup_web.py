@@ -73,6 +73,23 @@ class SetupPage(unittest.TestCase):
         r = urllib.request.urlopen(self.base + "/", timeout=5)
         self.assertTrue(r.url.endswith("/setup"))
 
+    def test_find_my_rigs_skips_rigs_already_set_up(self):
+        seen = {}
+
+        def finder(known):
+            seen["known"] = known
+            return {"rigs": [{"host": "192.168.1.65", "dialect": "asiair", "busy": False, "how": "port",
+                              "label": "ASIAIR at 192.168.1.65", "name": "", "known": False}], "note": None}
+        self.svc.finder = finder
+        with open(self.path, "w") as f:
+            f.write('[rigs.refractor]\nhost = "10.0.0.1"\n')
+        code, r = self.call("/setup/api/discover", {})
+        self.assertEqual(code, 200, r)
+        self.assertEqual(json.loads(r)["rigs"][0]["host"], "192.168.1.65")
+        self.assertEqual(seen["known"][0]["host"], "10.0.0.1")
+        code, _ = self.call("/setup/api/discover", {}, token=False)
+        self.assertEqual(code, 403)                         # needs the page's token like any change
+
     def test_first_run_server_closes_each_connection(self):
         import http.client
         c = http.client.HTTPConnection("127.0.0.1", self.srv.port, timeout=5)

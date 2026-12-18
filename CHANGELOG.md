@@ -3,6 +3,7 @@
 ## Unreleased
 
 **Added**
+- **Find my rigs on the setup page:** one button looks for ASIAIRs and PHD2 (on its own or with N.I.N.A.) on your home network in a few seconds, including PHD2 on the monitor's own computer. Add the ones you want: each fills in a rig and runs Listen to detect its settings. ASIAIRs are found from their own network announcements where possible, so the monitor doesn't connect to them; other addresses are tried on the guiding port for a moment, and nothing is ever sent. Rigs already in your settings are left alone. An ASIAIR whose outside place is taken shows as busy. Not in Docker, which can't see the home network.
 - **Meridian flip watchdog (ASIAIR, with the rig's location):** a flip now shows as "Meridian flip". If guiding isn't back in time it alerts "Flip not finished" (it used to say "Guiding stopped"), and a second flip attempt within 30 minutes alerts "Flip retrying", so a flip that fails and keeps trying can't go unnoticed all night. Checked against every recorded night: no new alerts, and three slow flips are now named.
 
 **Changed**

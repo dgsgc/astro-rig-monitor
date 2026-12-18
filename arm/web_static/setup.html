@@ -59,6 +59,10 @@ button:disabled { opacity: .5; cursor: default; }
 .found.good { color: var(--green-lt); }
 .found.bad { color: var(--red-lt); }
 .skyBox .row { margin-top: 10px; }
+.finder { border: 1px dashed var(--line); }
+.foundList { display: grid; gap: 6px; margin-top: 10px; }
+.foundList .row { justify-content: space-between; background: var(--field); border-radius: 8px; padding: 6px 6px 6px 12px; }
+.foundList .row > span { font-size: 14px; }
 .skyPreview { display: block; max-width: 100%; margin-top: 8px; border-radius: 6px; }
 .msg { margin: 12px 0; padding: 10px 12px; border-radius: 10px; display: none; }
 .msg.show { display: block; }
@@ -92,6 +96,14 @@ a { color: var(--accent); }
   </section>
 
   <div id="form" hidden>
+    <section class="finder" id="finder">
+      <div class="row"><button type="button" id="findRigs">Find my rigs</button>
+        <span class="hint">Looks for ASIAIRs and PHD2 on your home network, in a few seconds. Switch them on first.
+          Nothing is sent to them.</span></div>
+      <div class="found" id="findOut" hidden></div>
+      <div class="foundList" id="foundList"></div>
+      <p class="row" id="addAllRow" hidden><button type="button" id="addAll">Add all</button></p>
+    </section>
     <div id="rigs"></div>
     <p><button type="button" id="addRig">+ Add another rig</button></p>
 
@@ -264,6 +276,14 @@ function addRig() {
   q("units").addEventListener("change", show);
   q("remove").addEventListener("click", () => { el.remove(); renumber(); });
   q("listen").addEventListener("click", () => listen(el, q, show));
+  el.fill = (r) => {          // a rig from Find my rigs
+    q("dialect").value = r.dialect;
+    q("units").value = r.dialect === "phd2" ? "pixels" : "arcsec";
+    q("host").value = r.host;
+    if (r.name && !q("name").value) q("name").value = r.name;
+    show();
+    if (!r.busy) listen(el, q, show);    // confirm it and detect its settings (read-only)
+  };
   q("skyCheck").addEventListener("click", () => checkSky(q));
   q("sky").addEventListener("input", () => { q("skyFound").hidden = q("skyPreview").hidden = true; });
   const prev = $("rigs").querySelectorAll(".rig");
@@ -272,6 +292,7 @@ function addRig() {
   show();
   renumber();
   q("name").focus();
+  return el;
 }
 
 function renumber() {
@@ -452,6 +473,68 @@ async function testNotify() {
   }
 }
 
+// --- Find my rigs ----------------------------------------------------------------------------
+
+function emptyRig() {      // the blank rig form a new page starts with, if it's still blank
+  return Array.from($("rigs").querySelectorAll(".rig")).find(
+    (el) => !el.querySelector(".host").value.trim() && !el.querySelector(".name").value.trim());
+}
+
+function useFound(r, btn) {
+  const el = emptyRig() || addRig();
+  el.fill(r);
+  btn.disabled = true;
+  btn.textContent = "Added below";
+  el.querySelector(".name").focus();
+}
+
+async function findRigs() {
+  const btn = $("findRigs"), out = $("findOut"), list = $("foundList");
+  btn.disabled = true;
+  out.hidden = false;
+  out.className = "found";
+  out.textContent = "Looking (read-only)…";
+  list.textContent = "";
+  $("addAllRow").hidden = true;
+  try {
+    const got = await api("discover", {});
+    const adding = state && state.exists && mode() === "add";
+    const inForm = new Set(Array.from(document.querySelectorAll("#rigs .host")).map((i) => i.value.trim()));
+    const rigs = got.rigs.filter((r) => !(adding && r.known));
+    const buttons = [];
+    for (const r of rigs) {
+      const row = document.createElement("div");
+      row.className = "row";
+      const t = document.createElement("span");
+      t.textContent = r.label + (r.busy ? ": busy (another device holds its outside place; the monitor will connect when it's free)" : "")
+        + (r.known ? ": in your current settings" : "");
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = "Add";
+      if (inForm.has(r.host)) { b.disabled = true; b.textContent = "Added below"; }
+      b.addEventListener("click", () => useFound(r, b));
+      row.append(t, b);
+      list.appendChild(row);
+      buttons.push([r, b]);
+    }
+    const n = rigs.length;
+    out.className = n ? "found good" : "found";
+    out.textContent = n
+      ? "Found " + n + (n === 1 ? " rig" : " rigs") + ". Add the ones you want, then give each a name."
+        + (rigs.some((r) => r.dialect === "asiair") ? " Every ASIAIR calls itself \"ASIAIR\": its address is in the app's Settings → About." : "")
+      : (got.note || "No rigs found. Check they're switched on and on the same network, or enter an address below.")
+        + (adding ? " Rigs already in your settings aren't listed." : "");
+    if (n && got.note) out.textContent += " " + got.note;
+    $("addAllRow").hidden = buttons.filter(([, b]) => !b.disabled).length < 2;
+    $("addAll").onclick = () => { for (const [r, b] of buttons) if (!b.disabled) useFound(r, b); $("addAllRow").hidden = true; };
+  } catch (e) {
+    out.className = "found bad";
+    out.textContent = e.message + ". You can still enter each rig's address below.";
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 // --- start ---------------------------------------------------------------------------------
 
 async function start() {
@@ -488,7 +571,8 @@ async function start() {
   $("ntfyUrl").addEventListener("input", setNtfyHint);
   $("useNtfy").addEventListener("change", () => $("ntfyBox").hidden = !$("useNtfy").checked);
   $("useMqtt").addEventListener("change", () => $("mqttHostL").hidden = $("mqttPortL").hidden = !$("useMqtt").checked);
-  $("addRig").addEventListener("click", addRig);
+  $("addRig").addEventListener("click", () => addRig());
+  $("findRigs").addEventListener("click", findRigs);
   $("save").addEventListener("click", save);
   $("testNotify").addEventListener("click", testNotify);
   $("form").hidden = false;
