@@ -10,13 +10,13 @@ Needs macOS 13 Ventura or later.
 
 | Your Mac | Download |
 |---|---|
-| Apple Silicon (M1 and later) | [Astro-Rig-Monitor-Apple-Silicon.zip](https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v1.0.7/Astro-Rig-Monitor-Apple-Silicon.zip) |
-| Intel | [Astro-Rig-Monitor-Intel.zip](https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v1.0.7/Astro-Rig-Monitor-Intel.zip) |
+| Apple Silicon (M1 and later) | [Astro-Rig-Monitor-Apple-Silicon.dmg](https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v1.0.7/Astro-Rig-Monitor-Apple-Silicon.dmg) |
+| Intel | [Astro-Rig-Monitor-Intel.dmg](https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v1.0.7/Astro-Rig-Monitor-Intel.dmg) |
 
 Not sure which? Apple menu → About This Mac: “Chip: Apple M…” is Apple Silicon, “Processor: … Intel” is Intel.
 
-1. **Download** the zip for your Mac.
-2. **Unzip it and drag Astro Rig Monitor into Applications.** The first time, macOS asks whether to open an app downloaded from the internet: press **Open**. (The app is signed with a Developer ID and notarised by Apple.)
+1. **Download** the .dmg for your Mac. (Prefer a zip? It's on the [release page](https://github.com/dgsgc/astro-rig-monitor/releases/tag/mac-v1.0.7) too.)
+2. **Open it and drag Astro Rig Monitor onto Applications**, then eject the disk. The first time, macOS asks whether to open an app downloaded from the internet: press **Open**. (The app is signed with a Developer ID and notarised by Apple.)
 3. **Set up:** the setup window opens by itself. Add your rigs (use **Listen to detect its settings** while a rig is guiding), choose your phone alerts and press **Save and start**.
 
 When macOS asks, allow it:
