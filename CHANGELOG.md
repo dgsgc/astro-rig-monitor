@@ -9,6 +9,7 @@
 - **Night recordings keep each ASIAIR sub's start, end and file name** (port 4700 `Exposure` and `SaveImage`, when the app port is on), a few hundred lines a night. They're the groundwork for hours per target, guiding per sub and a flip watchdog.
 
 **Fixed**
+- **Mac download:** the app now also comes as a `.dmg` (open it and drag the app onto Applications). The `.zip` no longer carries hidden "._" files, which any unzip tool other than Finder's left inside the app, so macOS called it damaged. (The 1.0.7 zips were replaced with fixed copies on 18 Dec 2026.)
 - **A rig's pictures on a computer:** the last sub and all-sky picture stay 3:2 on a wide screen instead of being cropped into a strip, and the guide graph takes the rest of the width.
 
 ## 1.0.7 (13 December 2026)

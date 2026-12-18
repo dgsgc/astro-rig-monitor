@@ -6,8 +6,11 @@
 #     mac/build.sh x86_64       → Intel only (on Apple Silicon this needs Rosetta for pip)
 #
 # Results in mac/build/:
-#     Apple Silicon/Astro Rig Monitor.app   and   Astro-Rig-Monitor-Apple-Silicon.zip
-#     Intel/Astro Rig Monitor.app           and   Astro-Rig-Monitor-Intel.zip
+#     Apple Silicon/Astro Rig Monitor.app   Astro-Rig-Monitor-Apple-Silicon.zip   Astro-Rig-Monitor-Apple-Silicon.dmg
+#     Intel/Astro Rig Monitor.app           Astro-Rig-Monitor-Intel.zip           Astro-Rig-Monitor-Intel.dmg
+#
+# The .dmg opens a window with the app and an Applications folder to drag it onto (the usual
+# download). The .zip is kept for anyone who prefers it.
 #
 # Needs Apple's command line tools (xcode-select --install) and an internet connection the
 # first time (the Python build and packages are cached in ~/Library/Caches/astro-rig-monitor-build).
@@ -20,7 +23,8 @@
 # "Developer ID Application: …" certificate and NOTARY_PROFILE to a notarytool keychain profile
 # (made once with: xcrun notarytool store-credentials <profile> --apple-id … --team-id …).
 # Each zip is then sent to Apple, the ticket stapled to the app and the zip made again, so
-# downloads open without the "unidentified developer" warning. Takes a few minutes per zip.
+# downloads open without the "unidentified developer" warning. The .dmg is then signed,
+# notarised and stapled too. Takes a few minutes per file.
 set -eu
 cd "$(dirname "$0")"
 here=$PWD
@@ -117,7 +121,7 @@ build_one() {
   ditto "$app" "$out/Astro Rig Monitor.app"
   local zip="build/Astro-Rig-Monitor-${label// /-}.zip"
   rm -f "$zip"
-  ditto -c -k --keepParent "$app" "$zip"
+  zip_app "$app" "$zip"
   if [[ -n $notary ]]; then
     echo "[$label] notarising (sending the zip to Apple and waiting)"
     xcrun notarytool submit "$zip" --keychain-profile "$notary" --wait --timeout 30m |
@@ -129,10 +133,28 @@ build_one() {
     spctl --assess --type execute -vv "$app"
     rm -rf "$out/Astro Rig Monitor.app" "$zip"
     ditto "$app" "$out/Astro Rig Monitor.app"
-    ditto -c -k --keepParent "$app" "$zip"
+    zip_app "$app" "$zip"
   fi
-  echo "[$label] built $out/Astro Rig Monitor.app and $zip ($(du -sh "$zip" | cut -f1))"
+  local dmg="build/Astro-Rig-Monitor-${label// /-}.dmg" stage=$work/dmg-$arch
+  rm -rf "$stage" "$dmg"; mkdir -p "$stage"
+  ditto --norsrc --noextattr "$app" "$stage/Astro Rig Monitor.app"
+  ln -s /Applications "$stage/Applications"
+  hdiutil create -quiet -volname "Astro Rig Monitor" -srcfolder "$stage" -fs HFS+ -format UDZO -ov "$dmg"
+  [[ $sign_id != - ]] && codesign --force $ts --sign "$sign_id" "$dmg"
+  if [[ -n $notary ]]; then
+    echo "[$label] notarising the dmg"
+    xcrun notarytool submit "$dmg" --keychain-profile "$notary" --wait --timeout 30m | tee $work/notary.log
+    grep -q "status: Accepted" $work/notary.log || { echo "[$label] dmg notarisation failed"; exit 1; }
+    xcrun stapler staple "$dmg"
+    spctl --assess --type open --context context:primary-signature -vv "$dmg"
+  fi
+  echo "[$label] built $out/Astro Rig Monitor.app, $zip ($(du -sh "$zip" | cut -f1)) and $dmg ($(du -sh "$dmg" | cut -f1))"
 }
+
+# Zip the app without macOS's extended attributes: ditto otherwise stores them as "._" files,
+# which any unzip tool other than Finder's leaves inside the app, breaking its signature
+# ("Astro Rig Monitor.app is damaged and can't be opened").
+zip_app() { ditto -c -k --norsrc --noextattr --noacl --keepParent "$1" "$2"; }
 
 if (( $# )); then archs=($@); else archs=(arm64 x86_64); fi
 for a in $archs; do
