@@ -452,12 +452,12 @@ ms-store-badge { display: inline-block; height: 48px; }
               <h3>Mac</h3>
               <span class="small">macOS 13 or later</span>
               <ol>
-                <li>Download, unzip and drag it into Applications.</li>
+                <li>Download, open it and drag Astro Rig Monitor onto Applications.</li>
                 <li>Open it. The first time, macOS asks whether to open an app downloaded from the internet: press <b>Open</b>. It's signed and notarised by Apple.</li>
               </ol>
               <div class="btns">
-              <a class="btn primary" data-asset="mac-arm" href="https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v1.0.7/Astro-Rig-Monitor-Apple-Silicon.zip">Apple Silicon <span class="sub">M1 and later</span></a>
-              <a class="btn" data-asset="mac-intel" href="https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v1.0.7/Astro-Rig-Monitor-Intel.zip">Intel</a>
+              <a class="btn primary" data-asset="mac-arm" href="https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v1.0.7/Astro-Rig-Monitor-Apple-Silicon.dmg">Apple Silicon <span class="sub">M1 and later</span></a>
+              <a class="btn" data-asset="mac-intel" href="https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v1.0.7/Astro-Rig-Monitor-Intel.dmg">Intel</a>
               </div>
               <p class="small" style="margin-top:10px">Which Mac? Apple menu → About This Mac.</p>
             </div>
@@ -664,8 +664,8 @@ ms-store-badge { display: inline-block; height: 48px; }
     const asset = (rel, name) => rel && (rel.assets.find(a => a.name === name) || {}).browser_download_url;
     const mac = newest("mac-v"), win = newest("win-v"), mon = newest("v");
     const set = (key, url) => url && document.querySelectorAll(`[data-asset="${key}"]`).forEach(a => a.href = url);
-    set("mac-arm", asset(mac, "Astro-Rig-Monitor-Apple-Silicon.zip"));
-    set("mac-intel", asset(mac, "Astro-Rig-Monitor-Intel.zip"));
+    set("mac-arm", asset(mac, "Astro-Rig-Monitor-Apple-Silicon.dmg"));
+    set("mac-intel", asset(mac, "Astro-Rig-Monitor-Intel.dmg"));
     set("win", asset(win, "Astro-Rig-Monitor-Setup.exe"));
     const v = [mac && "Mac " + mac.tag_name.slice(5), win && "Windows " + win.tag_name.slice(5), mon && "monitor " + mon.tag_name.slice(1)].filter(Boolean);
     if (v.length) document.getElementById("ver").textContent = "Newest: " + v.join(", ") + ".";
