@@ -28,7 +28,7 @@ The monitor starts by itself when the Pi boots and restarts if it stops.
 
 | | |
 |---|---|
-| **Add a rig or change settings** | The **Add rigs or change settings** link at the bottom of the web page |
+| **Add a rig or change settings** | On the web page: **Settings → Add rigs or change settings** |
 | **Update** | Run the install command again. Your settings stay. |
 | **Restart** | `sudo systemctl restart astro-rig-monitor` |
 | **The log** | `~/astro-rig-monitor/arm.log` |

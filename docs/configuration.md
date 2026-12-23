@@ -292,9 +292,9 @@ bundle_id = "com.yourname.rigmonitor"            # as you built the app
 ## Web page
 
 - **Open it** at `http://<computer>:8080` on the home network. From elsewhere, use a VPN such as Tailscale; don't forward a router port to it.
-- **Arm and Disarm:** tap a rig's ARMED / DISARMED badge to turn its alerts on or off (disarming asks first, so a stray tap can't silence a rig). Only the monitor's alerting changes; nothing is sent to the rig. It works from the LAN or Tailscale only.
+- **Arm and Disarm:** tap a rig, then **Disarm** or **Arm** to turn its alerts off or on (disarming asks first, so a stray tap can't silence a rig). Only the monitor's alerting changes; nothing is sent to the rig. It works from the LAN or Tailscale only.
 - **It notices stale data itself:** if it loses the program, it shows a red banner, and rigs that were armed show as alerts.
-- **Night mode** (the moon) turns the page dim red, to keep your night vision. **Keep screen on** stops the screen of the phone, tablet or computer showing the page from going to sleep (in browsers that support it); it reads **Screen stays on** while it works. It has nothing to do with the computer running the monitor, which stays awake by itself. On iOS, *Share → Add to Home Screen* opens it full screen like an app.
+- **Settings** (the sliders icon, top right) has the night reports and **Add rigs or change settings** (on the monitor's own computer, or from others with `setup_from_lan`), and two switches. **Night mode** turns the page red on black, to keep your night vision. **Keep screen on** stops the screen of the phone, tablet or computer showing the page from going to sleep (in browsers that support it); it isn't shown on phones, where the iPhone app's Live Activity does that job. It has nothing to do with the computer running the monitor, which stays awake by itself. On iOS, *Share → Add to Home Screen* opens it full screen like an app.
 - Up to 20 viewers at once, a few KB/s each.
 - **Your own display:** the page's data is also at `/events` (live) and `/state.json` (a snapshot) for a page, desktop window or script of your own. See [Build your own display](build-a-display.md).
 

@@ -20,10 +20,20 @@
   --green: #4fb06d; --green-lt: #6fcf87;
   --amber: #f0a530; --amber-lt: #fac775; --amber-dk: #854f0b;
   --red: #e5534b; --red-lt: #f7c1c1; --red-dk: #a32d2d;
-  --ra: #4b95e3; --dec: #e0693d;
+  --ra: #4b95e3; --dec: #e0693d; --dither: #ffffff17; --pic: #ddd;
   --gutter: max(16px, env(safe-area-inset-left));
   color-scheme: dark;
 }
+/* Night mode: red on black, as in the other tools. The levels stay apart by brightness, as several rigs are read at a glance. */
+html.night {
+  --bg: #000; --row: #140504; --row-alert: #5c140c; --line: #43110c;
+  --text: #ee5545; --text2: #c9402f; --muted: #b63b2e; --grey: #6b1e15;
+  --green: #8a281c; --green-lt: #d2432f;
+  --amber: #d93a2b; --amber-lt: #ff6a55; --amber-dk: #8a281c;
+  --red: #ff5a45; --red-lt: #ff9a88; --red-dk: #b8301f;
+  --ra: #ff8573; --dec: #a82f20; --dither: #ee554526; --pic: #ee5545;
+}
+html.night img { filter: url(#nightred); }   /* the matrix is at the top of <body> */
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--text); }
 body {
@@ -31,29 +41,55 @@ body {
   -webkit-font-smoothing: antialiased; min-height: 100vh;
   padding: env(safe-area-inset-top) var(--gutter) calc(16px + env(safe-area-inset-bottom));
 }
-html.night body { filter: sepia(1) saturate(9) hue-rotate(-50deg) brightness(.62) contrast(1.1); }
 button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--green-lt); outline-offset: 2px; }
 .num { font-variant-numeric: tabular-nums; }
 
 /* top bar */
-header { display: flex; align-items: center; gap: 12px; padding: 14px 0 10px; }
-header h1 { font-size: 17px; font-weight: 600; margin: 0; flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; }
-header h1 .back { display: none; border: 0; background: none; padding: 4px 8px 4px 0; font-size: 22px; line-height: 1; color: var(--text2); cursor: pointer; }
-body.detail header h1 .back { display: block; }
-header h1 .logo { width: 20px; height: 20px; flex: none; color: var(--green); }
+header { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 0 8px; }
+header h1 { font-size: 17px; font-weight: 700; margin: 0; flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--green); letter-spacing: .01em; }
+html.night header h1 { color: var(--amber); }
+#title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+header h1 .back { display: none; place-items: center; width: 44px; height: 44px; margin-left: -12px; border: 0; background: none; padding: 0; color: var(--text2); cursor: pointer; flex: none; }
+header h1 .back svg { width: 24px; height: 24px; }
+body.detail header h1 { color: var(--text); font-weight: 650; font-size: 18px; }
+body.detail header h1 .back { display: grid; }
+header h1 .logo { width: 23px; height: 23px; flex: none; }
 body.detail header h1 .logo { display: none; }
 .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--grey); flex: none; }
 .dot.on { background: var(--green); }
 .dot.off { background: var(--red); animation: blink 1s steps(2) infinite; }
 .status { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; white-space: nowrap; }
-.tools { display: flex; gap: 6px; }
-@media (max-width: 759px), (max-height: 500px) and (pointer: coarse) { #wake { display: none !important; } }   /* phones: the iPhone app's Live Activity does that job */
-.tool { border: 1px solid var(--line); background: none; border-radius: 8px; padding: 5px 9px; font-size: 13px; color: var(--text2); cursor: pointer; }
-.tool[aria-pressed="true"] { border-color: var(--text2); color: var(--text); }
-.tool[hidden] { display: none; }
-.tool { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
-.tool svg { width: 1em; height: 1em; flex: none; }
-@media (max-width: 480px) { #connText { display: none; } header h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } header { flex-wrap: wrap; row-gap: 8px; } .tools { order: 3; width: 100%; } .tools .tool { flex: 1; justify-content: center; } }
+/* Settings, the header's one button */
+.ib { width: 44px; height: 44px; margin-right: -10px; padding: 0; border: 0; background: none; display: grid; place-items: center; color: var(--text2); border-radius: 10px; cursor: pointer; flex: none; }
+.ib svg { width: 24px; height: 24px; }
+body.settings .ib { visibility: hidden; }
+@media (max-width: 480px) { #connText { display: none; } }
+
+/* rows of links and switches */
+.rows { background: var(--row); border-radius: 14px; overflow: hidden; }
+.rows[hidden], .r[hidden] { display: none; }
+.r { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 9px 14px; text-align: left; border: 0; background: none; color: var(--text); text-decoration: none; font-size: 16px; cursor: pointer; }
+.r:focus-visible { outline-offset: -3px; }
+.r + .r { box-shadow: inset 0 1px 0 var(--line); }
+.r > div { flex: 1; min-width: 0; }
+.r b { display: block; font-weight: 600; }
+.r small { display: block; font-size: 14px; line-height: 1.35; color: var(--muted); margin-top: 1px; }
+.ch { width: 18px; height: 18px; color: var(--muted); flex: none; }
+.sw { width: 50px; height: 30px; border-radius: 15px; background: var(--line); position: relative; flex: none; }
+.sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .15s; }
+[aria-checked="true"] > .sw { background: var(--green); }
+[aria-checked="true"] > .sw::after { transform: translateX(20px); }
+html.night .sw::after { background: #000; }
+html.night [aria-checked="true"] > .sw { background: var(--text); }
+@media (prefers-reduced-motion: reduce) { .sw::after { transition: none; } }
+@media (max-width: 759px), (max-height: 500px) and (pointer: coarse) { #wake { display: none; } }   /* phones: the iPhone app's Live Activity does that job */
+
+/* Settings, a screen of its own */
+#settings { display: none; max-width: 520px; width: 100%; margin: 0 auto; }
+#settings h2 { font-size: 14px; font-weight: 650; color: var(--text2); margin: 22px 4px 8px; }
+body.settings #settings { display: block; }
+body.detail.settings #detail, html body.settings header #skies { display: none; }
 
 .banner { display: none; margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--row-alert); color: var(--red-lt); font-weight: 600; }
 .banner.show { display: block; }
@@ -63,11 +99,10 @@ body.detail header h1 .logo { display: none; }
 @media (min-width: 760px) { #rigs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }   /* never more than 2 across: 4 rigs = 2 x 2 */
 .rig {
   display: grid; grid-template-columns: 6px 1fr auto; gap: 0 14px; align-items: stretch;
-  background: var(--row); border-radius: 12px; overflow: hidden; cursor: pointer;
+  background: var(--row); border-radius: 14px; overflow: hidden; cursor: pointer;
   border: 1px solid transparent; text-align: left; padding: 0; width: 100%;
 }
 .rig:hover { border-color: var(--line); }
-.rig:focus-visible { outline: 2px solid var(--text2); outline-offset: 2px; }
 .rig.alert { background: var(--row-alert); }
 .stripe { background: var(--grey); }
 .rig.ok .stripe { background: var(--green); }
@@ -128,30 +163,35 @@ body.detail header h1 .logo { display: none; }
 .lv-idle .big, .big.lv-idle { color: var(--text2); }
 canvas.spark { width: 120px; height: 34px; display: block; }
 .skyth, .rig .more { display: none; }   /* desktop only, see below */
-.disarmed { font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; font-weight: 500; }
+.disarmed { font-size: 13px; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; font-weight: 500; }
 
 /* detail */
 #detail { display: none; }
 body.detail #overview { display: none; }
 body.detail #detail { display: block; }
-.dhead { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
-.badge { font-size: 12px; font-weight: 700; letter-spacing: .5px; border-radius: 6px; padding: 3px 8px; background: var(--line); color: var(--text2); text-transform: uppercase; }
-.badge.ok { background: var(--green); color: #08130c; }
-.badge.warn { background: var(--amber); color: #2a1a00; }
-.badge.alert { background: var(--red); color: #fff; animation: blink 0.5s steps(2) infinite; }
-.dstate { color: var(--text2); }
-.armbtn { font: inherit; font-size: 12px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; border-radius: 6px; padding: 2px 8px; background: none; color: var(--text2); border: 1px solid var(--grey); cursor: pointer; }
-.armbtn.off { color: var(--muted); }
-.armbtn:disabled { opacity: .5; cursor: default; }
-.panel { background: var(--row); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
-.graph-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; color: var(--muted); margin-bottom: 6px; gap: 10px; flex-wrap: wrap; }
+/* the rig's status in words, in its level's colour, and Arm / Disarm */
+.dhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 14px; }
+.dst { min-width: 0; }
+.dst h2 { margin: 0; font-size: 26px; line-height: 1.15; font-weight: 750; letter-spacing: -.015em; overflow-wrap: anywhere; }
+.dst p { margin: 4px 0 0; font-size: 16px; color: var(--text2); }
+[data-level="ok"] h2 { color: var(--green-lt); }
+[data-level="warn"] h2 { color: var(--amber-lt); }
+[data-level="alert"] h2 { color: var(--red); }
+html.night [data-level="alert"] h2 { color: var(--red-lt); }
+.btn { min-height: 46px; border-radius: 12px; font-size: 16px; font-weight: 650; padding: 0 20px; border: 1px solid var(--line); background: var(--row); color: var(--text); cursor: pointer; flex: none; }
+.btn[hidden] { display: none; }
+.btn:disabled { opacity: .42; cursor: default; }
+.btn.off { background: var(--green); border-color: var(--green); color: #08130c; }   /* Arm: the main thing to do on an unarmed rig */
+html.night .btn.off { background: var(--amber); border-color: var(--amber); color: #000; }
+.panel { background: var(--row); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+.graph-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; color: var(--muted); margin-bottom: 6px; gap: 10px; flex-wrap: wrap; }
 .legend span { margin-left: 10px; white-space: nowrap; }
 .legend i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 4px; }
 canvas.graph { width: 100%; height: 220px; display: block; }
 .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px 16px; }
-.stat .k { font-size: 12px; color: var(--muted); }
+.stat .k { font-size: 14px; color: var(--muted); }
 .stat .v { font-size: 17px; font-weight: 600; }
-.stat .v small { font-size: 12px; color: var(--muted); font-weight: 500; }
+.stat .v small { font-size: 14px; color: var(--muted); font-weight: 500; }
 .cols { display: grid; gap: 10px; grid-template-columns: 1fr; }
 /* the pictures' column is never wider than a 3:2 picture at its height limit (340 px) needs, so wide screens give the graph the room */
 @media (min-width: 900px) { .cols { grid-template-columns: minmax(0, 1fr) min(41%, 550px); } .cols.nosky { grid-template-columns: 1fr; } }
@@ -172,26 +212,24 @@ canvas.graph { width: 100%; height: 220px; display: block; }
 .sky .zoom { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
 #skyFull { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #000; cursor: zoom-out; }
 #skyFull img { width: 100%; height: 100%; object-fit: contain; display: block; }
-html.night #skyFull { filter: sepia(1) saturate(9) hue-rotate(-50deg) brightness(.62) contrast(1.1); }
 .sky .none { color: var(--muted); font-size: 13px; padding: 30px 0; text-align: center; }
-.sky .cap { font-size: 12px; color: var(--muted); margin-top: 6px; }
-footer { color: var(--grey); font-size: 12px; margin-top: 18px; text-align: center; }
-.reports { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 14px; font-size: 13px; color: var(--muted); }
-.reports a { color: var(--text2); text-decoration: none; border: 1px solid var(--line); border-radius: 8px; padding: 4px 9px; }
-.reports a:hover, .reports a:focus-visible { border-color: var(--text2); color: var(--text); outline: none; }
-.reports a.latest { color: var(--text); border-color: var(--grey); }
-body.detail .reports { display: none; }
+.sky .cap { font-size: 14px; color: var(--muted); margin-top: 6px; }
+footer { color: var(--muted); font-size: 13px; margin-top: 18px; text-align: center; }
+/* under the rigs: the latest night report and the Target Planner */
+.links { display: grid; gap: 10px; margin-top: 14px; }
+.links > nav { min-width: 0; }
+body.detail .links { display: none; }
+@media (min-width: 760px) { .links { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* Desktop: same layout, scaled up so it reads from across the room. Phones and tablets
    (under 1100 px) keep the sizes above. */
 @media (min-width: 1100px) {
   html:not(.tab) { --gfont: 13px; }
   html:not(.tab) body { font-size: 17px; padding: 8px 32px 32px; }
-  html:not(.tab) header { padding: 22px 0 18px; gap: 16px; }
+  html:not(.tab) header { padding: 14px 0 12px; gap: 16px; }
   html:not(.tab) header h1 { font-size: 24px; }
-  html:not(.tab) header h1 .back { font-size: 30px; }
+  html:not(.tab) body.detail header h1 { font-size: 24px; }
   html:not(.tab) .status { font-size: 15px; }
   html:not(.tab) .dot { width: 11px; height: 11px; }
-  html:not(.tab) .tool { font-size: 15px; padding: 7px 14px; border-radius: 10px; }
   html:not(.tab) .banner { font-size: 18px; padding: 14px 18px; }
   html:not(.tab) #rigs { gap: 18px; }
   /* The overview fills the window like a wall dashboard; the figures grow with the card. */
@@ -208,7 +246,7 @@ body.detail .reports { display: none; }
   html:not(.tab) body:not(.detail) .big small { font-size: 0.4em; }
   html:not(.tab) body:not(.detail) canvas.spark { width: clamp(260px, 26cqw, 520px); height: clamp(64px, 22cqh, 160px); }
   html:not(.tab) body:not(.detail) footer { margin-top: 12px; }
-  html:not(.tab) .rig { grid-template-columns: 10px 1fr auto; gap: 0 22px; border-radius: 16px; min-height: 150px; }
+  html:not(.tab) .rig { grid-template-columns: 10px 1fr auto; gap: 0 22px; min-height: 150px; }
   html:not(.tab) .rig .main { padding: 22px 0; display: flex; flex-direction: column; justify-content: center; }
   html:not(.tab) .rig .name { font-size: 26px; }
   html:not(.tab) .rig .state { font-size: 18px; margin-top: 2px; }
@@ -227,16 +265,16 @@ body.detail .reports { display: none; }
   html:not(.tab) .skyth img { height: 100%; width: min(110cqh, 27cqw); display: block; object-fit: cover; }
   html:not(.tab) body:not(.detail) .rig.hasky .big { font-size: clamp(56px, 24cqh, 150px); }
   html:not(.tab) body:not(.detail) .rig.hasky canvas.spark { width: clamp(150px, 20cqw, 420px); }
-  html:not(.tab) .skyth .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 8px; font-size: clamp(12px, 3.6cqh, 16px); color: #ddd; background: linear-gradient(transparent, #000b); }
+  html:not(.tab) .skyth .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 8px; font-size: clamp(13px, 3.6cqh, 16px); color: var(--pic); background: linear-gradient(transparent, #000b); }
   html:not(.tab) .rig .more { display: flex; font-size: clamp(14px, 4.2cqh, 20px); color: var(--muted); margin-top: 1.6cqh; flex-wrap: wrap; gap: 4px 20px; white-space: nowrap; }
   html:not(.tab) .rig .more:empty { display: none; }
   html:not(.tab) .rig .more b { font-weight: 500; color: var(--text2); }
-  html:not(.tab) .disarmed { font-size: 13px; padding: 1px 7px; }
+  html:not(.tab) .disarmed { padding: 1px 7px; }
   html:not(.tab) .dhead { gap: 16px; margin-bottom: 16px; }
-  html:not(.tab) .badge { font-size: 15px; padding: 5px 12px; border-radius: 8px; }
-  html:not(.tab) .armbtn { font-size: 15px; padding: 4px 12px; border-radius: 8px; }
-  html:not(.tab) .dstate { font-size: 20px; }
-  html:not(.tab) .panel { padding: 20px; border-radius: 16px; margin-bottom: 18px; }
+  html:not(.tab) .dst h2 { font-size: 34px; }
+  html:not(.tab) .dst p { font-size: 18px; }
+  html:not(.tab) .btn { min-height: 50px; font-size: 17px; padding: 0 26px; }
+  html:not(.tab) .panel { padding: 20px; margin-bottom: 18px; }
   html:not(.tab) .cols { gap: 18px; }
   html:not(.tab) .graph-head { font-size: 15px; margin-bottom: 10px; }
   html:not(.tab) .legend i { width: 14px; height: 4px; }
@@ -252,7 +290,7 @@ body.detail .reports { display: none; }
 @media (min-width: 1800px) {
   html:not(.tab) { --gfont: 15px; }
   html:not(.tab) body { font-size: 19px; padding: 8px 48px 40px; }
-  html:not(.tab) header h1 { font-size: 30px; }
+  html:not(.tab) header h1, html:not(.tab) body.detail header h1 { font-size: 30px; }
   html:not(.tab) #rigs { gap: 24px; }
   html:not(.tab) canvas.graph { height: 520px; }
   html:not(.tab) .stat .v { font-size: 32px; }
@@ -277,7 +315,7 @@ html.tab header h1 { font-size: 19px; }
 html.tab body:not(.detail) { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
 html.tab body:not(.detail) #overview { flex: 1; display: flex; min-height: 0; }
 html.tab #rigs { flex: 1; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 16px; }
-html.tab .rig { grid-template-columns: 8px minmax(0, 1fr); gap: 0; container-type: size; border-radius: 14px; }
+html.tab .rig { grid-template-columns: 8px minmax(0, 1fr); gap: 0; container-type: size; }
 html.tab .rig > .main, html.tab .rig > .right, html.tab .rig > .skyth { display: none; }
 html.tab .tb { display: flex; flex-direction: column; gap: clamp(8px, 2.4cqh, 16px); padding: clamp(14px, 4cqw, 26px); min-width: 0; min-height: 0; overflow: hidden; }
 .tb .th { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
@@ -299,9 +337,9 @@ html.tab.land .tb .plan { grid-area: plan; } html.tab.land .tb .tline { grid-are
 html.tab.land .tb .tpics[hidden] ~ .ttrend { grid-column: 1 / -1; }
 html.tab.land .tb .ttrend canvas.spark { flex: 1; height: auto; min-height: 30px; }
 html.tab.land .tb .ttrend .tl span:first-child { display: none; }   /* no room: the limits say what it is */
-.tp .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 8px; font-size: 12px; color: #ddd; background: linear-gradient(transparent, #000b); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tp .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 8px; font-size: 13px; color: var(--pic); background: linear-gradient(transparent, #000b); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ttrend { display: flex; flex-direction: column; gap: 4px; min-height: 0; }
-.ttrend .tl, .trendpanel .tl { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.ttrend .tl, .trendpanel .tl { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); white-space: nowrap; }
 .ttrend canvas.spark { width: 100%; height: clamp(40px, 11cqh, 150px); }
 .tpics[hidden] + .ttrend { flex: 1; }
 .tpics[hidden] + .ttrend canvas.spark { flex: 1; height: auto; min-height: 40px; }
@@ -314,18 +352,18 @@ html.tab.land .tb .ttrend .tl span:first-child { display: none; }   /* no room: 
 .tb .tline .ra b { color: var(--ra); }
 .tb .tline .dec b { color: var(--dec); }
 /* sidebar (landscape) */
-html.tab.land body { display: grid; grid-template-columns: 290px minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto auto auto; column-gap: 24px; }
+html.tab.land body { display: grid; grid-template-columns: 290px minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto auto; column-gap: 24px; }
 html.tab.land body > :not(#side):not(dialog) { grid-column: 2; }
 html.tab.land header { grid-row: 1; } html.tab.land .banner { grid-row: 2; } html.tab.land main { grid-row: 3; }
-html.tab.land #reports { grid-row: 4; } html.tab.land #progress { grid-row: 5; } html.tab.land footer { grid-row: 6; }
+html.tab.land .links { grid-row: 4; } html.tab.land footer { grid-row: 5; }
 html.tab.land body.detail { height: auto; min-height: 100dvh; }
 html.tab.land #side { display: flex; flex-direction: column; gap: 4px; grid-column: 1; grid-row: 1 / -1; align-self: start; position: sticky; top: 8px;
-  height: calc(100dvh - 24px); margin: 8px 0 0; padding: 12px 10px; background: var(--row); border-radius: 18px; overflow: auto; }
+  height: calc(100dvh - 24px); margin: 8px 0 0; padding: 12px 10px; background: var(--row); border-radius: 14px; overflow: auto; }
 html.tab.land header h1 .logo { display: none; }
 html.tab.land header h1 .back { display: none; }
 #side .sh { font-size: 17px; font-weight: 600; text-align: center; padding: 4px 0 12px; }
 #side .sk { font-size: 15px; color: var(--muted); padding: 14px 12px 6px; }
-#side button { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; text-align: left; padding: 10px 12px; border-radius: 12px; cursor: pointer; color: var(--text); }
+#side button { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; text-align: left; padding: 10px 12px; border-radius: 10px; cursor: pointer; color: var(--text); }
 #side button:hover { background: #ffffff0a; }
 #side button[aria-current="true"] { background: var(--line); }
 #side .all svg { width: 20px; height: 20px; flex: none; color: var(--text2); }
@@ -334,7 +372,7 @@ html.tab.land header h1 .back { display: none; }
 #side .ok .bar { background: var(--green); } #side .warn .bar { background: var(--amber); } #side .alert .bar { background: var(--red); }
 #side .t { flex: 1; min-width: 0; }
 #side .n { font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#side .s { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#side .s { font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #side .warn .s { color: var(--amber-lt); } #side .alert .s { color: var(--red-lt); }
 #side .f { font-size: 19px; font-weight: 600; }
 #side .warn .f { color: var(--amber); } #side .alert .f { color: var(--red); }
@@ -435,30 +473,28 @@ html.dk body:not(.detail) .rig.rig .tb .big.frac { font-size: calc(var(--dkbig, 
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="nightred" color-interpolation-filters="sRGB"><feColorMatrix values=".25 .5 .1 0 0  .04 .08 .016 0 0  .03 .05 .01 0 0  0 0 0 1 0"/></filter></svg>
 <aside id="side" aria-label="Rigs"><div class="sh">Rig Monitor</div>
   <button class="all" id="sideAll"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="11" y="2" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="2" y="11" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="11" y="11" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>All rigs</button>
   <div class="sk">Rigs</div><div id="sideRigs"></div><div class="sk" id="sideSkyHead" hidden>All-sky</div></aside>
 <header>
-  <h1><button class="back" id="back" aria-label="Back to all rigs">‹</button><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="3"/><path d="M16 2v8M16 22v8M2 16h8M22 16h8" stroke="currentColor" stroke-width="3"/></svg><span id="title">Astro Rig Monitor</span></h1>
+  <h1><button class="back" id="back" aria-label="Back to all rigs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="3"/><path d="M16 2v8M16 22v8M2 16h8M22 16h8" stroke="currentColor" stroke-width="3"/></svg><span id="title">Astro Rig Monitor</span></h1>
   <div id="skies" hidden></div>
   <div class="status"><span class="dot" id="conn"></span><span id="connText">Connecting…</span></div>
-  <div class="tools">
-    <button class="tool" id="wake" aria-pressed="false" hidden title="Stop this phone, tablet or computer's screen going to sleep while the page is open"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="1.5" width="8" height="13" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M7 12.2h2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span id="wakeText">Keep screen on</span></button>
-    <button class="tool" id="night" aria-pressed="false" title="Dim red view that keeps your night vision"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 1.8a6.3 6.3 0 1 0 3.7 10.6A5.2 5.2 0 0 1 10.5 1.8z" fill="currentColor"/></svg><span>Night mode</span></button>
-  </div>
+  <button class="ib" id="openSet" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4zM9 14.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 </header>
 <div class="banner" id="banner"></div>
 
 <main id="overview"><div id="rigs"></div></main>
 
 <main id="detail">
-  <div class="dhead"><span class="badge" id="dBadge">—</span><button class="armbtn" id="dArm" hidden></button><span class="dstate" id="dState"></span></div>
+  <div class="dhead"><div class="dst"><h2 id="dState"></h2><p id="dLevel"></p></div><button class="btn" id="dArm" hidden></button></div>
   <div class="cols">
     <div>
       <div class="panel graphpanel">
         <div class="graph-head">
           <span id="gTitle">Last 100 frames</span>
-          <span class="legend" id="legend"><span><i style="background:var(--ra)"></i>RA</span><span><i style="background:var(--dec)"></i>Dec</span><span><i style="background:#ffffff22;height:9px"></i>dither / settle</span></span>
+          <span class="legend" id="legend"><span><i style="background:var(--ra)"></i>RA</span><span><i style="background:var(--dec)"></i>Dec</span><span><i style="background:var(--dither);height:9px"></i>dither / settle</span></span>
         </div>
         <canvas class="graph" id="graph"></canvas>
       </div>
@@ -471,9 +507,19 @@ html.dk body:not(.detail) .rig.rig .tb .big.frac { font-size: calc(var(--dkbig, 
     </div>
   </div>
 </main>
+<main id="settings">
+  <div class="rows">
+    <button class="r" id="night" role="switch" aria-checked="false"><div><b>Night mode</b><small>Red on black, to keep your night vision</small></div><span class="sw"></span></button>
+    <button class="r" id="wake" role="switch" aria-checked="false" hidden><div><b>Keep screen on</b><small>Stops this screen going to sleep while the page is open</small></div><span class="sw"></span></button>
+  </div>
+  <div id="setReports" hidden><h2>Night reports</h2><div class="rows" id="allReports"></div></div>
+  <div id="setRigs" hidden><h2>Rigs</h2><div class="rows"><a class="r" href="/setup"><div><b>Add rigs or change settings</b><small>Levels, alerts, location and all-sky camera too</small></div><svg class="ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div></div>
+</main>
 <dialog id="skyFull" aria-label="Picture, full screen"><img alt="Full screen"></dialog>
-<nav class="reports" id="reports" hidden aria-label="Night reports"></nav>
-<nav class="reports" id="progress" hidden aria-label="Plan progress"></nav>
+<div class="links">
+  <nav class="rows" id="reports" hidden aria-label="Night report"></nav>
+  <nav class="rows" id="progress" hidden aria-label="Plan progress"></nav>
+</div>
 <footer id="foot">Astro Rig Monitor</footer>
 
 <script>
@@ -728,7 +774,7 @@ function drawTab(r) {
 // The sidebar (tablets on their side): a line per rig with its level, state and figure
 function drawSide() {
   if (!document.documentElement.classList.contains("land")) return;
-  $("sideAll").setAttribute("aria-current", openRig ? "false" : "true");
+  $("sideAll").setAttribute("aria-current", openRig || settingsOpen() ? "false" : "true");
   for (const id of order) {
     const r = rig(id), b = r.side; if (!b) continue;
     const s = r.state || {}, e = effective(r), sc = s.screen, tr = s.kind === "tracker" ? (s.tracker || {}) : null;
@@ -739,7 +785,7 @@ function drawSide() {
     b.querySelector(".f").textContent = tr ? (tr.frame != null && tr.total ? `${tr.frame}/${tr.total}` : "") : sc ? fmt(sc.total) : "";
   }
 }
-$("sideAll").addEventListener("click", () => { if (openRig) closeDetail(); });
+$("sideAll").addEventListener("click", () => { if (openRig || settingsOpen()) closeDetail(); });
 function moreText(s, sc) {
   const out = [], add = (k, v) => out.push(`<span>${k} <b>${v}</b></span>`);
   const a = s.app, tr = s.kind === "tracker" ? (s.tracker || {}) : null;
@@ -852,7 +898,8 @@ function appStats(a) {
 function drawDetail() {
   const r = rigs.get(openRig); if (!r) return;
   const s = r.state || {}, e = effective(r), sc = s.screen, th = s.thresholds || {};
-  const b = $("dBadge"); b.className = "badge " + e.level; b.textContent = e.level === "idle" ? (s.ended ? "Done" : "Idle") : e.level;
+  $("detail").dataset.level = e.level;
+  $("dLevel").textContent = ({ ok: s.kind === "tracker" ? "OK" : "Within your levels", warn: "WARN", alert: "ALERT" }[e.level] || (s.ended ? "Done" : "Idle")) + (r.state ? " · alerts " + (s.armed ? "on" : "off") : "");
   $("dState").textContent = stateText(r, e);
   drawArm(r);
   if (s.kind === "tracker") { drawTrackerDetail(r, s); return; }
@@ -879,11 +926,11 @@ function drawDetail() {
     drawSpark($("dTrend"), r);
   }
 }
-const LEGEND_GUIDED = `<span><i style="background:var(--ra)"></i>RA</span><span><i style="background:var(--dec)"></i>Dec</span><span><i style="background:#ffffff22;height:9px"></i>dither / settle</span>`;
+const LEGEND_GUIDED = `<span><i style="background:var(--ra)"></i>RA</span><span><i style="background:var(--dec)"></i>Dec</span><span><i style="background:var(--dither);height:9px"></i>dither / settle</span>`;
 function drawTrackerDetail(r, s) {
   const tr = s.tracker || {}, th = r.thist || { size: [], stars: [], refocus: [] };
   $("gTitle").textContent = `${th.size.length} measured frames`;
-  $("legend").innerHTML = `<span><i style="background:var(--ra)"></i>star size</span><span><i style="background:var(--dec)"></i>stars found</span><span><i style="background:#ffffff22;height:9px"></i>refocus</span>`;
+  $("legend").innerHTML = `<span><i style="background:var(--ra)"></i>star size</span><span><i style="background:var(--dec)"></i>stars found</span><span><i style="background:var(--dither);height:9px"></i>refocus</span>`;
   const pct = tr.size_change_pct;
   $("stats").innerHTML =
     stat("Frame", tr.frame != null ? `${tr.frame}<small> / ${tr.total ?? "–"}</small>` : "–") +
@@ -914,7 +961,7 @@ function drawTrackerDetail(r, s) {
     g.fillStyle = css("--ra"); g.textAlign = "right"; g.fillText(Math.round(sHi - (sHi - sLo) * q / 4) + "″", padL - 5 * k, yy);
     g.fillStyle = css("--dec"); g.textAlign = "left"; g.fillText(Math.round(cHi - cHi * q / 4), w - padR + 5 * k, yy);
   }
-  g.fillStyle = "rgba(255,255,255,0.09)";
+  g.fillStyle = css("--dither");
   for (const i of th.refocus || []) g.fillRect(x(i) - gw / n / 2, padT, Math.max(gw / n, 3 * k), gh);
   if (tr.base_size) {
     g.setLineDash([3 * k, 3 * k]); g.strokeStyle = css("--amber-dk");
@@ -945,7 +992,7 @@ function drawGraph(r) {
     g.fillText((v > 0 ? "+" : "") + (Number.isInteger(v) ? v : v.toFixed(1)), padL - 5 * k, y(v));
   }
   const colW = gw / (HISTORY_MAX - 1);
-  g.fillStyle = "rgba(255,255,255,0.09)";
+  g.fillStyle = css("--dither");
   hist.forEach((p, i) => { if (p.d) g.fillRect(x(i) - colW / 2, padT, colW, gh); });
   for (const [key, col] of [["ra", css("--ra")], ["dec", css("--dec")]]) {
     g.strokeStyle = col; g.lineWidth = 1.6 * k; g.lineJoin = "round"; g.beginPath();
@@ -961,7 +1008,7 @@ function drawArm(r) {
   const b = $("dArm"), s = r.state || {};
   b.hidden = !r.state;
   if (armBusy) return;
-  b.textContent = s.armed ? "🔔 Armed" : "🔕 Disarmed";
+  b.textContent = s.armed ? "Disarm" : "Arm";
   b.classList.toggle("off", !s.armed);
   b.title = s.armed ? "Alerts are on for this rig. Tap to turn them off." : "Alerts are off for this rig. Tap to turn them on.";
 }
@@ -1049,16 +1096,10 @@ function onMessage(m) {
     for (const x of m.rigs) rigs.get(x.id).name = x.name;
     if (order.join() !== known) buildRows();
     $("foot").textContent = `Astro Rig Monitor ${m.version}. Nothing here changes a rig. Arm and Disarm only switch alerts.`;
-    const addSetupLink = () => {
-      if ($("foot").querySelector("a[href='/setup']")) return;
-      const a = document.createElement("a");
-      a.href = "/setup"; a.textContent = "Add rigs or change settings";
-      a.style.color = "inherit";
-      $("foot").append(" ", a);
-    };
-    if (["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) addSetupLink();
-    else fetch("/setup/api/state").then((r) => { if (r.ok) addSetupLink(); }).catch(() => {});   // only if setup_from_lan
-    if (openRig === null) route();
+    const showSetup = () => { $("setRigs").hidden = false; };
+    if (["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) showSetup();
+    else fetch("/setup/api/state").then((r) => { if (r.ok) showSetup(); }).catch(() => {});   // only if setup_from_lan
+    if (openRig === null && !settingsOpen()) route();
     return;
   }
   if (m.t === "heartbeat") { lastBeat = nowS(); return; }
@@ -1114,8 +1155,12 @@ function connect() {
   es.onerror = () => { connected = false; };   // EventSource retries by itself
 }
 
-// ---- routing, tools ----
+// ---- routing, settings ----
+function settingsOpen() { return document.body.classList.contains("settings"); }
 function route() {
+  const set = location.hash === "#settings";
+  document.body.classList.toggle("settings", set);
+  if (set) { const step = fromOverview; openDetail(null); fromOverview = step; document.body.classList.add("detail"); $("title").textContent = "Settings"; return; }
   const m = location.hash.match(/rig=([^&]+)/);
   openDetail(m ? decodeURIComponent(m[1]) : null);
 }
@@ -1127,13 +1172,15 @@ $("skyFull").addEventListener("click", () => $("skyFull").close());   // anywher
 let fromOverview = false;
 function closeDetail() {
   history.replaceState(null, "", location.pathname + location.search);
-  openDetail(null);
+  route();
 }
+$("openSet").addEventListener("click", () => { fromOverview = true; location.hash = "settings"; });
 $("back").addEventListener("click", () => {
   if (fromOverview) {
     fromOverview = false;
-    history.back();
-    setTimeout(() => { if (openRig) closeDetail(); }, 300);
+    const was = location.hash;
+    history.back();      // from Settings this may be the rig's page it was opened from
+    setTimeout(() => { if (was && location.hash === was) closeDetail(); }, 300);
   } else {
     closeDetail();
   }
@@ -1141,15 +1188,14 @@ $("back").addEventListener("click", () => {
 
 function setNight(on) {
   document.documentElement.classList.toggle("night", on);
-  $("night").setAttribute("aria-pressed", on); store("night", on ? "1" : "0");
+  $("night").setAttribute("aria-checked", on); store("night", on ? "1" : "0");
 }
 $("night").addEventListener("click", () => setNight(!document.documentElement.classList.contains("night")));
 setNight(load("night") === "1");
 
 let lock = null;
 function showWake(on) {
-  $("wake").setAttribute("aria-pressed", on);
-  $("wakeText").textContent = on ? "Screen stays on" : "Keep screen on";
+  $("wake").setAttribute("aria-checked", on);
 }
 async function setWake(on) {
   try {
@@ -1160,20 +1206,23 @@ async function setWake(on) {
 }
 if ("wakeLock" in navigator) {
   $("wake").hidden = false;
-  $("wake").addEventListener("click", () => setWake($("wake").getAttribute("aria-pressed") !== "true"));
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && $("wake").getAttribute("aria-pressed") === "true") setWake(true); });
+  $("wake").addEventListener("click", () => setWake($("wake").getAttribute("aria-checked") !== "true"));
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && $("wake").getAttribute("aria-checked") === "true") setWake(true); });
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && (!es || es.readyState === 2)) connect(); });
 window.addEventListener("resize", () => dirty.add(openRig));
 
+const CHEVRON = `<svg class="ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 async function loadReports() {
   try {
     const list = await (await fetch("reports.json", { cache: "no-store" })).json();
     const box = $("reports");
     const recent = list.filter((r) => r.html).slice(0, 7);
     box.hidden = !recent.length;
-    box.innerHTML = recent.length ? `<span>Night reports</span>` + recent.map((r, i) =>
-      `<a class="${i ? "" : "latest"}" href="reports/${encodeURIComponent(r.html)}">${esc(r.label)}</a>`).join("") : "";
+    const row = (r, title, note) => `<a class="r" href="reports/${encodeURIComponent(r.html)}"><div><b>${title}</b>${note ? `<small>${note}</small>` : ""}</div>${CHEVRON}</a>`;
+    box.innerHTML = recent.length ? row(recent[0], "Night report", esc(recent[0].label)) : "";
+    $("setReports").hidden = !recent.length;
+    $("allReports").innerHTML = recent.map((r) => row(r, esc(r.label))).join("");
   } catch (e) {}
 }
 loadReports();
@@ -1203,12 +1252,11 @@ async function loadProgress() {
       .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     const total = names.reduce((a, n) => a + p.targets[n].frames, 0);
     const parts = [];
-    if (names.length) parts.push(`Captured: ${total} light frames for ${names.length} plan target${names.length > 1 ? "s" : ""}`);
+    if (names.length) parts.push(`${total} frame${total === 1 ? "" : "s"}, ${names.length} target${names.length > 1 ? "s" : ""}`);
     if (rigs.length) parts.push(`camera angle${rigs.length > 1 ? "s" : ""} ${rigs.map((r) => `${esc(r)} ${p.solves[r].angle.toFixed(1)}°`).join(", ")}`);
     if (!parts.length) parts.push(`Plan targets for your ${watched.length > 1 ? "rigs" : "rig"}`);
     const text = parts.join("; ");
-    box.innerHTML = `<span>${text.charAt(0).toUpperCase() + text.slice(1)}</span>` +
-      `<a href="${PLANNER}#progress=${data}" target="_blank" rel="noopener" title="Open the Target Planner with your rigs, what's been captured and each rig's last plate-solve angle">Show in Target Planner</a>`;
+    box.innerHTML = `<a class="r" href="${PLANNER}#progress=${data}" target="_blank" rel="noopener" title="Open the Target Planner with your rigs, what's been captured and each rig's last plate-solve angle"><div><b>Show in Target Planner</b><small>${text.charAt(0).toUpperCase() + text.slice(1)}</small></div>${CHEVRON}</a>`;
   } catch (e) {}
 }
 loadProgress();

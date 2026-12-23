@@ -47,7 +47,7 @@ In the Mac or Windows app's menu, choose **Open on Your Phone…** and scan the 
 </p>
 
 Every rig shows its total RMS and a 10-minute trend, in green, amber (WARN) or red (ALERT). Tap a rig for its guide
-graph, stats and sky picture. **Night mode** turns the page red.
+graph, stats and sky picture. **Settings → Night mode** (the sliders icon, top right) turns the page red.
 
 ## 4. The next morning
 
@@ -56,8 +56,8 @@ through the night, every alert and why each pause happened. Use it to fine-tune 
 
 ## Later
 
-- **Add a rig or change settings:** **Add Rigs or Change Settings…** in the app's menu (on a Raspberry Pi, the link
-  at the bottom of the web page).
+- **Add a rig or change settings:** **Add Rigs or Change Settings…** in the app's menu (on a Raspberry Pi,
+  **Settings → Add rigs or change settings** on the web page).
 - **Everything else** (the ASIAIR's optional app port for target, sub count and autofocus; how long a planned pause
   may last; matching the ASIAIR app's numbers exactly) is in [configuration](configuration.md).
 - **A desk display** with a warning light, or your own screen: [build your own display](build-a-display.md).

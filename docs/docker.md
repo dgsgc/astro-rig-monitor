@@ -56,7 +56,7 @@ docker run -d --name astro-rig-monitor --restart unless-stopped \
 
 | | |
 |---|---|
-| **Add a rig or change settings** | The **Add rigs or change settings** link at the bottom of the web page |
+| **Add a rig or change settings** | On the web page: **Settings → Add rigs or change settings** |
 | **Update** | Pull the new image and recreate the container (with compose: `docker compose pull && docker compose up -d`). Your settings stay in the folder. |
 | **The log** | The container's log in the NAS's Docker app, and `arm.log` in the settings folder |
 | **Settings file** | `config.toml` in the settings folder (every setting is in [configuration](configuration.md)); restart the container after editing it |

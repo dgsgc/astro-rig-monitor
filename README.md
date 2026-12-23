@@ -88,7 +88,7 @@ page.
 on. Phone alerts reach you anywhere.
 
 **How do I add a rig or change a setting later?** In the app's menu: **Add Rigs or Change Settings…** (on a Raspberry
-Pi, the link at the bottom of the web page). Every setting is described in [configuration](docs/configuration.md).
+Pi, **Settings → Add rigs or change settings** on the web page). Every setting is described in [configuration](docs/configuration.md).
 
 **Why don't my numbers match the ASIAIR app exactly?** The [configuration guide](docs/configuration.md#matching-the-numbers-you-see)
 explains the settings that make them match.

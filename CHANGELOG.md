@@ -1,13 +1,16 @@
 # Changes
 
-## Unreleased
+## 1.0.8 (23 December 2026)
+
+With Mac app `mac-v1.0.8` and Windows app `win-v1.0.8`.
 
 **Added**
 - **Find my rigs on the setup page:** one button looks for ASIAIRs and PHD2 (on its own or with N.I.N.A.) on your home network in a few seconds, including PHD2 on the monitor's own computer. Add the ones you want: each fills in a rig and runs Listen to detect its settings. ASIAIRs are found from their own network announcements where possible, so the monitor doesn't connect to them; other addresses are tried on the guiding port for a moment, and nothing is ever sent. Rigs already in your settings are left alone. An ASIAIR whose outside place is taken shows as busy. Not in Docker, which can't see the home network.
 - **Meridian flip watchdog (ASIAIR, with the rig's location):** a flip now shows as "Meridian flip". If guiding isn't back in time it alerts "Flip not finished" (it used to say "Guiding stopped"), and a second flip attempt within 30 minutes alerts "Flip retrying", so a flip that fails and keeps trying can't go unnoticed all night. Checked against every recorded night: no new alerts, and three slow flips are now named.
 
 **Changed**
-- **Night recordings keep each ASIAIR sub's start, end and file name** (port 4700 `Exposure` and `SaveImage`, when the app port is on), a few hundred lines a night. They're the groundwork for hours per target, guiding per sub and a flip watchdog.
+- **Web page in step with the other tools:** the layout is the same, with shared parts. One **Settings** button (top right) holds Night mode, Keep screen on, the night reports and Add rigs or change settings, so phones show the rigs higher up. Night mode is now red on black throughout, graphs and pictures included, with ALERT the brightest. A rig's page opens with its status in words, and Arm / Disarm is a full-size button. Small text is a little larger.
+- **Night recordings keep each ASIAIR sub's start, end and file name** (port 4700 `Exposure` and `SaveImage`, when the app port is on), a few hundred lines a night.
 
 **Fixed**
 - **Mac download:** the app now comes as a `.dmg` (open it and drag the app onto Applications); the `.zip` is still there. The `.zip` no longer carries hidden "._" files, which any unzip tool other than Finder's left inside the app, so macOS called it damaged. (On 18 Dec 2026 the 1.0.7 zips were replaced with fixed copies and 1.0.7 .dmg files were added.)
