@@ -340,6 +340,7 @@ html.tab.land .tb .ttrend .tl span:first-child { display: none; }   /* no room: 
 .tp .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 8px; font-size: 13px; color: var(--pic); background: linear-gradient(transparent, #000b); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ttrend { display: flex; flex-direction: column; gap: 4px; min-height: 0; }
 .ttrend .tl, .trendpanel .tl { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.trendpanel .tl { flex-wrap: wrap; gap: 0 10px; }   /* a narrow card: the limits go under the title */
 .ttrend canvas.spark { width: 100%; height: clamp(40px, 11cqh, 150px); }
 .tpics[hidden] + .ttrend { flex: 1; }
 .tpics[hidden] + .ttrend canvas.spark { flex: 1; height: auto; min-height: 40px; }
