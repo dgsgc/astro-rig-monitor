@@ -899,7 +899,9 @@ function drawDetail() {
   const r = rigs.get(openRig); if (!r) return;
   const s = r.state || {}, e = effective(r), sc = s.screen, th = s.thresholds || {};
   $("detail").dataset.level = e.level;
-  $("dLevel").textContent = ({ ok: s.kind === "tracker" ? "OK" : "Within your levels", warn: "WARN", alert: "ALERT" }[e.level] || (s.ended ? "Done" : "Idle")) + (r.state ? " · alerts " + (s.armed ? "on" : "off") : "");
+  const lv = { ok: s.kind === "tracker" ? "OK" : "Within your levels", warn: "WARN", alert: "ALERT" }[e.level] || (s.ended ? "Done" : "Idle");
+  const off = !s.armed && lv === "Idle" && ["guiding", "dithering", "settling", "imaging"].includes(s.state);   // disarmed mid-run: not idle
+  $("dLevel").textContent = off ? "Alerts off" : lv + (r.state ? " · alerts " + (s.armed ? "on" : "off") : "");
   $("dState").textContent = stateText(r, e);
   drawArm(r);
   if (s.kind === "tracker") { drawTrackerDetail(r, s); return; }
