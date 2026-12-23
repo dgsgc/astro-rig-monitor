@@ -18,7 +18,7 @@ creeps up, the guide star is lost, guiding stops and doesn't come back or a rig 
 **It's read-only:** it only listens to the guiding events your ASIAIR or PHD2 already broadcast, so it can't upset a
 running plan or sequence. Free and open source (MIT). **[Project page](https://astroimagingtools.com/astro-rig-monitor/)**
 
-![Every rig at a glance on a desktop](docs/screenshots/desktop-overview.png)
+![Every rig at a glance on a desktop](docs/screenshots/desktop-overview.jpg)
 
 ## Install
 
@@ -60,9 +60,9 @@ One bad frame never alerts, and dithers don't count. Routine pauses (slews, auto
 “Paused by plan”. A rig disarms itself when its plan finishes or the sun comes up, so it doesn't alert all morning.
 
 <p>
-<img src="docs/screenshots/phone-overview.png" width="30%" alt="Every rig on a phone">
-<img src="docs/screenshots/phone-kkro-alert.png" width="30%" alt="A rig in ALERT on a phone">
-<img src="docs/screenshots/phone-sqa55-detail.png" width="30%" alt="A rig in WARNING on a phone">
+<img src="docs/screenshots/phone-overview.jpg" width="30%" alt="Every rig on a phone">
+<img src="docs/screenshots/phone-settings.jpg" width="30%" alt="Settings on a phone">
+<img src="docs/screenshots/phone-night.jpg" width="30%" alt="Night mode on a phone">
 </p>
 
 ## Questions

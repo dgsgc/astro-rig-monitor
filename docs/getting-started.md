@@ -41,9 +41,9 @@ In the Mac or Windows app's menu, choose **Open on Your Phone…** and scan the 
 `http://<the Pi's address>:8080`). Then *Share → Add to Home Screen*, and it opens like an app.
 
 <p>
-<img src="screenshots/phone-overview.png" width="30%" alt="Every rig on a phone">
-<img src="screenshots/phone-kkro-alert.png" width="30%" alt="A rig in ALERT">
-<img src="screenshots/phone-sqa55-detail.png" width="30%" alt="A rig in WARNING">
+<img src="screenshots/phone-overview.jpg" width="30%" alt="Every rig on a phone">
+<img src="screenshots/phone-settings.jpg" width="30%" alt="Settings on a phone">
+<img src="screenshots/phone-night.jpg" width="30%" alt="Night mode on a phone">
 </p>
 
 Every rig shows its total RMS and a 10-minute trend, in green, amber (WARN) or red (ALERT). Tap a rig for its guide
