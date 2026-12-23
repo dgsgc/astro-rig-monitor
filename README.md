@@ -26,8 +26,8 @@ Run it on a computer that stays on through the night, on the same network as you
 
 | Computer | Get it | Step by step |
 |---|---|---|
-| **Mac** (macOS 13+) | [Apple Silicon](https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v1.0.7/Astro-Rig-Monitor-Apple-Silicon.dmg) · [Intel](https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v1.0.7/Astro-Rig-Monitor-Intel.dmg) | [Mac guide](mac/README.md) |
-| **Windows** 10 or 11 | [Microsoft Store](https://apps.microsoft.com/detail/9N03ML5G1LHD), or the [installer](https://github.com/dgsgc/astro-rig-monitor/releases/download/win-v1.0.7/Astro-Rig-Monitor-Setup.exe) | [Windows guide](windows/README.md) |
+| **Mac** (macOS 13+) | [Apple Silicon](https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v1.0.8/Astro-Rig-Monitor-Apple-Silicon.dmg) · [Intel](https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v1.0.8/Astro-Rig-Monitor-Intel.dmg) | [Mac guide](mac/README.md) |
+| **Windows** 10 or 11 | [Microsoft Store](https://apps.microsoft.com/detail/9N03ML5G1LHD), or the [installer](https://github.com/dgsgc/astro-rig-monitor/releases/download/win-v1.0.8/Astro-Rig-Monitor-Setup.exe) | [Windows guide](windows/README.md) |
 | **Raspberry Pi** or Linux | `curl -fsSL https://raw.githubusercontent.com/dgsgc/astro-rig-monitor/main/tools/install.sh \| bash` | [Raspberry Pi guide](docs/raspberry-pi.md) |
 | **NAS** with Docker (Synology, QNAP, Unraid…) | `ghcr.io/dgsgc/astro-rig-monitor` | [NAS guide](docs/docker.md) |
 
