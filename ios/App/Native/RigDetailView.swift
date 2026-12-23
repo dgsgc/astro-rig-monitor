@@ -19,17 +19,7 @@ struct RigDetailView: View {
                 GeometryReader { geo in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
-                        HStack(alignment: .center, spacing: 10) {
-                            VStack(alignment: .leading, spacing: 6) {
-                                HStack(spacing: 6) {
-                                    LevelBadge(look: row.look)
-                                    ArmButton(rig: rig)
-                                }
-                                StatusLine(row: row, state: rig.state, now: now)
-                            }
-                            Spacer(minLength: 4)
-                            BigFigure(figure: row.figure, look: row.look, size: wide ? 60 : 34)
-                        }
+                        RigHead(rig: rig, row: row, now: now, wide: wide)
                         if wide {
                             WideDetail(rig: rig, now: now, size: geo.size, subFull: $subFull, skyFull: $skyFull)
                         } else {
@@ -71,7 +61,7 @@ struct RigDetailView: View {
                 }
                 }
                 .background(Theme.bg)
-                .navigationTitle(rig.name)
+                .title(rig.name)
             } else {
                 ContentUnavailableView("Rig not found", systemImage: "scope")
             }
@@ -80,33 +70,46 @@ struct RigDetailView: View {
     }
 }
 
-struct LevelBadge: View {
-    var look: String
+/// The rig's status in words, in its level's colour, beside the big figure; then the level and Arm / Disarm.
+struct RigHead: View {
+    var rig: RigEntry
+    var row: RowInfo
+    var now: Double
+    var wide: Bool
     var body: some View {
-        let label = ["ok": "OK", "warn": "WARN", "alert": "ALERT", "fault": "NO DATA"][look] ?? "IDLE"
-        Text(label)
-            .font(.caption.weight(.heavy)).tracking(1)
-            .padding(.horizontal, 10).padding(.vertical, 5)
-            .foregroundStyle(look == "warn" ? Color.black.opacity(0.8) : .white)
-            .background(Theme.stripe(look), in: RoundedRectangle(cornerRadius: 6))
+        let armed = rig.state?.armed == true
+        let level = ["ok": rig.state?.isTracker == true ? "OK" : "Within your levels",
+                     "warn": "WARN", "alert": "ALERT", "fault": "NO DATA"][row.look] ?? (rig.state?.ended != nil ? "Done" : "Idle")
+        let off = !armed && level == "Idle"         // disarmed mid-run: not idle
+            && ["guiding", "dithering", "settling", "imaging"].contains(rig.state?.state ?? "")
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text(StatusLine(row: row, state: rig.state, now: now).text)
+                    .font(.system(size: wide ? 34 : 26, weight: .bold)).tracking(-0.4)
+                    .foregroundStyle(color).lineLimit(2).minimumScaleFactor(0.75)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 4)
+                BigFigure(figure: row.figure, look: row.look, size: wide ? 60 : 34)
+            }
+            HStack(spacing: 10) {
+                Text(off ? "Alerts off" : level + (rig.state == nil ? "" : armed ? " · alerts on" : " · alerts off"))
+                    .font(.system(size: wide ? 18 : 16)).foregroundStyle(Theme.text2)
+                Spacer(minLength: 4)
+                ArmButton(rig: rig)
+            }
+        }
+    }
+    private var color: Color {
+        switch row.look {
+        case "ok": return Theme.greenLt
+        case "warn": return Theme.amberLt
+        case "alert", "fault": return Theme.night ? Theme.redLt : Theme.red
+        default: return Theme.text
+        }
     }
 }
 
-/// Whether the rig's alerts are on, next to the level badge.
-struct ArmedBadge: View {
-    var armed: Bool
-    var body: some View {
-        Label(armed ? "ARMED" : "DISARMED", systemImage: armed ? "bell.fill" : "bell.slash")
-            .font(.caption.weight(.heavy)).tracking(1)
-            .labelStyle(.titleAndIcon)
-            .padding(.horizontal, 8).padding(.vertical, 4)
-            .foregroundStyle(armed ? Theme.text2 : Theme.muted)
-            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(armed ? Theme.text2.opacity(0.5) : Theme.grey, lineWidth: 1))
-            .accessibilityLabel(armed ? "Alerts armed" : "Alerts disarmed")
-    }
-}
-
-/// The armed badge, as a button: tap to turn the rig's alerts on or off in the monitor.
+/// Arm or Disarm: turns the rig's alerts on or off in the monitor.
 struct ArmButton: View {
     var rig: RigEntry
     @EnvironmentObject private var feed: MonitorFeed
@@ -118,13 +121,17 @@ struct ArmButton: View {
         Button {
             if armed { asking = true } else { send(true) }
         } label: {
-            HStack(spacing: 4) {
-                ArmedBadge(armed: armed)
-                if busy { ProgressView().controlSize(.mini) }
-            }
+            Text(armed ? "Disarm" : "Arm").font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(armed ? Theme.text : Theme.onAccent)
+                .opacity(busy ? 0 : 1)
+                .overlay { if busy { ProgressView().controlSize(.small) } }
+                .padding(.horizontal, 20).frame(minHeight: 46)
+                .background(armed ? Theme.row : Theme.accent, in: RoundedRectangle(cornerRadius: 12))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(armed ? Theme.line : .clear, lineWidth: 1))
         }
         .buttonStyle(.plain)
         .disabled(busy || rig.state == nil)
+        .opacity(rig.state == nil ? 0.42 : 1)
         .accessibilityHint(armed ? "Turns off alerts for this rig" : "Turns on alerts for this rig")
         .confirmationDialog("Turn off alerts for \(rig.name)?", isPresented: $asking, titleVisibility: .visible) {
             Button("Disarm", role: .destructive) { send(false) }
@@ -151,7 +158,7 @@ struct Card<Content: View>: View {
         VStack(alignment: .leading, spacing: 10) { content }
             .padding(14)
             .frame(maxWidth: .infinity, maxHeight: fill ? .infinity : nil, alignment: .topLeading)
-            .background(Theme.row, in: RoundedRectangle(cornerRadius: 12))
+            .background(Theme.row, in: RoundedRectangle(cornerRadius: 14))
     }
 }
 
@@ -160,20 +167,28 @@ struct GuideGraph: View {
     var history: History?
     var screen: RigState.Screen? = nil
     var height: CGFloat = 170
+
+    private func header(_ font: Font, peak: Bool = true) -> some View {
+        HStack(spacing: 10) {
+            Text("Last \(history?.ra.count ?? 0)").font(font).foregroundStyle(Theme.muted)
+            Spacer(minLength: 4)
+            Legend(color: Theme.ra, label: "RA", value: screen?.ra, font: font)
+            Legend(color: Theme.dec, label: "Dec", value: screen?.dec, font: font)
+            if peak, let p = screen?.peak {
+                (Text("Peak ").foregroundStyle(Theme.muted) + Text(f2(p) + "″").foregroundStyle(Theme.text2))
+                    .font(font.monospacedDigit()).fixedSize()
+            }
+        }
+        .lineLimit(1)
+    }
+
     var body: some View {
         Card {
-            HStack(spacing: 10) {
-                Text("Last \(history?.ra.count ?? 0)").font(.footnote).foregroundStyle(Theme.muted)
-                Spacer(minLength: 4)
-                Legend(color: Theme.ra, label: "RA", value: screen?.ra)
-                Legend(color: Theme.dec, label: "Dec", value: screen?.dec)
-                if let p = screen?.peak {
-                    (Text("Peak ").foregroundStyle(Theme.muted) + Text(f2(p) + "″").foregroundStyle(Theme.text2))
-                        .font(.footnote.monospacedDigit())
-                }
+            ViewThatFits(in: .horizontal) {     // a size smaller, all of it, where it doesn't fit
+                header(.footnote)
+                header(.caption)
+                header(.caption, peak: false)
             }
-            .lineLimit(1)
-            .minimumScaleFactor(0.75)        // shrink a little rather than break "Dec" over two lines
             if let h = history, !h.ra.isEmpty {
                 let n0 = h.n0 ?? 0
                 let all = (h.ra + h.dec).compactMap { $0 }.map(abs)
@@ -181,7 +196,7 @@ struct GuideGraph: View {
                 Chart {
                     ForEach(h.dither, id: \.self) { d in
                         RectangleMark(xStart: .value("n", d), xEnd: .value("n", d + 4))
-                            .foregroundStyle(Color.white.opacity(0.08))
+                            .foregroundStyle(Theme.dither)
                     }
                     RuleMark(y: .value("zero", 0)).foregroundStyle(Theme.line)
                     ForEach(Array(h.ra.enumerated()), id: \.offset) { i, v in
@@ -220,14 +235,16 @@ struct Legend: View {
     var color: Color
     var label: String
     var value: Double? = nil
+    var font: Font = .footnote
     var body: some View {
         HStack(spacing: 4) {
             Capsule().fill(color).frame(width: 12, height: 3)
-            Text(label).font(.footnote).foregroundStyle(Theme.muted)
+            Text(label).font(font).foregroundStyle(Theme.muted)
             if let value {
-                Text(f2(value) + "″").font(.footnote.weight(.semibold).monospacedDigit()).foregroundStyle(color)
+                Text(f2(value) + "″").font(font.weight(.semibold).monospacedDigit()).foregroundStyle(color)
             }
         }
+        .fixedSize()
     }
 }
 
@@ -259,10 +276,10 @@ struct MiniStat: View {
     var lines = 1
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(label).font(.caption).foregroundStyle(Theme.muted).lineLimit(1)
+            Text(label).font(.footnote).foregroundStyle(Theme.muted).lineLimit(1).minimumScaleFactor(0.8)
             Text(value).font(.headline.monospacedDigit()).foregroundStyle(color)
                 .lineLimit(lines).minimumScaleFactor(0.7)
-            if let note { Text(note).font(.caption2.monospacedDigit()).foregroundStyle(Theme.muted).lineLimit(1) }
+            if let note { Text(note).font(.footnote.monospacedDigit()).foregroundStyle(Theme.muted).lineLimit(1).minimumScaleFactor(0.8) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -390,7 +407,7 @@ struct SkyCard: View {
                 Color.black.aspectRatio(3 / 2, contentMode: .fit).frame(maxHeight: 300)
                     .overlay {
                         AsyncImage(url: url) { phase in
-                            if let img = phase.image { img.resizable().scaledToFill() }
+                            if let img = phase.image { img.resizable().scaledToFill().nightTint() }
                             else { ProgressView().tint(Theme.muted) }
                         }
                     }
@@ -429,7 +446,7 @@ struct PicTile: View {
                 Color.black.aspectRatio(4 / 3, contentMode: .fit)
                     .overlay {
                         AsyncImage(url: url) { phase in
-                            if let img = phase.image { img.resizable().scaledToFill() }    // cropped to the box; tap for the whole picture
+                            if let img = phase.image { img.resizable().scaledToFill().nightTint() }    // cropped to the box; tap for the whole picture
                             else { ProgressView().tint(Theme.muted) }
                         }
                     }
@@ -437,7 +454,7 @@ struct PicTile: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(what)
-            Text(caption).font(.caption).foregroundStyle(warn ? Theme.amberLt : Theme.muted).lineLimit(1)
+            Text(caption).font(.footnote).foregroundStyle(warn ? Theme.amberLt : Theme.muted).lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -451,14 +468,14 @@ struct SkyFullView: View {
         ZStack(alignment: .topTrailing) {
             Color.black.ignoresSafeArea()
             AsyncImage(url: url) { img in
-                img.resizable().scaledToFit().scaleEffect(scale)
+                img.resizable().scaledToFit().nightTint().scaleEffect(scale)
                     .gesture(MagnifyGesture().onChanged { scale = max(1, $0.magnification) }
                         .onEnded { _ in withAnimation { scale = 1 } })
             } placeholder: { ProgressView() }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .onTapGesture { dismiss() }
             Button { dismiss() } label: {
-                Image(systemName: "xmark.circle.fill").font(.title).foregroundStyle(.white.opacity(0.7))
+                Image(systemName: "xmark.circle.fill").font(.title).foregroundStyle(Theme.text.opacity(0.8))
             }
             .padding()
             .accessibilityLabel("Close")
@@ -570,11 +587,16 @@ struct WideDetail: View {
             GuideGraph(history: rig.history, screen: rig.state?.screen,
                        height: max(240, size.height - 860))
             pictures(subURL, skyURL, row: true)
-            HStack(alignment: .top, spacing: 16) {
-                TrendCard(rig: rig).frame(maxWidth: .infinity)
-                GuidingFacts(s: rig.state, now: now, fill: true).frame(maxWidth: .infinity)
+            if size.width < 640 {       // iPad mini beside the sidebar: side by side would cut the figures short
+                GuidingFacts(s: rig.state, now: now)
+                TrendCard(rig: rig)
+            } else {
+                HStack(alignment: .top, spacing: 16) {
+                    TrendCard(rig: rig).frame(maxWidth: .infinity)
+                    GuidingFacts(s: rig.state, now: now, fill: true).frame(maxWidth: .infinity)
+                }
+                .fixedSize(horizontal: false, vertical: true)
             }
-            .fixedSize(horizontal: false, vertical: true)
         } else {
             GuideGraph(history: rig.history, screen: rig.state?.screen, height: graphH)
             HStack(alignment: .top, spacing: 16) {

@@ -9,7 +9,12 @@ struct MonitorWebView: UIViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeUIView(context: Context) -> WKWebView {
-        let w = WKWebView()
+        // the page follows the app's night mode
+        let conf = WKWebViewConfiguration()
+        conf.userContentController.addUserScript(WKUserScript(
+            source: "try { localStorage.setItem('night', '\(Theme.night ? 1 : 0)') } catch (e) {}",
+            injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        let w = WKWebView(frame: .zero, configuration: conf)
         w.isOpaque = false
         w.backgroundColor = .black
         w.scrollView.backgroundColor = .black

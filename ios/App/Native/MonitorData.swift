@@ -360,12 +360,31 @@ enum Theme {
     static func hex(_ v: UInt32) -> Color {
         Color(red: Double((v >> 16) & 0xff) / 255, green: Double((v >> 8) & 0xff) / 255, blue: Double(v & 0xff) / 255)
     }
-    static let bg = hex(0x0f1216), row = hex(0x171b21), rowAlert = hex(0x4a1716), line = hex(0x2a3038)
-    static let text = hex(0xe6e9ee), text2 = hex(0xa9b2bf), muted = hex(0x8a94a3), grey = hex(0x5c6470)
-    static let green = hex(0x4fb06d), greenLt = hex(0x6fcf87)
-    static let amber = hex(0xf0a530), amberLt = hex(0xfac775)
-    static let red = hex(0xe5534b), redLt = hex(0xf7c1c1)
-    static let ra = hex(0x4b95e3), dec = hex(0xe0693d)
+    /// Night mode: red on black, as on the web page and in the other tools. ContentView sets it and redraws.
+    nonisolated(unsafe) static var night = UserDefaults.standard.bool(forKey: "NightMode")
+    private static func pick(_ day: UInt32, _ red: UInt32) -> Color { hex(night ? red : day) }
+
+    static var bg: Color { pick(0x0f1216, 0x000000) }
+    static var row: Color { pick(0x171b21, 0x140504) }
+    static var rowAlert: Color { pick(0x4a1716, 0x5c140c) }
+    static var line: Color { pick(0x2a3038, 0x43110c) }
+    static var text: Color { pick(0xe6e9ee, 0xee5545) }
+    static var text2: Color { pick(0xa9b2bf, 0xc9402f) }
+    static var muted: Color { pick(0x8a94a3, 0xb63b2e) }
+    static var grey: Color { pick(0x5c6470, 0x6b1e15) }
+    static var green: Color { pick(0x4fb06d, 0x8a281c) }
+    static var greenLt: Color { pick(0x6fcf87, 0xd2432f) }
+    static var amber: Color { pick(0xf0a530, 0xd93a2b) }
+    static var amberLt: Color { pick(0xfac775, 0xff6a55) }
+    static var red: Color { pick(0xe5534b, 0xff5a45) }
+    static var redLt: Color { pick(0xf7c1c1, 0xff9a88) }
+    static var ra: Color { pick(0x4b95e3, 0xff8573) }
+    static var dec: Color { pick(0xe0693d, 0xa82f20) }
+    /// The app's name, switches and main buttons: green, or red at night; and the text on it.
+    static var accent: Color { pick(0x4fb06d, 0xd93a2b) }
+    static var onAccent: Color { pick(0x08130c, 0x000000) }
+    static var pic: Color { pick(0xdddddd, 0xee5545) }          // captions over pictures
+    static var dither: Color { night ? hex(0xee5545).opacity(0.15) : .white.opacity(0.08) }
 
     /// The stripe and badge colour for a look.
     static func stripe(_ look: String) -> Color {
@@ -384,5 +403,12 @@ enum Theme {
         case "alert": return redLt
         default: return text2
         }
+    }
+}
+
+extension View {
+    /// Night mode for what the colours above don't reach: pictures, and the system's own forms.
+    func nightTint() -> some View {
+        grayscale(Theme.night ? 1 : 0).colorMultiply(Theme.night ? Theme.hex(0xee3a2a) : .white)
     }
 }

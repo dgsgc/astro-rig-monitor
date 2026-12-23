@@ -41,7 +41,7 @@ struct OverviewView: View {
                         }
                     }
                     if !feed.rigs.isEmpty {
-                        Footer(version: MonitorFeed.screenshotMode && feed.isDemo ? "1.0.2" : feed.version)
+                        Footer(version: MonitorFeed.screenshotMode && feed.isDemo ? "1.0.8" : feed.version)
                     }
                 }
                 .padding(.horizontal, width == .regular ? 24 : 16)
@@ -129,8 +129,8 @@ struct RigCard: View {
             .padding(.trailing, 16)
         }
         .background(row.look == "alert" ? Theme.rowAlert : Theme.row)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
-        .contentShape(RoundedRectangle(cornerRadius: 12))
+        .clipShape(RoundedRectangle(cornerRadius: 14))
+        .contentShape(RoundedRectangle(cornerRadius: 14))
         .accessibilityElement(children: .combine)
         .dynamicTypeSize(...DynamicTypeSize.xLarge)     // bigger text would push the row off the screen
     }
@@ -141,15 +141,17 @@ struct StatusLine: View {
     var row: RowInfo
     var state: RigState?
     var now: Double
-    var body: some View {
-        let bad = ["warn", "alert", "fault"].contains(row.look)
+    var text: String {
         // As the web page: a problem counts from when it began, guiding from when guiding started
         let running = state?.state == "guiding" || (state?.isTracker == true && state?.armed == true)
         let since: Double? = row.look == "fault" ? nil
             : ["warn", "alert"].contains(row.look) ? state?.since
             : running ? state?.guiding_since : nil
-        let text = row.text + (since.map { " · " + elapsed(now - $0) } ?? "")
-        return Text(text)
+        return row.text + (since.map { " · " + elapsed(now - $0) } ?? "")
+    }
+    var body: some View {
+        let bad = ["warn", "alert", "fault"].contains(row.look)
+        Text(text)
             .font(.subheadline.weight(bad ? .semibold : .regular))
             .foregroundStyle(bad ? Theme.figure(row.look == "fault" ? "alert" : row.look) : Theme.text2)
             .lineLimit(1)
@@ -288,7 +290,7 @@ struct DemoBanner: View {
         }
         .foregroundStyle(Theme.text2)
         .padding(12)
-        .background(Theme.row, in: RoundedRectangle(cornerRadius: 12))
+        .background(Theme.row, in: RoundedRectangle(cornerRadius: 14))
     }
 }
 
@@ -301,7 +303,7 @@ struct ProblemView: View {
             Text(text).foregroundStyle(Theme.text)
             Text("The app reaches the monitor on your home network (or over Tailscale). Live Activity and alerts still arrive while you're away.")
                 .font(.footnote).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
-            Button("Check the address", action: openSettings).buttonStyle(.bordered).tint(Theme.green)
+            Button("Check the address", action: openSettings).buttonStyle(MainButton())
         }
         .padding(.top, 60)
         .padding(.horizontal, 20)
@@ -317,5 +319,14 @@ struct Footer: View {
         }
         .font(.footnote).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
         .padding(.top, 12)
+    }
+}
+
+/// The tools' main button: filled with the accent, 12 pt corners.
+struct MainButton: ButtonStyle {
+    func makeBody(configuration c: Configuration) -> some View {
+        c.label.font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.onAccent)
+            .padding(.horizontal, 20).frame(minHeight: 50)
+            .background(Theme.accent.opacity(c.isPressed ? 0.8 : 1), in: RoundedRectangle(cornerRadius: 12))
     }
 }

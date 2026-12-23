@@ -35,7 +35,7 @@ struct MonitorSection: View {
                 stateIcon.frame(width: 26, height: 26)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(displayName).font(.body.weight(.semibold)).foregroundStyle(Theme.text)
-                    Text(shown(reg.monitor)).font(.caption).foregroundStyle(Theme.muted)
+                    Text(shown(reg.monitor)).font(.footnote).foregroundStyle(Theme.muted)
                     Text(stateText).font(.footnote).foregroundStyle(stateColor)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -50,9 +50,9 @@ struct MonitorSection: View {
                 GreenLabel("Change monitor", icon: "arrow.left.arrow.right")
             }
         } header: {
-            Text("Monitor")
+            Text("Monitor").foregroundStyle(Theme.muted)
         } footer: {
-            Text(verbatim: "Registering needs your home network (or Tailscale) once. After that, the Live Activity and alerts update anywhere.")
+            Text(verbatim: "Registering needs your home network (or Tailscale) once. After that, the Live Activity and alerts update anywhere.").foregroundStyle(Theme.muted)
         }
     }
 
@@ -60,9 +60,9 @@ struct MonitorSection: View {
         if reg.registering {
             ProgressView()
         } else if reg.failed {
-            Image(systemName: "exclamationmark.triangle.fill").font(.title3).foregroundStyle(.orange)
+            Image(systemName: "exclamationmark.triangle.fill").font(.title3).foregroundStyle(Theme.amber)
         } else if reg.lastOK != nil {
-            Image(systemName: "checkmark.circle.fill").font(.title3).foregroundStyle(Theme.green)
+            Image(systemName: "checkmark.circle.fill").font(.title3).foregroundStyle(Theme.accent)
         } else {
             Image(systemName: "circle.dashed").font(.title3).foregroundStyle(Theme.muted)
         }
@@ -76,8 +76,8 @@ struct MonitorSection: View {
     }
 
     private var stateColor: Color {
-        if reg.failed { return .orange }
-        if reg.lastOK != nil && !reg.registering { return Theme.green }
+        if reg.failed { return Theme.amber }
+        if reg.lastOK != nil && !reg.registering { return Theme.accent }
         return Theme.muted
     }
 
@@ -95,15 +95,15 @@ struct MonitorSection: View {
             ForEach(finder.found) { m in
                 Button { pick(m.url.absoluteString) } label: {
                     HStack(spacing: 12) {
-                        Image(systemName: "desktopcomputer").foregroundStyle(Theme.green).frame(width: 26)
+                        Image(systemName: "desktopcomputer").foregroundStyle(Theme.accent).frame(width: 26)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(m.name).foregroundStyle(Theme.text)
-                            Text(shown(m.url.absoluteString)).font(.caption).foregroundStyle(Theme.muted)
+                            Text(shown(m.url.absoluteString)).font(.footnote).foregroundStyle(Theme.muted)
                         }
                         Spacer(minLength: 8)
                         Text("Use").font(.subheadline.weight(.semibold))
                             .padding(.horizontal, 14).padding(.vertical, 6)
-                            .background(Capsule().fill(Theme.green))
+                            .background(Capsule().fill(Theme.accent))
                             .foregroundStyle(.black)
                     }
                     .contentShape(Rectangle())
@@ -113,11 +113,11 @@ struct MonitorSection: View {
             }
             if finder.found.isEmpty {
                 if let p = finder.problem {
-                    Text(p).font(.footnote).foregroundStyle(.orange)
+                    Text(p).font(.footnote).foregroundStyle(Theme.amber)
                 } else {
                     HStack(spacing: 10) {
                         ProgressView()
-                        Text("Looking on this Wi-Fi…").foregroundStyle(.secondary)
+                        Text("Looking on this Wi-Fi…").foregroundStyle(Theme.muted)
                     }
                     .task { try? await Task.sleep(for: .seconds(8)); waited = true }
                     if waited { NoMonitorNote() }
@@ -127,7 +127,7 @@ struct MonitorSection: View {
                 GreenLabel("Scan the QR code", icon: "qrcode.viewfinder")
             }
             HStack(spacing: 10) {
-                TextField("Or type its address", text: $address)
+                TextField("Address", text: $address, prompt: Text("Or type its address").foregroundStyle(Theme.muted))
                     .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                     .focused($typing)
                     .submitLabel(.go)
@@ -136,6 +136,7 @@ struct MonitorSection: View {
                     .buttonStyle(.borderless)
                     .font(.subheadline.weight(.semibold))
                     .disabled(!canConnect)
+                    .opacity(canConnect ? 1 : 0.45)
             }
             .alignmentGuide(.listRowSeparatorLeading) { d in d[.leading] }   // not just under Connect
             if changing {
@@ -148,9 +149,9 @@ struct MonitorSection: View {
                 }
             }
         } header: {
-            Text(changing ? "Change monitor" : "Choose your monitor")
+            Text(changing ? "Change monitor" : "Choose your monitor").foregroundStyle(Theme.muted)
         } footer: {
-            Text(verbatim: "Monitors on this Wi-Fi show up here: tap Use. Or scan the code from Open on Your Phone… in the monitor's menu, or type its web page address, e.g. http://192.168.1.10:8080.")
+            Text(verbatim: "Monitors on this Wi-Fi show up here: tap Use. Or scan the code from Open on Your Phone… in the monitor's menu, or type its web page address, e.g. http://192.168.1.10:8080.").foregroundStyle(Theme.muted)
         }
     }
 
@@ -181,9 +182,9 @@ private struct GreenLabel: View {
     init(_ title: String, icon: String) { self.title = title; self.icon = icon }
     var body: some View {
         Label {
-            Text(title).foregroundStyle(Theme.green)
+            Text(title).foregroundStyle(Theme.accent)
         } icon: {
-            Image(systemName: icon).foregroundStyle(Theme.green)
+            Image(systemName: icon).foregroundStyle(Theme.accent)
         }
     }
 }
@@ -196,7 +197,7 @@ struct NoMonitorNote: View {
             Text("This app needs the free Astro Rig Monitor running on a Mac, Windows PC, Raspberry Pi or NAS on your network.")
                 .font(.footnote).foregroundStyle(Theme.text2).fixedSize(horizontal: false, vertical: true)
             Link("Get it at astroimagingtools.com/arm", destination: URL(string: "https://astroimagingtools.com/arm")!)
-                .font(.footnote.weight(.semibold)).foregroundStyle(Theme.green)
+                .font(.footnote.weight(.semibold)).foregroundStyle(Theme.accent)
         }
         .padding(.vertical, 4)
     }

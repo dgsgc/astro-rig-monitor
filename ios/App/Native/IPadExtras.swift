@@ -52,18 +52,22 @@ struct RigSidebar: View {
                 Label("All Rigs", systemImage: "square.grid.2x2")
                     .tag("all")
                     .foregroundStyle(Theme.text)
-                Section("Rigs") {
+                Section {
                     ForEach(feed.rigs) { rig in
                         SidebarRigRow(rig: rig, beat: feed.heartbeat?.ts, now: now)
                             .tag(rig.id)
                             .rigContextMenu(rig)
                     }
+                } header: {
+                    Text("Rigs").foregroundStyle(Theme.muted)
                 }
             }
             .listStyle(.sidebar)
             .scrollContentBackground(.hidden)
             .background(Theme.row)
             .navigationTitle("Rig Monitor")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .principal) { Brand() } }
         }
     }
 }
@@ -79,7 +83,7 @@ struct SidebarRigRow: View {
             RoundedRectangle(cornerRadius: 2).fill(Theme.stripe(row.look)).frame(width: 5, height: 34)
             VStack(alignment: .leading, spacing: 2) {
                 Text(rig.name).font(.headline).foregroundStyle(Theme.text).lineLimit(1)
-                Text(row.text).font(.caption).foregroundStyle(row.look == "alert" ? Theme.redLt
+                Text(row.text).font(.footnote).foregroundStyle(row.look == "alert" ? Theme.redLt
                     : row.look == "warn" ? Theme.amberLt : Theme.muted).lineLimit(1)
             }
             Spacer(minLength: 4)

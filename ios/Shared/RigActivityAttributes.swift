@@ -61,6 +61,7 @@ struct LookDot: View {
 /// The app's mark, as on the website and the app icon: a green ring with four ticks (32-unit grid).
 struct AppMark: View {
     var size: CGFloat = 18
+    var color = Look.color("ok")
     var body: some View {
         Canvas { ctx, sz in
             let k = sz.width / 32
@@ -70,7 +71,7 @@ struct AppMark: View {
                 p.move(to: CGPoint(x: CGFloat(a.0) * k, y: CGFloat(a.1) * k))
                 p.addLine(to: CGPoint(x: CGFloat(b.0) * k, y: CGFloat(b.1) * k))
             }
-            ctx.stroke(p, with: .color(Look.color("ok")), lineWidth: 3 * k)
+            ctx.stroke(p, with: .color(color), lineWidth: 3 * k)
         }
         .frame(width: size, height: size)
         .accessibilityLabel("Astro Rig Monitor")

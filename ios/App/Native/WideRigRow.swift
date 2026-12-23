@@ -106,7 +106,7 @@ struct GridRigCard: View {
                                     Text(String(format: "warn %.2f″ · alert %.2f″", wv, a)).monospacedDigit()
                                 }
                             }
-                            .font(.caption).foregroundStyle(Theme.muted)
+                            .font(.footnote).foregroundStyle(Theme.muted)
                             Sparkline(trend: t, warn: s?.thresholds?.warn, alert: s?.thresholds?.alert)
                                 .frame(minHeight: clamp(44, h * 0.12, 160),
                                        maxHeight: sky == nil || side ? .infinity : clamp(44, h * 0.12, 160))
@@ -116,12 +116,12 @@ struct GridRigCard: View {
                         // no picture: the run's progress and its star size per frame fill the card
                         VStack(alignment: .leading, spacing: 6) {
                             if let tr = s?.tracker, let done = tr.frame, let total = tr.total, total > 0 {
-                                Text("This run").font(.caption).foregroundStyle(Theme.muted)
+                                Text("This run").font(.footnote).foregroundStyle(Theme.muted)
                                 PlanBar(fraction: Double(done) / Double(total), label: "\(done)/\(total)", width: nil, height: 22)
                                     .padding(.bottom, 8)
                             }
                             if let sizes = rig.history?.size, sizes.contains(where: { $0 != nil }) {
-                                Text("Star size per frame").font(.caption).foregroundStyle(Theme.muted)
+                                Text("Star size per frame").font(.footnote).foregroundStyle(Theme.muted)
                                 StarSizeChart(sizes: sizes, axis: false).frame(maxHeight: .infinity)
                             } else {
                                 Spacer(minLength: 0)
@@ -152,8 +152,8 @@ struct GridRigCard: View {
         }
         .frame(height: h)
         .background(row.look == "alert" ? Theme.rowAlert : Theme.row)
-        .clipShape(RoundedRectangle(cornerRadius: 16))
-        .contentShape(RoundedRectangle(cornerRadius: 16))
+        .clipShape(RoundedRectangle(cornerRadius: 14))
+        .contentShape(RoundedRectangle(cornerRadius: 14))
         .accessibilityElement(children: .combine)
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
@@ -212,14 +212,14 @@ struct CardPicture: View {
         Color.black
             .overlay {
                 AsyncImage(url: url) { phase in
-                    if let img = phase.image { img.resizable().scaledToFill() }
+                    if let img = phase.image { img.resizable().scaledToFill().nightTint() }
                     else { ProgressView().tint(Theme.muted) }
                 }
             }
             .clipped()
             .overlay(alignment: .bottomLeading) {
-                Text(caption).font(.caption).lineLimit(1)
-                    .foregroundStyle(Color(white: 0.87))
+                Text(caption).font(.footnote).lineLimit(1)
+                    .foregroundStyle(Theme.pic)
                     .padding(.horizontal, 8).padding(.vertical, 3)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .top, endPoint: .bottom))
@@ -245,7 +245,7 @@ struct SkyStrip: View {
                                 .overlay {
                                     if let u = feed.skyURL(cam.rig, large: false) {
                                         AsyncImage(url: u) { p in
-                                            if let img = p.image { img.resizable().scaledToFill() } else { Color.black }
+                                            if let img = p.image { img.resizable().scaledToFill().nightTint() } else { Color.black }
                                         }
                                     }
                                 }
@@ -253,7 +253,7 @@ struct SkyStrip: View {
                                 .clipShape(RoundedRectangle(cornerRadius: 8))
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(cam.name).font(.headline).foregroundStyle(Theme.text).lineLimit(1)
-                                Text(skyCaption(cam.rig.skyInfo, now: now)).font(.caption)
+                                Text(skyCaption(cam.rig.skyInfo, now: now)).font(.footnote)
                                     .foregroundStyle(cam.rig.skyInfo?.ok == false ? Theme.amber : Theme.muted).lineLimit(1)
                             }
                             Spacer(minLength: 0)
