@@ -15,8 +15,9 @@ page can check each one as you add it.
 - **Listen to detect its settings:** press it while the rig is guiding. Within a minute it works out what the rig is
   and the units it reports, and fills them in. It only listens (PHD2 is asked one read-only question, its guide
   scale).
-- **WARN and ALERT:** total RMS in arcseconds. A good start is WARN at half your imaging pixel scale and ALERT at
-  0.8×: at 1″/px, 0.6 and 0.9; at 3″/px, 1.0 and 1.5. Adjust them after the first morning report.
+- **WARN and ALERT:** total RMS in arcseconds. A good start is WARN at half your imaging pixel scale, but no
+  lower than 0.8 and no higher than 1.0, and ALERT at 1.5 times WARN. At 1″/px that's 0.8 and 1.2; at 3″/px, 1.0 and
+  1.5. Adjust them after the first morning report.
 - **All-sky camera** (optional): the address of its latest picture, shown with the rig so you can see whether it's
   cloud. Press **Check** to see how it looks.
 
