@@ -31,7 +31,7 @@ page can check each one as you add it.
 - **Phone alerts:** install the free **ntfy** app on your phone ([iPhone](https://apps.apple.com/app/ntfy/id1625396347),
   [Android](https://play.google.com/store/apps/details?id=io.heckel.ntfy)), tap **+** and subscribe to the topic
   the page shows. Press **Send a test alert** to check it arrives. A Discord channel works too.
-- **Also alert on WARN:** leave it off to be woken only by real problems.
+- **Also alert on WARN:** leave it off to be notified only of real problems.
 
 Press **Save and start**. The monitor starts straight away.
 
