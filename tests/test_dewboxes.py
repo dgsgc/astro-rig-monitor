@@ -248,7 +248,7 @@ class LinkTests(unittest.TestCase):
         self.assertFalse(b.pick("", None))
 
     def test_path_sits_beside_the_settings(self):
-        self.assertEqual(boxes_path("/a/b/config.toml"), "/a/b/dew-boxes.json")
+        self.assertEqual(boxes_path(os.path.join("a", "config.toml")), os.path.abspath(os.path.join("a", "dew-boxes.json")))
 
 
 def how_after_restart(t, key):
