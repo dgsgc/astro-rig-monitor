@@ -15,9 +15,8 @@ page can check each one as you add it.
 - **Listen to detect its settings:** press it while the rig is guiding. Within a minute it works out what the rig is
   and the units it reports, and fills them in. It only listens (PHD2 is asked one read-only question, its guide
   scale).
-- **WARN and ALERT:** total RMS in arcseconds. A good start is WARN at half your imaging pixel scale, but no
-  lower than 0.8 and no higher than 1.0, and ALERT at 1.5 times WARN. At 1″/px that's 0.8 and 1.2; at 3″/px, 1.0 and
-  1.5. Adjust them after the first morning report.
+- **WARN and ALERT:** total RMS in arcseconds. 1.00 and 1.50 suit most rigs, so leave them
+  as they are to start with. After three good nights the monitor suggests levels to match how the rig guides.
 - **All-sky camera** (optional): the address of its latest picture, shown with the rig so you can see whether it's
   cloud. Press **Check** to see how it looks.
 
@@ -53,7 +52,8 @@ graph, stats and sky picture. **Settings → Night mode** (the sliders icon, top
 ## 4. The next morning
 
 At 08:00 the monitor makes a one-page report of the night, linked at the bottom of the web page: each rig's guiding
-through the night, every alert and why each pause happened. Use it to fine-tune the WARN and ALERT levels.
+through the night, every alert and why each pause happened. After three good nights it also
+says if other WARN and ALERT levels would suit a rig better: press **Use these** on the web page to accept them.
 
 ## Later
 

@@ -1,5 +1,14 @@
 # Changes
 
+## Unreleased
+
+**Added**
+- **Dew boxes link by themselves:** switch on an Automatic Dew Controller (firmware 2.12 and later) and it appears in the monitor within seconds, with nothing to edit. A box named after a rig is linked to it; for any other, the web page asks which rig it's on and remembers the answer. Change or undo it under Settings → Dew boxes. The monitor only reads the box's status page. `dew_url` still works and always wins, and `dew_find = false` turns finding off for a rig.
+- **Suggested alert levels:** after three good nights the monitor suggests WARN and ALERT levels to match how each rig really guides. Accept them on the web page with **Use these**, or under Settings → Alert levels. Nothing changes by itself, and the settings file isn't touched. Press **I've changed equipment** after swapping a camera, telescope or mount.
+
+**Changed**
+- **Levels start at WARN 1.00 and ALERT 1.50 everywhere.** The setup page already did this. A settings file with no `warn` or `alert` used to get 0.80 and 1.00. If it gives only one, the other now follows from it (ALERT is 1.5 × WARN).
+
 ## 1.0.8 (23 December 2026)
 
 With Mac app `mac-v1.0.8` and Windows app `win-v1.0.8`.

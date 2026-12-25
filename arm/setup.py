@@ -210,8 +210,8 @@ def ask_rig(a: Asker, taken: List[str], probe=listen, sky_default: Optional[str]
               " Guiding Assistant / the log; NINA in the Guider panel.")
         rig["guide_scale"] = a.number("Guide scale (\"/px)", scale or None)
 
-    a.say("  Alert levels for total RMS (arcsec). A common start is about half the imaging"
-          " pixel scale for WARN; adjust after the first night.")
+    a.say("  Alert levels for total RMS (arcsec). 1.0 and 1.5 suit most rigs. After three good nights"
+          " the monitor suggests levels to match how the rig guides.")
     rig["warn"] = a.number("WARN above", 1.0)
     rig["alert"] = a.number("ALERT above", max(1.5, rig["warn"] + 0.2))
 

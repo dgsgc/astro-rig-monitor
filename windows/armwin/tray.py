@@ -407,7 +407,7 @@ def bring_over_settings():
                    yes_no=True):
         return
     paths.DATA.mkdir(parents=True, exist_ok=True)
-    for name in ("config.toml", "armed.json"):
+    for name in ("config.toml", "armed.json", "dew-boxes.json", "levels.json"):
         if (old / name).exists():
             shutil.copy2(old / name, paths.DATA / name)
     for name in ("nights", "reports"):

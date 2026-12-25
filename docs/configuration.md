@@ -29,7 +29,7 @@ A section is on when it's present: delete or comment out its `[...]` line to tur
 | `dialect` | "asiair" | "asiair", "phd2" (PHD2, including PHD2 run by NINA), or "tracker" (a tracker without guiding; see [Trackers without guiding](#trackers-without-guiding)) |
 | `units` | "pixels" | What the rig reports guiding errors in: "arcsec" or "pixels" (see below) |
 | `guide_scale` | 1.0 | Arcsec per guide-camera pixel, binning included. Only used with `units = "pixels"`. Or give `guide_pixel_um`, `guide_focal_mm` and `guide_binning` and it's worked out |
-| `warn`, `alert` | 0.80, 1.00 | Total RMS (arcsec) above which the rig is in WARN / ALERT |
+| `warn`, `alert` | 1.00, 1.50 | Total RMS (arcsec) above which the rig is in WARN / ALERT. Give only one and the other follows (ALERT is 1.5 × WARN). See [Suggested alert levels](#suggested-alert-levels) |
 | `hysteresis` | 0.05 | How far below an edge the RMS must fall to leave a band, so it doesn't flicker |
 | `persist_s` | 20 | How long a new RMS band must hold before it counts |
 | `stopped_grace_s` | 20 | Guiding stopped or star lost longer than this → ALERT |
@@ -49,7 +49,8 @@ A section is on when it's present: delete or comment out its `[...]` line to tur
 | `sky_every_s` | 120 | How often to fetch it (also fetched straight away on ALERT) |
 | `sky_stretch` | true | Brighten a dark night image so cloud shows (at most 5×, colours kept) |
 | `sky_name` | none | A name for the all-sky camera, such as "Garden". Rigs with the same `sky_image_url` share one sky picture at the top of the web page and the iPad app; this names it (set it on any one of them; otherwise it takes the rigs' names) |
-| `dew_url` | none | A dew heater controller's status page (JSON), or a list of addresses tried in order, e.g. `["http://dew-rig.local/api/status", "http://192.168.1.50/api/status"]`. `"auto"` finds an Automatic Dew Controller named after the rig on the network. See [Dew heaters](#dew-heaters) |
+| `dew_url` | none | A dew heater controller's status page (JSON), or a list of addresses tried in order, e.g. `["http://dew-rig.local/api/status", "http://192.168.1.50/api/status"]`. Not needed for an Automatic Dew Controller, which is found on the network. See [Dew heaters](#dew-heaters) |
+| `dew_find` | true | Without `dew_url`: link an Automatic Dew Controller found on the network. `false` turns that off for the rig |
 | `dew_poll_s` | 30 | How often it's read |
 | `dew_spread_warn`, `dew_full_s` | 2.0, 600 | WARN when the air is within this many °C of its dew point, a strap has been at full power this long and the spread is still falling |
 | `screen_method`, `screen_window`, `screen_dithers` | "stdev", 100, true | The figure shown. See below |
@@ -200,14 +201,22 @@ The rig then shows a progress bar as on an ASIAIR, e.g. "109/240": the frames ta
 
 ### Dew heaters
 
-Any rig (guided or tracker) can also read a dew heater controller on the rig, so you can see whether dew lined up with bad guiding (a fogged guide scope dims the guide star; dew on the main optics softens stars). Set `dew_url` to the controller's JSON status page. The monitor only reads it (GET), every `dew_poll_s`.
+Any rig (guided or tracker) can also read a dew heater controller on the rig, so you can see whether dew lined up with bad guiding (a fogged guide scope dims the guide star; dew on the main optics softens stars). Automatic Dew Controller boxes are found by themselves (below); for any other controller, set `dew_url` to its JSON status page. The monitor only reads it (GET), every `dew_poll_s`.
 
 - **Shown:** spread (air temperature minus dew point) and the strap's power on the rig's row and in its detail view, on the web page and on the ESP32 display.
 - **Recorded:** each reading goes into the rig's night recording as `{"t": ..., "dew": {...}}`, and `{"dew": null}` marks the start of a gap.
 - **Warning:** WARN "Dew strap at max" when the spread is below `dew_spread_warn` (2 °C), a strap has been at its maximum power for `dew_full_s` (10 min), and the spread is still falling (at least 0.1 °C lower than 10 minutes before): the strap can't keep up. Straps at full power holding the spread steady are doing their job, so that alone doesn't warn. Once on, the warning stays until the straps ease off or the spread is back above 2 °C. It never raises an ALERT.
 - **Offline:** a controller that can't be reached shows as "Dew offline" and is never a fault. It isn't needed for guiding, and small boards often have weak Wi-Fi. A short gap doesn't restart the 10-minute clock; after 3 minutes with no reading the warning is dropped until the controller is heard again.
 
-**Finding the box by itself:** Automatic Dew Controller boxes (firmware 2.12 and later) announce themselves on the network. With `dew_url = "auto"`, the monitor uses the box whose name is the rig's id or name, with or without `adc-` or `dew-` in front (a box called `adc-rc8` for a rig named "RC8"). It looks again every 10 minutes, and sooner when the box stops answering, so a new address doesn't matter. `"auto"` can also go first in a list, with fixed addresses after it. It needs the `zeroconf` package (in the Mac and Windows apps and the Docker image).
+**Finding the box by itself:** you don't need `dew_url` for an Automatic Dew Controller (firmware 2.12 and later). Boxes announce themselves on the network, and the monitor listens for them all the time, so a box you switch on shows up within seconds.
+
+- **Named after a rig:** a box whose name is a rig's id or name, with or without `adc-` or `dew-` in front, is linked by itself (a box called `adc-rc8` for a rig named "RC8").
+- **Any other name, or two that fit:** the web page asks which rig it's on. Pick one, or **Not on a rig**. The answer is remembered in `dew-boxes.json`, beside the settings file. Two boxes with the same name aren't linked until one is renamed.
+- **To change or undo a link:** open the web page's **Settings → Dew boxes**.
+- **`dew_url` always wins:** a rig with fixed addresses keeps them. Use it on networks that block Bonjour (guest Wi-Fi, Docker without host networking). `"auto"` first in a list means a box found on the network, then the fixed addresses.
+- **To turn it off:** `dew_find = false` for a rig, or under `[defaults]` for all of them.
+
+The monitor only reads a box's status page; nothing on the box changes. A box is remembered by the `id` in its status if it has one, otherwise by its name, so renaming a box without an `id` means picking its rig again. Finding needs the `zeroconf` package: it's in the Mac and Windows apps and the Docker image, but on a Raspberry Pi use `dew_url`, or install it with `pip install zeroconf`.
 
 The status page's JSON (any field may be missing or `null`):
 
@@ -218,6 +227,16 @@ The status page's JSON (any field may be missing or `null`):
 ```
 
 `t` is the air temperature, `rh` the humidity (%), `dp` the dew point and `spread` is `t − dp` (all °C). Each channel (`ch`) is a strap: `duty` is its power (0–100 %), `max` its cap (100 if missing), and `en: false` leaves it out. A controller with another format needs a small adapter that serves this one.
+
+## Suggested alert levels
+
+Every rig starts at WARN 1.00″ and ALERT 1.50″. Once the monitor has recorded three good nights of a rig (at least an hour of guiding each), it suggests levels to match how that rig guides:
+
+- **The sum:** WARN is 1.6 times the rig's usual total RMS, kept between 0.60″ and 1.50″, and ALERT is 1.5 times WARN. "Usual" is the typical minute of each of the last three good nights, and the middle one of those, so one cloudy night doesn't count for much. A rig that usually guides at 0.50″ gets 0.80 and 1.20.
+- **Where it shows:** on the web page, in the morning report and under Settings → Alert levels, but only if WARN would change by 0.10″ or more. Press **Use these** or **Not now**. It never changes a level by itself. The iPhone app's own screens don't show the question.
+- **Where it's kept:** in `levels.json`, beside the settings file. The settings file isn't changed. If you change `warn` or `alert` there later, the settings file wins. **Back to …** in Settings returns to the settings file's levels.
+- **New camera, telescope or mount?** Press **I've changed equipment** in Settings → Alert levels, so earlier nights stop counting. Your levels and recordings stay as they are.
+- **It needs `[report]`:** the nights are counted as each morning report is made, starting with the first one after you install this version. Trackers without guiding don't have levels.
 
 ## Matching the numbers you see
 

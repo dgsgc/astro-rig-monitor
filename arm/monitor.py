@@ -112,8 +112,8 @@ class RigSettings:
     dialect: str = "asiair"          # "asiair" (IsDither/IsSettle flags) or "phd2" (events only)
     units: str = "pixels"            # what RADistanceRaw/DECDistanceRaw are in: "pixels" or "arcsec"
     guide_scale: float = 1.0         # arcsec per guide pixel, binning included
-    warn: float = 0.80               # total RMS above this -> WARN
-    alert: float = 1.00              # total RMS above this -> ALERT
+    warn: float = 1.00               # total RMS above this -> WARN
+    alert: float = 1.50              # total RMS above this -> ALERT
     hysteresis: float = 0.05         # must fall this far below an edge to leave the band
     persist_s: float = 20.0          # time a new RMS band must hold before it counts
     stopped_grace_s: float = 20.0    # stopped / star lost longer than this -> ALERT
@@ -156,6 +156,7 @@ class RigSettings:
     # Optional dew controller on the rig (arm/dew.py, docs/configuration.md "Dew heaters"): its JSON status URL, or a
     # list tried in order (e.g. a .local name, then its IP address). Read-only.
     dew_url: Optional[object] = None
+    dew_find: bool = True            # no dew_url: link an Automatic Dew Controller found on the network (arm/dewboxes.py)
     dew_poll_s: float = 30.0         # how often it's read
     dew_spread_warn: float = 2.0     # air within this many °C of its dew point...
     dew_full_s: float = 600.0        # ...with a strap at its maximum this long -> WARN dew
@@ -327,6 +328,11 @@ class RigMonitor:
             log.info("[%s] daytime: not connecting to the rig until dusk (day_sleep)", settings.id)
 
     # ------------------------------------------------------------------ input
+
+    def link_dew(self, on: bool, now: float):
+        """A dew box was linked to this rig (or swapped for another, or taken off it): start afresh."""
+        with self.lock:
+            self.dew = DewWatch(self.s, now) if on else None
 
     def set_dew(self, reading: Optional[dict], now: float):
         with self.lock:

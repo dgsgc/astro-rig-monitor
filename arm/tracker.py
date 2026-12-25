@@ -133,6 +133,11 @@ class TrackerMonitor:
 
     # ------------------------------------------------------------------ input
 
+    def link_dew(self, on: bool, now: float):
+        """A dew box was linked to this rig (or swapped for another, or taken off it): start afresh."""
+        with self.lock:
+            self.dew = DewWatch(self.s, now) if on else None
+
     def set_dew(self, reading: Optional[dict], now: float):
         with self.lock:
             if self.dew:

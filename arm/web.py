@@ -9,6 +9,7 @@ The bridge serves it itself (Python's standard library, no extra packages):
   /sub/<rig>.jpg  a preview of the rig's last light frame (N.I.N.A. rigs with nina_url)
   /progress.json  light frames captured per ASIAIR plan target, from the night recordings (arm/progress.py)
   /api/ios/register  the iPhone app hands over its push tokens (arm/live.py; only with [ios])
+  /api/dew/link  which rig a dew box found on the network is on (arm/dewboxes.py)
   /api/relay    which ASIAIRs other tools can reach through this computer, and on which ports (arm/asiair_relay.py)
   /setup        the setup page (arm/setup_web.py): only from this computer unless setup_from_lan
 
@@ -49,6 +50,8 @@ class WebHub:
         self.sky_large: Dict[str, bytes] = {}            # rig -> large jpeg
         self.subs: Dict[str, Tuple[bytes, float]] = {}   # rig -> (last sub's jpeg, frame time)
         self.heartbeat: Optional[dict] = None
+        self.dew_boxes: Optional[dict] = None            # dew boxes on the network (arm/dewboxes.py)
+        self.levels: Optional[dict] = None               # alert levels and suggestions (arm/levels.py)
         self.clients = set()
 
     # Same call as MqttOut.publish, so the hub can sit beside it (see Tee).
@@ -74,6 +77,16 @@ class WebHub:
                 self.latest[(rid, kind)] = payload
         self._send({"t": kind, "rig": rid, "d": payload})
 
+    def set_dew_boxes(self, listing: dict):
+        with self.lock:
+            self.dew_boxes = listing
+        self._send({"t": "dew_boxes", "d": listing})
+
+    def set_levels(self, listing: dict):
+        with self.lock:
+            self.levels = listing
+        self._send({"t": "levels", "d": listing})
+
     def hello(self) -> list:
         """Everything a new browser needs to draw the page straight away."""
         with self.lock:
@@ -81,6 +94,10 @@ class WebHub:
                      "rigs": [{"id": k, "name": v} for k, v in self.rigs.items()]}]
             if self.heartbeat:
                 msgs.append({"t": "heartbeat", "d": self.heartbeat})
+            if self.dew_boxes:
+                msgs.append({"t": "dew_boxes", "d": self.dew_boxes})
+            if self.levels:
+                msgs.append({"t": "levels", "d": self.levels})
             for (rid, kind), d in self.latest.items():
                 msgs.append({"t": kind, "rig": rid, "d": d})
             for rid, (_, at) in self.sky.items():
@@ -204,7 +221,7 @@ def _private(ip: str) -> bool:
 
 def _handler(hub: WebHub, stop: threading.Event, reports_dir: Optional[str], allow_origin: str = "",
              setup=None, setup_only: bool = False, progress_dirs=(), ios=None, command=None, relays=None,
-             planner=()):
+             planner=(), dew=None, levels=None):
     class Handler(BaseHTTPRequestHandler):
         server_version = f"astro-rig-monitor/{__version__}"
         # First run: one request per connection, so a browser can't keep talking to this
@@ -240,6 +257,10 @@ def _handler(hub: WebHub, stop: threading.Event, reports_dir: Optional[str], all
                 return self._ios_register()
             if path.startswith("/api/rig/") and command is not None:
                 return self._rig_command(path)
+            if path == "/api/dew/link" and dew is not None:
+                return self._dew_link()
+            if path == "/api/levels" and levels is not None:
+                return self._levels()
             self.close_connection = True        # the body wasn't read: don't reuse the connection
             self._body(404, "text/plain", b"not found")
 
@@ -335,6 +356,49 @@ def _handler(hub: WebHub, stop: threading.Event, reports_dir: Optional[str], all
             log.info("[%s] %s from the web page or app at %s", parts[3], parts[4], self.client_address[0])
             self._body(200, "application/json", json.dumps({"ok": bool(ok)}).encode())
 
+        def _dew_link(self):
+            """Which rig a dew box is on: {"box": key, "rig": rig id, null for none, "" to go by its name}.
+            Kept by the monitor; nothing goes to the box. Same rules as Arm."""
+            self.close_connection = True
+            if not _private(self.client_address[0]):
+                return self._body(403, "text/plain", b"only from the LAN or Tailscale")
+            if (self.headers.get("Content-Type") or "").split(";")[0].strip() != "application/json":
+                return self._body(415, "text/plain", b"send JSON")
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+                if not 0 < n <= 2048:
+                    raise ValueError("bad length")
+                d = json.loads(self.rfile.read(n))
+                box, rig = d["box"], d["rig"]
+                if not isinstance(box, str) or not (rig is None or isinstance(rig, str)):
+                    raise ValueError("bad request")
+            except (ValueError, TypeError, KeyError):
+                return self._body(400, "application/json", b'{"ok":false,"error":"bad request"}')
+            ok = dew.pick(box, rig)
+            self._body(200 if ok else 404, "application/json", json.dumps({"ok": ok}).encode())
+
+        def _levels(self):
+            """A choice about a rig's alert levels (arm/levels.py, command). Only the monitor's alerting changes;
+            nothing goes to the rig. Same rules as Arm."""
+            self.close_connection = True
+            if not _private(self.client_address[0]):
+                return self._body(403, "text/plain", b"only from the LAN or Tailscale")
+            if (self.headers.get("Content-Type") or "").split(";")[0].strip() != "application/json":
+                return self._body(415, "text/plain", b"send JSON")
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+                if not 0 < n <= 2048:
+                    raise ValueError("bad request")
+                d = json.loads(self.rfile.read(n))
+                if not isinstance(d, dict):
+                    raise ValueError("bad request")
+                levels.command(d)
+            except json.JSONDecodeError:
+                return self._body(400, "application/json", b'{"ok":false,"error":"bad request"}')
+            except ValueError as e:
+                return self._body(400, "application/json", json.dumps({"ok": False, "error": str(e)}).encode())
+            self._body(200, "application/json", b'{"ok":true}')
+
         def _static(self, name: str, ctype: str, cache: str = "no-cache"):
             try:
                 with open(os.path.join(STATIC, name), "rb") as f:
@@ -384,12 +448,12 @@ def _handler(hub: WebHub, stop: threading.Event, reports_dir: Optional[str], all
 class WebServer(threading.Thread):
     def __init__(self, hub: WebHub, host: str, port: int, stop: threading.Event, reports_dir: Optional[str] = None,
                  allow_origin: str = "", setup=None, setup_only: bool = False, progress_dirs=(), ios=None,
-                 command=None, relays=None, planner=()):
+                 command=None, relays=None, planner=(), dew=None, levels=None):
         super().__init__(name="web", daemon=True)
         self.stop_event = stop
         self.httpd = ThreadingHTTPServer((host, port), _handler(hub, stop, reports_dir, allow_origin,
                                                                    setup, setup_only, tuple(progress_dirs), ios,
-                                                                   command, relays, tuple(planner)))
+                                                                   command, relays, tuple(planner), dew, levels))
         self.httpd.daemon_threads = True
         self.host, self.port = host, self.httpd.server_address[1]
         if setup is not None:

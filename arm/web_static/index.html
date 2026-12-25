@@ -93,6 +93,20 @@ body.detail.settings #detail, html body.settings header #skies { display: none; 
 
 .banner { display: none; margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--row-alert); color: var(--red-lt); font-weight: 600; }
 .banner.show { display: block; }
+/* a new dew box: which rig is it on? */
+#dewAsk, #levelAsk { display: grid; gap: 10px; margin: 0 0 12px; }
+#dewAsk[hidden], #levelAsk[hidden], body.detail #dewAsk, body.detail #levelAsk { display: none; }
+.ask { background: var(--row); border: 1px solid var(--green); border-radius: 12px; padding: 12px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.ask p { margin: 0; flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; } .ask b { font-weight: 650; }
+.ask > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.ask button { min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); font-weight: 600; cursor: pointer; }
+.ask button.no { border-color: transparent; background: none; color: var(--text2); font-weight: 500; }
+#dewBoxes .r, #levelRows .r { cursor: default; }
+#levelRows .r { flex-wrap: wrap; }
+#levelRows .acts { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 0 16px; }
+#levelRows button { font: inherit; font-size: 14px; font-weight: 600; min-height: 44px; padding: 8px 14px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+#levelRows button.no { border: 0; padding: 8px 0; margin-right: 14px; background: none; color: var(--text2); font-weight: 500; }
+#dewBoxes select { font: inherit; font-size: 16px; min-height: 44px; max-width: 50%; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--text); }
 
 /* overview */
 #rigs { display: grid; gap: 10px; grid-template-columns: 1fr; }
@@ -355,7 +369,7 @@ html.tab.land .tb .ttrend .tl span:first-child { display: none; }   /* no room: 
 /* sidebar (landscape) */
 html.tab.land body { display: grid; grid-template-columns: 290px minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto auto; column-gap: 24px; }
 html.tab.land body > :not(#side):not(dialog) { grid-column: 2; }
-html.tab.land header { grid-row: 1; } html.tab.land .banner { grid-row: 2; } html.tab.land main { grid-row: 3; }
+html.tab.land header { grid-row: 1; } html.tab.land #notes { grid-row: 2; } html.tab.land main { grid-row: 3; }
 html.tab.land .links { grid-row: 4; } html.tab.land footer { grid-row: 5; }
 html.tab.land body.detail { height: auto; min-height: 100dvh; }
 html.tab.land #side { display: flex; flex-direction: column; gap: 4px; grid-column: 1; grid-row: 1 / -1; align-self: start; position: sticky; top: 8px;
@@ -484,7 +498,7 @@ html.dk body:not(.detail) .rig.rig .tb .big.frac { font-size: calc(var(--dkbig, 
   <div class="status"><span class="dot" id="conn"></span><span id="connText">Connecting…</span></div>
   <button class="ib" id="openSet" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4zM9 14.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 </header>
-<div class="banner" id="banner"></div>
+<div id="notes"><div class="banner" id="banner"></div><div id="dewAsk" hidden></div><div id="levelAsk" hidden></div></div>
 
 <main id="overview"><div id="rigs"></div></main>
 
@@ -514,6 +528,8 @@ html.dk body:not(.detail) .rig.rig .tb .big.frac { font-size: calc(var(--dkbig, 
     <button class="r" id="wake" role="switch" aria-checked="false" hidden><div><b>Keep screen on</b><small>Stops this screen going to sleep while the page is open</small></div><span class="sw"></span></button>
   </div>
   <div id="setReports" hidden><h2>Night reports</h2><div class="rows" id="allReports"></div></div>
+  <div id="setLevels" hidden><h2>Alert levels</h2><div class="rows" id="levelRows"></div></div>
+  <div id="setDew" hidden><h2>Dew boxes</h2><div class="rows" id="dewBoxes"></div></div>
   <div id="setRigs" hidden><h2>Rigs</h2><div class="rows"><a class="r" href="/setup"><div><b>Add rigs or change settings</b><small>Levels, alerts, location and all-sky camera too</small></div><svg class="ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div></div>
 </main>
 <dialog id="skyFull" aria-label="Picture, full screen"><img alt="Full screen"></dialog>
@@ -1089,6 +1105,113 @@ function drawSkies() {
   }
 }
 
+// ---- dew boxes found on the network ----
+let dewBoxes = { boxes: [], rigs: [] };
+const rigName = (id) => (rigs.get(id) || {}).name || id;
+async function linkDew(key, rig, el) {
+  el.disabled = true;
+  try {
+    const res = await fetch("/api/dew/link", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ box: key, rig }) });
+    if (!res.ok) alert(res.status === 403 ? "This works only from your own network or Tailscale." : "Couldn't change it (" + res.status + ").");
+  } catch (e) { alert("Couldn't reach the monitor."); }
+  el.disabled = false;
+  drawDewBoxes();
+}
+function drawDewBoxes() {
+  const { boxes, rigs: free } = dewBoxes, ask = $("dewAsk"), list = $("dewBoxes");
+  const asks = free.length ? boxes.filter((b) => b.how === "ask" && b.online) : [];
+  const twins = boxes.filter((b) => b.how === "twin" && b.online);
+  ask.hidden = !asks.length && !twins.length; ask.textContent = "";
+  for (const b of twins) {
+    const el = document.createElement("div");
+    el.className = "ask";
+    el.innerHTML = `<p>Two dew boxes are called <b>${esc(b.name)}</b>. Rename one on its own page, so each can be put on its rig.</p>`;
+    ask.appendChild(el);
+  }
+  for (const b of asks) {
+    const el = document.createElement("div");
+    el.className = "ask";
+    el.innerHTML = `<p>New dew box found: <b>${esc(b.name)}</b>. Which rig is it on?</p><div></div>`;
+    const add = (text, rig, cls) => {
+      const bt = document.createElement("button");
+      bt.textContent = text; bt.className = cls;
+      bt.addEventListener("click", () => linkDew(b.key, rig, bt));
+      el.lastChild.appendChild(bt);
+    };
+    for (const id of free) add(rigName(id), id, "");
+    add("Not on a rig", null, "no");
+    ask.appendChild(el);
+  }
+  const shown = boxes.filter((b) => b.online || b.how !== "ask");
+  $("setDew").hidden = !shown.length; list.textContent = "";
+  for (const b of shown) {
+    const el = document.createElement("div");
+    el.className = "r";
+    const note = { settings: `On ${rigName(b.rig)}, from the settings file`, name: "Linked by its name", picked: "Picked here", dismissed: "Not on a rig", ask: "Not linked yet", twin: "Two boxes have this name: rename one" }[b.how];
+    el.innerHTML = `<div><b>${esc(b.name)}</b><small>${esc(note)}${b.online ? "" : ". Not on the network now"}</small></div>`;
+    if (b.how !== "settings" && b.how !== "twin" && (free.length || b.how !== "ask")) {
+      const sel = document.createElement("select");
+      sel.setAttribute("aria-label", `Rig for ${b.name}`);
+      const opt = (v, t) => sel.add(new Option(t, v));
+      if (b.how === "ask") opt("ask", "Pick a rig");
+      for (const id of free) opt("rig:" + id, rigName(id));
+      opt("none", "Not on a rig");
+      if (b.how === "picked" || b.how === "dismissed") opt("name", "Forget this choice");
+      sel.value = b.how === "ask" ? "ask" : b.rig ? "rig:" + b.rig : "none";
+      sel.addEventListener("change", () => linkDew(b.key, sel.value === "none" ? null : sel.value === "name" ? "" : sel.value.slice(4), sel));
+      el.appendChild(sel);
+    }
+    list.appendChild(el);
+  }
+}
+
+// ---- alert levels suggested from each rig's own nights ----
+let levels = { rigs: [], need: 3 };
+const pair = (l) => `WARN ${fmt(l.warn)} and ALERT ${fmt(l.alert)}`;
+async function setLevels(body, bt) {
+  bt.disabled = true;
+  try {
+    const res = await fetch("/api/levels", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!res.ok) {
+      const why = await res.json().then((j) => j.error, () => "");
+      alert(res.status === 403 ? "This works only from your own network or Tailscale." : "Couldn't change it" + (why ? ": " + why + "." : " (" + res.status + ")."));
+    }
+  } catch (e) { alert("Couldn't reach the monitor."); }
+  bt.disabled = false;
+}
+function drawLevels() {
+  const ask = $("levelAsk"), list = $("levelRows"), asks = levels.rigs.filter((l) => l.ask);
+  const button = (text, cls, body, sure) => {
+    const bt = document.createElement("button");
+    bt.textContent = text; bt.className = cls;
+    bt.addEventListener("click", () => { if (!sure || confirm(sure)) setLevels(body, bt); });
+    return bt;
+  };
+  const use = (l) => ({ rig: l.id, do: "use", ...l.suggested });
+  ask.hidden = !asks.length; ask.textContent = "";
+  for (const l of asks) {
+    const el = document.createElement("div");
+    el.className = "ask";
+    el.innerHTML = `<p><b>${esc(rigName(l.id))}</b> usually guides at about ${fmt(l.usual)}″. Change it to ${pair(l.suggested)}? Now ${fmt(l.warn)} and ${fmt(l.alert)}.</p><div></div>`;
+    el.lastChild.append(button("Use these", "", use(l)), button("Not now", "no", { rig: l.id, do: "later" }));
+    ask.appendChild(el);
+  }
+  $("setLevels").hidden = !levels.rigs.length; list.textContent = "";
+  for (const l of levels.rigs) {
+    const el = document.createElement("div"), acts = document.createElement("div");
+    el.className = "r"; acts.className = "acts";
+    const why = l.usual === null ? `Suggests levels after ${levels.need} good nights: ${l.nights} so far`
+      : `Usually guides at about ${fmt(l.usual)}″` + (l.suggested ? "" : ", so these suit it");
+    el.innerHTML = `<div><b>${esc(rigName(l.id))}</b><small>${pair(l)}. ${why}.</small></div>`;
+    if (l.suggested) acts.append(button(`Use ${fmt(l.suggested.warn)} and ${fmt(l.suggested.alert)}`, "", use(l)));
+    if (l.accepted) acts.append(button(`Back to ${fmt(l.file.warn)} and ${fmt(l.file.alert)}`, "", { rig: l.id, do: "file" }));
+    if (l.nights) acts.append(button("I've changed equipment", "no", { rig: l.id, do: "new_kit" },
+      `Start again for ${rigName(l.id)}? Its earlier nights won't count towards suggested levels. Its levels and recordings stay as they are.`));
+    if (acts.childNodes.length) el.append(acts);
+    list.appendChild(el);
+  }
+}
+
 // ---- data ----
 function rig(id) { return rigs.get(id); }
 function onMessage(m) {
@@ -1098,6 +1221,8 @@ function onMessage(m) {
     order = m.rigs.map((x) => x.id);
     for (const x of m.rigs) rigs.get(x.id).name = x.name;
     if (order.join() !== known) buildRows();
+    levels = { rigs: [], need: 3 }; drawLevels();
+    dewBoxes = { boxes: [], rigs: [] }; drawDewBoxes();    // sent again after this, if there are any
     $("foot").textContent = `Astro Rig Monitor ${m.version}. Nothing here changes a rig. Arm and Disarm only switch alerts.`;
     const showSetup = () => { $("setRigs").hidden = false; };
     if (["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) showSetup();
@@ -1106,6 +1231,8 @@ function onMessage(m) {
     return;
   }
   if (m.t === "heartbeat") { lastBeat = nowS(); return; }
+  if (m.t === "levels") { levels = m.d; drawLevels(); return; }
+  if (m.t === "dew_boxes") { dewBoxes = m.d; drawDewBoxes(); return; }
   const r = rig(m.rig); if (!r) return;
   switch (m.t) {
     case "state": r.state = m.d; r.rx = nowS(); if (m.d.name) r.name = m.d.name; break;

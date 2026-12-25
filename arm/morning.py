@@ -45,7 +45,7 @@ def night_label(night: str) -> str:
 class MorningReport(threading.Thread):
     def __init__(self, rigs: List[RigSettings], nights_dir: str, reports_dir: str, at: str = "08:00",
                  keep_days: int = 30, stop: Optional[threading.Event] = None,
-                 clock: Callable[[], float] = time.time, archive_dir: str = ""):
+                 clock: Callable[[], float] = time.time, archive_dir: str = "", levels=None):
         super().__init__(name="morning-report", daemon=True)
         self.rigs = rigs
         self.nights_dir, self.reports_dir = nights_dir, reports_dir
@@ -55,6 +55,7 @@ class MorningReport(threading.Thread):
         self.clock = clock
         self.tries = {}            # night -> (count, last attempt)
         self.archive_dir = archive_dir
+        self.levels = levels        # suggested alert levels (arm/levels.py), told about each night
         os.makedirs(self.reports_dir, exist_ok=True)
 
     def due(self) -> Optional[str]:
@@ -82,7 +83,7 @@ class MorningReport(threading.Thread):
         rigs = [(r, os.path.join(self.nights_dir, night, f"{r.id}.jsonl")) for r in self.rigs]
         rigs = [(r, p) for r, p in rigs if os.path.exists(p)]
         try:
-            body, results = build(rigs) if rigs else (None, [])
+            body, results = build(rigs, note=self._levels_note(night)) if rigs else (None, [])
         except ValueError:
             body, results = None, []
         if not results:
@@ -100,6 +101,16 @@ class MorningReport(threading.Thread):
             + f" ({len(a['alerts'])} alerts)" for a in results))
         self._prune()
         return "html"
+
+    def _levels_note(self, night: str):
+        """For build(): counts this night towards a rig's usual guiding, and gives the report's line about its levels."""
+        if not self.levels:
+            return None
+
+        def note(a):
+            self.levels.add_night(a["s"].id, night, a)
+            return self.levels.note(a["s"].id)
+        return note
 
     def _prune(self):
         cutoff = (datetime.fromtimestamp(self.clock()) - timedelta(days=self.keep_days)).strftime("%Y-%m-%d")

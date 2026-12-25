@@ -109,6 +109,10 @@ def _rig(rig_id: str, raw: dict, defaults: dict) -> RigSettings:
                                             merged.get("guide_binning", 1))
     for k in ("guide_pixel_um", "guide_focal_mm", "guide_binning", "enabled"):
         merged.pop(k, None)
+    if "warn" in merged and "alert" not in merged:        # one level given: the other keeps the usual 1.5x
+        merged["alert"] = round(merged["warn"] * 1.5, 2)
+    elif "alert" in merged and "warn" not in merged:
+        merged["warn"] = round(merged["alert"] / 1.5, 2)
     known = {f.name for f in dataclasses.fields(RigSettings)}
     unknown = set(merged) - known
     if unknown:

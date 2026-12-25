@@ -8,6 +8,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import urllib.error
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -1263,6 +1264,20 @@ class NightReports(unittest.TestCase):
         self.assertIn("Refractor", page)
         self.assertIn('href="../"', page)                   # back to the monitor
         self.assertIsNone(self.morning(datetime(2026, 11, 13, 9, 0).timestamp()).run_once())   # e.g. after a restart
+
+    def test_report_counts_the_night_and_suggests_levels(self):
+        from datetime import datetime
+        from arm.levels import Levels
+        self.record_night()
+        m = self.morning(datetime(2026, 11, 13, 8, 1).timestamp())
+        lv = m.levels = Levels({"refractor": RigMonitor(m.rigs[0], 0)}, None)
+        for night in ("2026-11-09", "2026-11-10", "2026-11-11"):
+            lv.add_night("refractor", night, {"median": 0.75, "per_min": [None] * 100})
+        with mock.patch("arm.levels.NIGHT_MINUTES", 1):       # the recording here is short
+            self.assertEqual(m.run_once(), "html")
+        self.assertIn("2026-11-12", lv.data["refractor"]["nights"])
+        with open(os.path.join(self.reports, "guiding-night-2026-11-12.html"), encoding="utf-8") as f:
+            self.assertIn("WARN 1.20 and ALERT 1.80 would suit it better", f.read())
 
     def test_night_without_guiding_is_marked_not_retried(self):
         from datetime import datetime

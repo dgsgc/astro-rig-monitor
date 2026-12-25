@@ -328,6 +328,10 @@ class SetupService:
         if mode == "new" and os.path.exists(self.path):
             backup = f"{self.path}.bak-{time.strftime('%Y%m%d-%H%M%S')}"
             os.replace(self.path, backup)
+            from .levels import levels_path
+            kept = levels_path(self.path)           # levels accepted for the old rigs mustn't reach the new ones
+            if os.path.exists(kept):
+                os.replace(kept, f"{kept}.bak-{time.strftime('%Y%m%d-%H%M%S')}")
         os.replace(tmp, self.path)
         log.info("setup page saved %s (%s, %d rig(s))", self.path, mode, len(rigs))
         if self.on_saved:

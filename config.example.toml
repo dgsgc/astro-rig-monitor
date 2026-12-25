@@ -55,8 +55,8 @@ keep_days = 30                # recordings and reports older than this are delet
 # Applied to every rig unless the rig sets its own value. Defaults shown.
 [defaults]
 port = 4400                 # ASIAIR and PHD2 both send guiding events on 4400
-warn = 0.80                 # total RMS (arcsec) above this -> WARN
-alert = 1.20                # total RMS (arcsec) above this -> ALERT
+warn = 1.00                 # total RMS (arcsec) above this -> WARN
+alert = 1.50                # total RMS (arcsec) above this -> ALERT
 hysteresis = 0.05           # must fall this far below an edge to leave a band
 persist_s = 20              # a new RMS band must hold this long (one bad frame never alerts)
 stopped_grace_s = 20        # guiding stopped / star lost longer than this -> ALERT
@@ -97,7 +97,8 @@ warn = 1.00
 alert = 1.50
 # sky_image_url = "http://allsky.local/current/tmp/image.jpg"   # all-sky camera image, fetched every sky_every_s
 # sky_every_s = 120
-# dew_url = ["http://dew-rig.local/api/status", "http://192.168.1.50/api/status"]   # dew heater controller (docs/configuration.md#dew-heaters)
+# dew_url = ["http://dew-rig.local/api/status", "http://192.168.1.50/api/status"]   # dew heater controller (docs/configuration.md#dew-heaters);
+#   not needed for an Automatic Dew Controller, which is found by itself (dew_find = false turns that off)
 
 # PHD2 run by NINA, e.g. at a remote observatory over Tailscale. PHD2 reports pixels, so give the
 # guide scale: guide_scale in arcsec/px, or guide_pixel_um + guide_focal_mm (+ guide_binning).

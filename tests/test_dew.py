@@ -9,7 +9,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from arm.dew import DewFinder, DewReader, DewWatch, dew_urls, match_box, parse_status  # noqa: E402
+from arm.dew import DewReader, DewWatch, dew_urls, parse_status  # noqa: E402
 from arm.monitor import RigMonitor, RigSettings  # noqa: E402
 
 
@@ -39,6 +39,8 @@ class ParseTests(unittest.TestCase):
         self.assertIsNone(r["spread"])
         self.assertEqual(len(r["ch"]), 1)
         self.assertIsNone(r["ch"][0]["duty"])
+        r = parse_status({"t": float("nan"), "spread": float("inf"), "rh": 10 ** 400, "ch": [{"duty": float("nan")}]})
+        self.assertEqual((r["t"], r["spread"], r["rh"], r["ch"][0]["duty"]), (None, None, None, None))
 
     def test_urls(self):
         self.assertEqual(dew_urls(None), [])
@@ -134,57 +136,6 @@ class WatchTests(unittest.TestCase):
         self.assertEqual((p["age"], p["spread"], p["duty"], p["rh"]), (10, 3.0, 35, 80.0))
         self.assertEqual(p["ch"], [{"name": "Secondary", "duty": 35, "mode": "Auto"}])
         self.assertFalse(p["warn"])
-
-
-class FindTests(unittest.TestCase):
-    BOXES = {"refractor": "http://192.168.1.60/api/status", "dew-rc8": "http://192.168.1.61/api/status"}
-
-    def test_match_by_rig_id_or_name(self):
-        self.assertEqual(match_box(self.BOXES, "refractor"), "http://192.168.1.60/api/status")
-        self.assertEqual(match_box(self.BOXES, "rig3", "RC8"), "http://192.168.1.61/api/status")
-        self.assertIsNone(match_box(self.BOXES, "newtonian", "Newtonian"))
-        self.assertEqual(match_box({"dew-Newtonian": "u"}, "newtonian"), "u")
-
-    def test_finder_looks_again_only_now_and_then(self):
-        calls = []
-        f = DewFinder(browse=lambda: calls.append(1) or dict(self.BOXES))
-        self.assertEqual(f.find(0), self.BOXES)
-        f.find(100)
-        f.find(100, again=True)                     # a box stopped answering: look again (once a minute at most)
-        f.find(130, again=True)
-        f.find(800)
-        self.assertEqual(len(calls), 3)
-
-    def test_finder_without_zeroconf(self):
-        def browse():
-            raise ImportError("no zeroconf")
-        self.assertEqual(DewFinder(browse=browse).find(0), {})
-
-    def test_reader_uses_the_found_box(self):
-        srv = http.server.HTTPServer(("127.0.0.1", 0), _BoxHandler)
-        threading.Thread(target=srv.serve_forever, daemon=True).start()
-        try:
-            url = f"http://127.0.0.1:{srv.server_port}/api/status"
-            m = RigMonitor(RigSettings(id="rig3", name="RC8", host="h", dew_url="auto"), 0)
-            r = DewReader(m, threading.Event(), finder=DewFinder(browse=lambda: {"dew-rc8": url}))
-            self.assertEqual(r._fetch()["name"], "dew-test")
-            r2 = DewReader(RigMonitor(RigSettings(id="newtonian", host="h", dew_url="auto"), 0), threading.Event(),
-                           finder=DewFinder(browse=lambda: {"dew-rc8": url}))
-            self.assertIsNone(r2._fetch())
-        finally:
-            srv.shutdown()
-
-
-class _BoxHandler(http.server.BaseHTTPRequestHandler):
-    def do_GET(self):
-        body = json.dumps(status()).encode()
-        self.send_response(200)
-        self.send_header("Content-Type", "application/json")
-        self.end_headers()
-        self.wfile.write(body)
-
-    def log_message(self, *a):
-        pass
 
 
 class MonitorTests(unittest.TestCase):

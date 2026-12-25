@@ -14,6 +14,8 @@ from . import __version__
 from .armstate import ArmSaver, arm_path, restore as restore_armed, save as save_armed
 from .config import load
 from .dew import DewReader
+from .dewboxes import DewBoxes, Finder, boxes_path
+from .levels import Levels, levels_path
 from .nina import NinaReader
 from .monitor import RigMonitor
 from .morning import MorningReport
@@ -72,6 +74,7 @@ def main(argv=None):
 
     now = time.time()
     monitors = {r.id: (TrackerMonitor if r.dialect == "tracker" else RigMonitor)(r, now) for r in cfg.rigs}
+    levels = Levels(monitors, None if args.dry_run else levels_path(args.config))    # levels accepted on the web page
     armed_file = None if args.dry_run else arm_path(args.config)
     if armed_file:
         restore_armed(armed_file, monitors, now)      # rigs armed before a quick restart stay armed
@@ -96,7 +99,7 @@ def main(argv=None):
     if rep.enabled:
         recorder = NightRecorder(rep.nights_dir, rep.keep_days)
         MorningReport(cfg.rigs, rep.nights_dir, rep.reports_dir, rep.at, rep.keep_days, stop,
-                      archive_dir=rep.archive_dir).start()
+                      archive_dir=rep.archive_dir, levels=levels).start()
         log.info("night reports: recording to %s, report each morning after %s", rep.nights_dir, rep.at)
     live = None
     if cfg.ios.enabled:
@@ -123,6 +126,7 @@ def main(argv=None):
             log.error("iPhone Live Activity not started: %s", e)
         if not cfg.web.enabled:
             log.warning("[ios] needs [web]: the iPhone app registers through the web page's server")
+    boxes = DewBoxes(cfg.rigs, None if args.dry_run else boxes_path(args.config))
     relays = Running()          # ASIAIR relays that started (arm/asiair_relay.py), for GET /api/relay
     web = hub = None
     if cfg.web.enabled:
@@ -135,8 +139,10 @@ def main(argv=None):
                             ios=live,
                             command=lambda rid, action: monitors[rid].command(action, time.time())
                             if rid in monitors else None,
-                            relays=relays, planner=planner_rigs(cfg.rigs))
+                            relays=relays, planner=planner_rigs(cfg.rigs), dew=boxes, levels=levels)
             web.start()
+            boxes.attach(hub.set_dew_boxes)
+            levels.attach(hub.set_levels)
             listeners.append(hub)
             if cfg.web.announce and cfg.web.host not in ("127.0.0.1", "localhost", "::1"):
                 from .bonjour import Announcer
@@ -153,8 +159,8 @@ def main(argv=None):
             signal.signal(getattr(signal, sig), lambda *_: stop.set())
 
     for m in monitors.values():
-        if m.s.dew_url:
-            DewReader(m, stop, recorder).start()
+        if m.s.dew_url or m.s.dew_find:
+            DewReader(m, stop, recorder, boxes=boxes).start()
         if m.s.nina_url:
             log.info("[%s] also reading N.I.N.A.'s Advanced API at %s (read-only)", m.s.id, m.s.nina_url)
             if m.s.ts_url:
@@ -179,6 +185,9 @@ def main(argv=None):
         if m.s.app_port:
             log.info("[%s] also reading the ASIAIR app port %s (unofficial, read-only)", m.s.id, m.s.app_port)
             RigReader(m, stop, recorder, app=True).start()
+
+    if boxes.open:
+        Finder(boxes, stop).start()
 
     sky = {r.id: SkyFetcher(r.id, r.sky_image_url, r.sky_every_s, r.sky_stretch, stop,
                             on_web=hub.set_sky_large if web else None, name=r.sky_name)

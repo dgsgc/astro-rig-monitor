@@ -8,10 +8,8 @@ and the spread is still falling (lower than it was `dew_full_s` ago); straps at 
 holding the spread steady are doing their job. A dew controller that can't be reached is
 shown as offline, never as a fault: it isn't needed for guiding, and some boxes have weak WiFi.
 
-`dew_url = "auto"` (alone or in the list) finds the box on the network: Automatic Dew
-Controller firmware 2.12 and later announces itself over Bonjour (_http._tcp with TXT adc=<fw>),
-and the box whose name is the rig's id or name (with or without "adc-" or "dew-" in front)
-is used. Needs the zeroconf package (in the Mac and Windows apps and the Docker image).
+Without a `dew_url` (or with "auto" in it) the box is found on the network and linked to its rig
+by arm/dewboxes.py.
 
 The JSON it reads (see docs/configuration.md, "Dew heaters"), every field optional:
     {"name": "...", "state": "OK", "t": 3.1, "rh": 88.0, "dp": 1.4, "spread": 1.7,
@@ -22,11 +20,12 @@ Pure logic in DewWatch (takes `now`, for tests); DewReader is the polling thread
 
 import json
 import logging
+import math
 import threading
 import time
 import urllib.request
 from collections import deque
-from typing import Dict, List, Optional
+from typing import List, Optional
 
 from .stats import r2
 
@@ -34,11 +33,17 @@ log = logging.getLogger("arm.dew")
 
 AUTO = "auto"
 FALL_C = 0.1                # the spread must be at least this much lower than dew_full_s ago
-FIND_AGAIN_S = 600.0        # look for dew boxes on the network again this often
 
 
 def _num(v) -> Optional[float]:
-    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+    """A plain number, or None. NaN and infinity too: they'd make the web page's messages invalid JSON."""
+    if not isinstance(v, (int, float)) or isinstance(v, bool):
+        return None
+    try:
+        v = float(v)
+    except OverflowError:
+        return None
+    return v if math.isfinite(v) else None
 
 
 def dew_urls(setting) -> List[str]:
@@ -52,106 +57,26 @@ def dew_urls(setting) -> List[str]:
     return urls
 
 
-def _box_keys(name: str) -> set:
-    n = (name or "").strip().lower()
-    keys = {n}
-    for prefix in ("adc-", "dew-", "adc_", "dew_"):
-        if n.startswith(prefix):
-            keys.add(n[len(prefix):])
-    return {k for k in keys if k}
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):
+        return None                 # the redirect then raises HTTPError, an OSError
 
 
-def match_box(boxes: Dict[str, str], rig_id: str, rig_name: str = "") -> Optional[str]:
-    """The status URL of the box named after the rig (its id or name, "adc-"/"dew-" in front or not)."""
-    want = {k for k in (rig_id.lower(), (rig_name or "").lower()) if k}
-    for name, url in sorted(boxes.items()):
-        if _box_keys(name) & want:
-            return url
-    return None
+_direct = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect)
 
 
-class DewFinder:
-    """Automatic Dew Controller boxes on the network (Bonjour _http._tcp with TXT adc=...):
-    box name (from its own /api/status) -> status URL. Shared by every rig; looked for at most
-    every FIND_AGAIN_S, or sooner when asked to after a box stopped answering."""
-
-    def __init__(self, browse=None):
-        self.lock = threading.Lock()
-        self.boxes: Dict[str, str] = {}
-        self.at: Optional[float] = None
-        self._browse = browse or browse_adc
-        self._said_missing = False
-
-    def find(self, now: float, again: bool = False) -> Dict[str, str]:
-        with self.lock:
-            if self.at is None or now - self.at >= FIND_AGAIN_S or (again and now - self.at >= 60):
-                try:
-                    self.boxes = self._browse()
-                except ImportError:
-                    if not self._said_missing:
-                        log.warning("dew_url = \"auto\" needs the zeroconf package (pip install zeroconf)")
-                        self._said_missing = True
-                    self.boxes = {}
-                except Exception as e:          # a network hiccup: keep what was found before
-                    log.debug("dew box search: %s", e)
-                self.at = now
-            return dict(self.boxes)
+def get_found(url: str) -> dict:
+    """The status of a box found on the network: that address only, wherever it tries to send us."""
+    return get_json(url, opener=_direct.open)
 
 
-def _get_json(url: str, timeout: float = 6) -> dict:
+def get_json(url: str, timeout: float = 6, opener=urllib.request.urlopen) -> dict:
     req = urllib.request.Request(url, headers={"User-Agent": "astro-rig-monitor"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    with opener(req, timeout=timeout) as r:
         st = json.loads(r.read(200_000).decode("utf-8", errors="replace"))
     if not isinstance(st, dict):
         raise ValueError("not a JSON object")
     return st
-
-
-def browse_adc(wait_s: float = 3.0) -> Dict[str, str]:
-    """Look for dew boxes over Bonjour for wait_s, then ask each its name. Read-only."""
-    from zeroconf import ServiceBrowser, ServiceListener, Zeroconf
-    kind = "_http._tcp.local."
-    found: List[str] = []
-
-    class Listener(ServiceListener):
-        def add_service(self, zc, type_, name):
-            found.append(name)
-
-        def update_service(self, zc, type_, name):
-            pass
-
-        def remove_service(self, zc, type_, name):
-            pass
-
-    zc = Zeroconf()
-    try:
-        ServiceBrowser(zc, kind, Listener())
-        time.sleep(wait_s)
-        urls = []
-        for name in list(dict.fromkeys(found)):
-            info = zc.get_service_info(kind, name, timeout=2000)
-            if not info or b"adc" not in (info.properties or {}):
-                continue
-            addrs = [a for a in info.parsed_addresses() if ":" not in a]     # IPv4
-            if addrs:
-                port = "" if info.port in (80, None) else f":{info.port}"
-                urls.append(f"http://{addrs[0]}{port}/api/status")
-    finally:
-        zc.close()
-    boxes = {}
-    for url in urls:
-        try:
-            name = str(_get_json(url).get("name") or "").strip()
-        except (OSError, ValueError):
-            continue
-        if name:
-            boxes[name] = url
-    if boxes:
-        log.info("dew boxes on the network: %s", ", ".join(f"{n} ({u.split('/')[2]})" for n, u in sorted(boxes.items())))
-    return boxes
-
-
-FINDER = DewFinder()
 
 
 def parse_status(st: dict) -> dict:
@@ -249,55 +174,89 @@ class DewWatch:
 
 
 class DewReader(threading.Thread):
-    """Polls the dew controller. GET only: nothing is ever sent to it."""
+    """Polls the rig's dew controller: the one in its settings, or the one linked to it on the
+    network (boxes, arm/dewboxes.py). GET only: nothing is ever sent to it."""
 
-    def __init__(self, monitor, stop: threading.Event, recorder=None, finder=None):
+    def __init__(self, monitor, stop: threading.Event, recorder=None, boxes=None):
         super().__init__(name=f"dew-{monitor.s.id}", daemon=True)
         self.m = monitor
         self.stop = stop
         self.rec = recorder
-        self.urls = dew_urls(monitor.s.dew_url)
-        self.finder = finder or FINDER
-        self._found = None
+        self.boxes = boxes
+        self.urls = dew_urls(monitor.s.dew_url) or [AUTO]
+        self.wake = threading.Event()        # set when the rig's link changes: read it straight away
+        self._linked = None
         self._was_online = None
-
-    def _resolve(self, url: str, failed: bool) -> Optional[str]:
-        if url != AUTO:
-            return url
-        boxes = self.finder.find(time.time(), again=failed)
-        got = match_box(boxes, self.m.s.id, self.m.s.name)
-        if got != self._found:
-            if got:
-                log.info("[%s] dew box found on the network: %s", self.m.s.id, got)
-            self._found = got
-        return got
+        if boxes is not None:
+            boxes.listen(monitor.s.id, self.wake.set)
 
     def _fetch(self) -> Optional[dict]:
-        failed = self._was_online is False
+        rid = self.m.s.id
         for i, entry in enumerate(self.urls):
-            url = self._resolve(entry, failed)
-            if not url:
-                continue
+            box = None
+            if entry == AUTO:
+                box = self.boxes.box_for(rid) if self.boxes else None
+                if not box:
+                    continue
             try:
-                st = _get_json(url)
-                if i:                      # the one that answered goes first next time
-                    self.urls.insert(0, self.urls.pop(i))
-                return st
+                st = get_found(box.url) if box else get_json(entry)
             except (OSError, ValueError) as e:
-                log.debug("[%s] dew %s: %s", self.m.s.id, url, e)
-                failed = True
+                log.debug("[%s] dew %s: %s", rid, box.url if box else entry, e)
+                if box:
+                    self.boxes.check(box)      # it may have a new address
+                continue
+            if box:
+                if not box.same(st):           # another box has that address now
+                    self.boxes.check(box)
+                    continue
+            else:
+                if self.boxes:                 # this box is spoken for: never ask about it
+                    self.boxes.claim(rid, st)
+                if i:                          # the one that answered goes first next time
+                    self.urls.insert(0, self.urls.pop(i))
+            return st
         return None
+
+    def _follow_link(self, now: float):
+        """A rig with no dew_url shows dew only while a box is linked to it; a new box starts afresh."""
+        if self.boxes is None or AUTO not in self.urls:
+            return
+        linked = self.boxes.link_of(self.m.s.id)
+        if linked != self._linked:
+            if self.rec and self._was_online:
+                self.rec.dew(self.m.s.id, None, now)       # the old box's readings end here
+            self._was_online = None
+            self._linked = linked
+            self.urls = dew_urls(self.m.s.dew_url) or [AUTO]
+            self.m.link_dew(bool(linked or self.m.s.dew_url), now)
+
+    def step(self):
+        self._follow_link(time.time())
+        if self.m.dew is None:
+            return
+        linked = self._linked
+        st = self._fetch()
+        now = time.time()
+        if self.boxes is not None and AUTO in self.urls and self.boxes.link_of(self.m.s.id) != linked:
+            self.wake.set()                    # changed while reading: that reading isn't this link's
+            return
+        reading = parse_status(st) if st is not None else None
+        self.m.set_dew(reading, now)
+        online = reading is not None
+        if online != self._was_online:
+            log.info("[%s] dew controller %s", self.m.s.id, "reachable" if online else "not reachable")
+        if self.rec and (online or self._was_online):
+            self.rec.dew(self.m.s.id, reading, now)   # None marks the start of a gap
+        self._was_online = online
 
     def run(self):
         while not self.stop.is_set():
-            st = self._fetch()
-            now = time.time()
-            reading = parse_status(st) if st is not None else None
-            self.m.set_dew(reading, now)
-            online = reading is not None
-            if online != self._was_online:
-                log.info("[%s] dew controller %s", self.m.s.id, "reachable" if online else "not reachable")
-            if self.rec and (online or self._was_online):
-                self.rec.dew(self.m.s.id, reading, now)   # None marks the start of a gap
-            self._was_online = online
-            self.stop.wait(self.m.s.dew_poll_s)
+            self.wake.clear()
+            try:
+                self.step()
+            except Exception:                  # odd data from a box mustn't end the reading for the night
+                log.exception("[%s] dew", self.m.s.id)
+            if self.boxes is None:
+                self.stop.wait(self.m.s.dew_poll_s)
+            else:
+                self.wake.wait(self.m.s.dew_poll_s)

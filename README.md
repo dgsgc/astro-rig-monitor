@@ -34,8 +34,8 @@ Run it on a computer that stays on through the night, on the same network as you
 Then the setup page opens: **[Getting started](docs/getting-started.md)** walks you through it with pictures. In short:
 
 1. **Add each rig:** its address, then **Listen to detect its settings** while it's guiding; it fills in the rest.
-2. **Set its levels:** WARN and ALERT in total RMS. A good start is WARN at half your imaging pixel scale, but
-   between 0.8″ and 1.0″, and ALERT at 1.5 times WARN; adjust after the first morning report.
+2. **Set its levels:** WARN and ALERT in total RMS. 1.00″ and 1.50″ suit most rigs. After three good nights the
+   monitor suggests levels to match how each rig guides.
 3. **Phone alerts:** on an iPhone, tick **Use the Astro Rig Monitor iPhone app**. On other phones, subscribe to the
    topic the page gives you in the free [ntfy](https://ntfy.sh) app, or use a Discord channel.
 4. **Open a viewer:** the [iPhone and iPad app](https://apps.apple.com/app/astro-rig-monitor/id6844165907) finds the monitor on your home Wi-Fi (or scan the QR code from

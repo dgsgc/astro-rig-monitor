@@ -474,6 +474,8 @@ def rig_section(a, T0, T1):
     note = ""
     if worst and best and worst[4] > 1.4 * best[4] and worst[4] > s.warn * 0.8:
         note = f'<p class="aside">The {worst[0]:%H}:00 hour was the roughest, with a typical {worst[4]:.2f}″ and its worst minute at {worst[5]:.2f}″.</p>'
+    if a.get("levels_note"):
+        note += f'<p class="aside">{html.escape(a["levels_note"])}</p>'
 
     return f"""
 <section class="rig" id="{html.escape(s.id)}">
@@ -689,9 +691,9 @@ def night_title(results) -> str:
     return f"{start.day} {start:%b} – {nxt.day} {nxt:%b %Y}"
 
 
-def build(rigs: List[Tuple[RigSettings, str]], title: Optional[str] = None) -> Tuple[str, list]:
+def build(rigs: List[Tuple[RigSettings, str]], title: Optional[str] = None, note=None) -> Tuple[str, list]:
     """HTML page (a fragment: no <html>/<body>) and the per-rig analysis, for rigs that guided
-    (or, for trackers, ran)."""
+    (or, for trackers, ran). `note(analysis)` may give a line about a guided rig's levels."""
     from .tracker_report import analyse_tracker
     results = []
     for s, path in rigs:
@@ -701,6 +703,8 @@ def build(rigs: List[Tuple[RigSettings, str]], title: Optional[str] = None) -> T
             continue
         if a["frames"] or a.get("runs"):
             results.append(a)
+    for a in results:
+        a["levels_note"] = note(a) if note and a.get("kind") != "tracker" else None
     if not results:
         raise ValueError("no guide frames or tracker runs in any of the recordings")
     return page(results, title or night_title(results)), results
