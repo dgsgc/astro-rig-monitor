@@ -28,6 +28,7 @@ h2 { font-size: 12.5px; font-weight: 700; letter-spacing: .08em; text-transform:
 h1 { display: flex; align-items: center; gap: 10px; }
 h1 .logo { width: 22px; height: 22px; flex: none; color: var(--green); }
 p { margin: 6px 0; }
+.path { overflow-wrap: anywhere; }
 .lead { color: var(--text2); margin-bottom: 18px; }
 .hint { color: var(--muted); font-size: 13px; }
 section, .rig { background: var(--row); border-radius: 12px; padding: 16px; margin: 0 0 14px; }
@@ -163,7 +164,7 @@ a { color: var(--accent); }
 
   <section id="done" hidden>
     <h2>Saved</h2>
-    <p id="doneText"></p>
+    <p id="doneText" class="path"></p>
     <p id="doneLink" class="hint">The monitor is restarting with the new settings…</p>
   </section>
 </main>
@@ -332,7 +333,9 @@ async function listen(el, q, show) {
           : ". It reports pixels: enter the guide scale below (PHD2 didn't say what it is; a camera may not be connected).";
     } else if (f.dialect === "asiair") {
       q("units").value = "arcsec";
-      text += ". Couldn't tell arcsec from pixels without guiding frames; most ASIAIRs report arcsec.";
+      text += f.ratio     // about 1: pixels, or arcsec at about 1"/px
+        ? ". Arcsec and pixels look the same on this rig, so it's set to arcsec, as on most ASIAIRs. If the RMS doesn't match the ASIAIR app, change it to pixels."
+        : ". That's not enough guiding to tell arcsec from pixels, so it's set to arcsec, as on most ASIAIRs. Listen again while it's guiding to check.";
     }
     if (f.guide_scale && (f.scale_from === "phd2" || !q("scale").value)) q("scale").value = f.guide_scale;
     out.className = "found good";

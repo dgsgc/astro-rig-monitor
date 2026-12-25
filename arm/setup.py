@@ -196,8 +196,9 @@ def ask_rig(a: Asker, taken: List[str], probe=listen, sky_default: Optional[str]
     if units == "arcsec":
         a.say(f"  It reports guiding in arcsec (guide scale about {scale}\"/px). Nothing more needed.")
     elif dialect == "asiair" and not units:
-        a.say("  Couldn't tell whether this ASIAIR reports arcsec or pixels (needs guiding frames,"
-              " or the guide scale is close to 1\"/px). Most ASIAIRs report arcsec.")
+        a.say("  " + ("Arcsec and pixels look the same on this rig." if found.get("ratio") else
+                      "Couldn't tell whether this ASIAIR reports arcsec or pixels without more guiding frames.")
+              + " Most ASIAIRs report arcsec.")
         units = "arcsec" if a.yes("Use arcsec?") else "pixels"
     else:
         units = units or "pixels"
