@@ -8,8 +8,12 @@ push service (arm/apns.py), so the phone can be anywhere.
   (push-to-start, iOS 17.2+). When every rig is disarmed (plan finished, dawn) it ends it.
 - Each guiding rig's row carries its last 10 minutes of total RMS (from its trend message) and its
   alert level, for a small graph on the phone; the payload stays well under Apple's 4 KB.
+- Each activity the monitor starts has its own channel (Apple's broadcast pushes): the start push names
+  it, the phone subscribes by itself and the updates go to the channel, so the phone needn't reach the
+  monitor, and a phone that's away from home gets them too. If a channel can't be made, the monitor falls
+  back to the activity's own token, which the app can only hand over on the monitor's network.
 - iOS ends an activity after 8 hours, so the monitor ends it and starts a fresh one before that.
-- Routine updates go at low priority, at most one a minute and only when something shown
+- Routine updates go at low priority, at most one every 2 minutes and only when something shown
   changes; a rig rising to WARN or ALERT goes straight away at high priority, with an alert
   (a banner) on ALERT, and on WARN only if the phone's alerts or `[ios] sound` ask for WARN.
   Every few minutes a quiet refresh moves the "stale" time on, so if the monitor stops, the
@@ -47,10 +51,15 @@ STATE_LABEL = {"guiding": "Guiding", "dithering": "Dithering", "settling": "Sett
 RANK = {"idle": 0, "ok": 1, "warn": 2, "alert": 3, "fault": 3}
 STALE_S = 30            # same as the web page: no update for 30 s = "no data"
 STEP_S = 5
-MIN_GAP_S = 60          # routine updates at most this often
+MIN_GAP_S = 120         # routine updates at most this often (the push relay can ask for longer)
+RETRY_S = 15            # an update that was refused is tried again after this, then twice as long each time ...
+RETRY_MAX_S = 900       # ... up to this
+CHANNEL_KEEP_S = 9 * 3600   # an ended activity's channel is deleted after this (a phone that was off still gets the end)
+CHANNEL_GONE = ("BadChannelId", "ChannelNotRegistered", "InvalidChannelId")
 REFRESH_S = 300         # quiet refresh, so the stale time keeps moving on
 STALE_AFTER_S = 900     # the phone greys the figures if nothing arrives for this long
 START_WAIT_S = 900      # a push-to-start that hasn't reported its token by then is tried again
+CONFIRM_S = 120         # a start may take this long to show up on the phone
 START_TRIES = 2         # ...this many starts in all, until the phone is heard from or every rig is disarmed
 END_TRIES = 5           # an older activity that can't be ended is given up after this many goes
 KEEP_OLD = 20           # replaced and ended activities remembered per phone
@@ -145,6 +154,12 @@ class LiveActivities:
         self.beat_ts = 0.0
         self.path = settings.devices_file
         self.devices: Dict[str, dict] = self._load()
+        for d in self.devices.values():
+            if not d.get("channels"):           # saved by 1.0.9 or earlier: its failed starts don't count
+                d["channels"] = True
+                if not d.get("activity"):
+                    d.pop("starts", None)
+                    d.pop("pending_start", None)
         for dev in sorted(self.devices, key=lambda k: -(self.devices[k].get("seen") or 0)):
             if dev in self.devices:
                 self._one_entry(dev)          # the one heard from last stays
@@ -174,7 +189,8 @@ class LiveActivities:
         env = "development" if body.get("env") == "development" else "production"
         now = self.clock()
         with self.lock:
-            d = self.devices.setdefault(dev, {"name": "", "env": env, "start_token": None, "activity": None})
+            d = self.devices.setdefault(dev, {"name": "", "env": env, "start_token": None, "activity": None,
+                                              "channels": True})
             d["env"] = env
             d["name"] = str(body.get("name") or d.get("name") or "")[:60]
             d["seen"] = now
@@ -185,10 +201,13 @@ class LiveActivities:
             self._one_entry(dev)
             if isinstance(body.get("active"), list):
                 d.pop("starts", None)           # the app is open: it can be started again
+                body = {**body, "active": [str(a)[:64] for a in body["active"]]}
+                self._name_channel_activity(d, body["active"], now)
             old = next((o for o in d.get("old", []) if o["id"] == str(body.get("activity_id") or "")[:64]), None)
             if old and body.get("activity_token"):
                 old["token"] = str(body["activity_token"])[:200]      # replaced or ended: only good for ending it
-            elif body.get("activity_id") and body.get("activity_token"):
+            elif body.get("activity_id") and body.get("activity_token") \
+                    and not ((d.get("activity") or {}).get("channel") and not body.get("by_hand")):
                 act = d.get("activity") or {}
                 if act.get("id") != str(body["activity_id"])[:64]:
                     self._retire(d, act)
@@ -205,7 +224,8 @@ class LiveActivities:
                     and d["activity"].get("id") not in body["active"]:
                 log.info("iPhone %s: Live Activity %s has gone from the phone", d["name"] or dev[:8],
                          d["activity"].get("id", "")[:8])
-                self._retire(d, d["activity"], ended=True)
+                # with a channel it's ended as well: the app doesn't list a panel that has gone stale
+                self._retire(d, d["activity"], ended=not d["activity"].get("channel"))
                 d["activity"] = None            # e.g. the app was reinstalled: start a fresh one
                 d.pop("pending_start", None)
             if body.get("alerts") in ("off", "alert", "warn"):
@@ -222,7 +242,23 @@ class LiveActivities:
         """Remember an activity that's no longer the phone's current one; step() ends it unless it already has."""
         if act.get("id"):
             d["old"] = [o for o in d.get("old", []) if o["id"] != act["id"]][-(KEEP_OLD - 1):]
-            d["old"].append({"id": act["id"], "token": None if ended else act.get("token"), "done": ended})
+            o = {"id": act["id"], "token": None if ended else act.get("token"), "done": ended}
+            if act.get("channel"):
+                o.update(channel=act["channel"], delete_at=self.clock() + CHANNEL_KEEP_S)
+            d["old"].append(o)
+
+    def _name_channel_activity(self, d: dict, active: List[str], now: float):
+        """The app lists the activities on the phone. One started with a channel hands over no token, so this
+        is where its real id is learned (until then it goes by its channel), or that it isn't there any more."""
+        act = d.get("activity") or {}
+        if not act.get("channel") or act["id"] != act["channel"]:
+            return
+        known = {o["id"] for o in d.get("old", [])}
+        new = [a for a in active if a not in known]
+        if len(new) == 1:
+            act["id"] = new[0]
+        elif new or now - act["started"] < CONFIRM_S:
+            active.append(act["id"])            # can't tell which it is, or it's still on its way: leave it be
 
     def _one_entry(self, dev: str):
         """Take in any other entry with one of this one's tokens: the same phone under an earlier device id."""
@@ -271,7 +307,7 @@ class LiveActivities:
                 d.pop("starts", None)
             act = d.get("activity")
             shown = pick(armed if (act is None or act.get("auto", True)) else all_rows, self.s.rows)
-            if act and act.get("token"):
+            if act and (act.get("token") or act.get("channel")):
                 if act.get("auto", True) and not armed:
                     self._end(dev, d, act, shown or pick(all_rows, self.s.rows), now)
                 elif now - act["started"] > self.s.restart_h * 3600 and armed:
@@ -287,6 +323,12 @@ class LiveActivities:
             self._save()
 
     # ---- pushes
+
+    def _send(self, d: dict, act: dict, aps: dict, priority: int):
+        """To the activity's channel, or to its own token if it was started without one."""
+        if act.get("channel"):
+            return self.apns.send_channel(act["channel"], {"aps": aps}, d["env"], priority=priority)
+        return self.apns.send(act["token"], {"aps": aps}, d["env"], priority=priority)
 
     def _content(self, rows: List[dict], now: float) -> dict:
         return {"rigs": [{k: r[k] for k in ("id", "name", "look", "figure", "text", "trend", "lim") if k in r}
@@ -342,17 +384,30 @@ class LiveActivities:
         alert = self._alert(rows)
         if self._sound(worst(rows)):
             alert["sound"] = "default"
+        channel, why = None, ""
+        if hasattr(self.apns, "new_channel"):
+            channel, why = self.apns.new_channel(d["env"])
+            if not channel:
+                log.warning("iPhone %s: no channel for the Live Activity (%s); it can only be updated once the "
+                            "phone has reached the monitor", d.get("name") or dev[:8], why)
         payload = {"aps": {"timestamp": int(now), "event": "start", "attributes-type": ATTRIBUTES_TYPE,
                            "attributes": {"title": "Astro Rig Monitor"},
                            "content-state": self._content(rows, now), "stale-date": int(now + STALE_AFTER_S),
-                           "input-push-token": 1,     # iOS 18+: hand the new activity's token to the app
+                           # iOS 18+: subscribe to the channel, or hand the new activity's token to the app
+                           **({"input-push-channel": channel} if channel else {"input-push-token": 1}),
                            "alert": alert}}
         status, reason = self.apns.send(d["start_token"], payload, d["env"], priority=10)
         d["pending_start"] = now
         if status == 200:
             d["starts"] = d.get("starts", 0) + 1
-            log.info("iPhone %s: Live Activity started", d.get("name") or dev[:8])
+            log.info("iPhone %s: Live Activity started%s", d.get("name") or dev[:8], " (own channel)" if channel else "")
+            if channel:
+                d["activity"] = {"id": channel, "channel": channel, "started": now, "last_sent": now,
+                                 "last_key": None, "last_worst": worst(rows), "auto": True}
+                d.pop("pending_start", None)    # nothing to wait for
         else:
+            if channel:
+                self.apns.delete_channel(channel, d["env"])
             log.warning("iPhone %s: Live Activity start refused: %s %s", d.get("name") or dev[:8], status, reason)
             if status == 410 or reason in ("BadDeviceToken", "Unregistered"):
                 d["start_token"] = None
@@ -365,7 +420,10 @@ class LiveActivities:
         w = worst(rows)
         rose = RANK[w] > RANK[act.get("last_worst", "idle")] and RANK[w] >= RANK["warn"]
         gap = now - act.get("last_sent", 0)
-        if not rose and not (key != act.get("last_key") and gap >= MIN_GAP_S) and gap < REFRESH_S:
+        if now < act.get("retry_at", 0) and not (rose and RANK[w] > act.get("refused_rank", 0)):
+            return                              # the last one was refused: wait, unless this is worse news
+        min_gap = max(MIN_GAP_S, getattr(self.apns, "gap", 0))
+        if not rose and not (key != act.get("last_key") and gap >= min_gap) and gap < max(REFRESH_S, min_gap):
             act["last_worst"] = w if RANK[w] < RANK[act.get("last_worst", "idle")] else act.get("last_worst", w)
             return
         aps = {"timestamp": int(now), "event": "update", "content-state": self._content(rows, now),
@@ -374,36 +432,49 @@ class LiveActivities:
             aps["alert"] = self._alert(rows)
             if self._sound(w):
                 aps["alert"]["sound"] = "default"
-        status, reason = self.apns.send(act["token"], {"aps": aps}, d["env"], priority=10 if rose else 5)
+        status, reason = self._send(d, act, aps, 10 if rose else 5)
         if status == 200:
             act.update(last_sent=now, last_key=key, last_worst=w)
-        elif status == 410 or reason in ("BadDeviceToken", "Unregistered"):
+            act.pop("retry_at", None)
+            act.pop("refused", None)
+            act.pop("refused_rank", None)
+        elif status == 410 or reason in ("BadDeviceToken", "Unregistered") + CHANNEL_GONE:
             log.info("iPhone %s: Live Activity has gone (%s)", d.get("name") or dev[:8], reason or status)
             self._retire(d, act, ended=True)
             d["activity"] = None
         else:
             log.warning("iPhone %s: update refused: %s %s", d.get("name") or dev[:8], status, reason)
-            act["last_sent"] = now - MIN_GAP_S + 15      # try again in about 15 s
+            if rose and RANK[w] > act.get("refused_rank", 0):
+                act.update(refused=0, refused_rank=RANK[w])
+            act["refused"] = act.get("refused", 0) + 1
+            act["retry_at"] = now + min(RETRY_S * 2 ** (act["refused"] - 1), RETRY_MAX_S)
 
     def _end_old(self, dev: str, d: dict, now: float):
         """Take activities that a newer one has replaced off the phone."""
         for o in d.get("old", []):
-            if o.get("done") or not o.get("token"):
+            if o.get("channel") and o.get("done") and now >= o.get("delete_at", 0):
+                status, reason = self.apns.delete_channel(o["channel"], d["env"])
+                if status in (200, 204) or reason in CHANNEL_GONE or o.get("delete_tries", 0) >= END_TRIES:
+                    del o["channel"]
+                else:
+                    o["delete_tries"] = o.get("delete_tries", 0) + 1
+                    o["delete_at"] = now + 3600
+            if o.get("done") or not (o.get("token") or o.get("channel")):
                 continue
             aps = {"timestamp": int(now), "event": "end", "content-state": self._content([], now),
                    "dismissal-date": int(now)}
-            status, reason = self.apns.send(o["token"], {"aps": aps}, d["env"], priority=5)
+            status, reason = self._send(d, o, aps, 5)
             o["tries"] = o.get("tries", 0) + 1
             if status == 200:
                 log.info("iPhone %s: older Live Activity %s ended", d.get("name") or dev[:8], o["id"][:8])
-            elif status != 410 and reason not in ("BadDeviceToken", "Unregistered") and o["tries"] < END_TRIES:
+            elif status != 410 and reason not in ("BadDeviceToken", "Unregistered") + CHANNEL_GONE and o["tries"] < END_TRIES:
                 continue                    # try again next step
             o["done"] = True
 
     def _end(self, dev: str, d: dict, act: dict, rows: List[dict], now: float, dismiss_now: bool = False):
         aps = {"timestamp": int(now), "event": "end", "content-state": self._content(rows, now),
                "dismissal-date": int(now + (0 if dismiss_now else DISMISS_S))}
-        status, reason = self.apns.send(act["token"], {"aps": aps}, d["env"], priority=5)
+        status, reason = self._send(d, act, aps, 5)
         if status != 200:
             log.warning("iPhone %s: end refused: %s %s", d.get("name") or dev[:8], status, reason)
         else:

@@ -140,7 +140,9 @@ class LiveTest(unittest.TestCase):
         self.assertEqual(len(self.apns.sent), n)                # same at 0.1″: nothing sent
         self.feed(a=state(total=0.9))
         self.step()
-        self.assertEqual(len(self.apns.sent), n)                # changed, but under a minute
+        self.assertEqual(len(self.apns.sent), n)                # just changed
+        self.step(60)
+        self.assertEqual(len(self.apns.sent), n)                # changed, but under two minutes
         self.step(60)
         self.assertEqual(self.apns.sent[-1][2], 5)
         n = len(self.apns.sent)
@@ -152,7 +154,7 @@ class LiveTest(unittest.TestCase):
         self.assertEqual(aps["alert"]["title"], "A: ALERT")
 
         self.feed(a=state(level="warn", reason_text="RMS high", total=1.2))
-        self.step(60)
+        self.step(120)
         self.assertEqual(self.apns.sent[-1][2], 5)              # falling: a quiet update
 
         self.feed(a=state(armed=False, ended="plan"))
@@ -317,6 +319,138 @@ class LiveTest(unittest.TestCase):
         self.live.register({"device": "phone1", "activity_id": "x", "activity_token": "dd44"})
         with open(self.settings.devices_file) as f:
             self.assertEqual(json.load(f)["devices"]["phone1"]["activity"]["token"], "dd44")
+
+
+class ChannelApns(FakeApns):
+    """One that can make channels, as Apple's service and the push relay do."""
+    def __init__(self):
+        super().__init__()
+        self.made, self.deleted, self.why = [], [], ""
+
+    def new_channel(self, env="production"):
+        if self.why:
+            return None, self.why
+        self.made.append(f"chan-{len(self.made) + 1}")
+        return self.made[-1], ""
+
+    def send_channel(self, channel, payload, env="production", priority=5):
+        self.sent.append((channel, payload["aps"], priority))
+        return self.reply
+
+    def delete_channel(self, channel, env="production"):
+        self.deleted.append(channel)
+        return 204, ""
+
+
+class ChannelTest(LiveTest):
+    """Away from home: the phone never reaches the monitor, and still gets its updates. (Runs the tests
+    above as well, where they don't depend on the activity's own token.)"""
+    def setUp(self):
+        super().setUp()
+        self.apns = self.live.apns = ChannelApns()
+
+    def to(self, ch):
+        return [a["event"] for t, a, p in self.apns.sent if t == ch]
+
+    def test_updates_without_hearing_from_the_phone(self):
+        self.night()
+        tok, aps, _ = self.apns.sent[-1]
+        self.assertEqual((tok, aps["event"], aps["input-push-channel"]), ("aa11", "start", "chan-1"))
+        self.assertNotIn("input-push-token", aps)
+        for i in range(100):
+            self.feed(a=state(name="A", total=0.5 + (i % 5) / 5))
+            self.step(120)
+        self.assertEqual(self.to("aa11"), ["start"])            # one panel, however long it takes
+        self.assertEqual(self.to("chan-1"), ["update"] * 100)
+        self.feed(a=state(name="A", level="alert", reason_text="Star lost"))
+        self.step()
+        self.assertEqual((self.apns.sent[-1][0], self.apns.sent[-1][2]), ("chan-1", 10))
+        self.feed(a=state(armed=False, ended="plan"))
+        self.step()
+        self.assertEqual(self.to("chan-1")[-1], "end")
+        self.assertEqual(self.apns.deleted, [])                 # kept for a phone that's off just now
+        self.step(10 * 3600)
+        self.step()
+        self.assertEqual(self.apns.deleted, ["chan-1"])
+
+    def test_fresh_one_before_eight_hours_has_its_own_channel(self):
+        self.night()
+        self.step(7.6 * 3600)
+        self.assertEqual([(s[0], s[1]["event"]) for s in self.apns.sent[-2:]], [("chan-1", "end"), ("aa11", "start")])
+        self.assertEqual(self.apns.sent[-1][1]["input-push-channel"], "chan-2")
+        self.step(300)
+        self.assertEqual(self.to("chan-2"), ["update"])
+
+    def test_opening_the_app_at_home(self):
+        self.night()
+        self.live.register({"device": "phone1", "active": []})      # still on its way
+        self.assertIsNotNone(self.live.devices["phone1"]["activity"])
+        self.live.register({"device": "phone1", "active": ["real"]})
+        self.assertEqual(self.live.devices["phone1"]["activity"]["id"], "real")
+        self.act("real")                                            # a token it doesn't need
+        self.step(300)
+        self.assertEqual((self.to("aa11"), self.to("chan-1"), self.to("tok-real")), (["start"], ["update"], []))
+        self.live.register({"device": "phone1", "active": []})      # gone, or stale: ended, and a fresh one
+        self.step()
+        self.assertEqual((self.to("aa11"), self.to("chan-1")), (["start"] * 2, ["update", "end"]))
+
+    def test_started_by_hand_takes_over(self):
+        self.night()
+        self.act("hand", by_hand=True)
+        self.assertFalse(self.live.devices["phone1"]["activity"]["auto"])
+        self.step()
+        self.assertEqual((self.to("chan-1"), self.to("tok-hand")), (["end"], ["update"]))
+
+    def test_no_channel_falls_back_to_the_token(self):
+        self.apns.why = "400 BroadcastFeatureNotEnabled"
+        self.night()
+        self.assertEqual(self.apns.sent[-1][1]["input-push-token"], 1)
+        self.act("one")
+        self.step()
+        self.assertEqual(self.to("tok-one"), ["update"])
+
+    def test_refused_start_leaves_no_channel(self):
+        self.apns.reply = (500, "InternalServerError")
+        self.night()
+        self.assertEqual((self.apns.deleted, self.live.devices["phone1"]["activity"]), (["chan-1"], None))
+
+    def test_relay_busy(self):
+        self.night()
+        self.apns.reply = (429, "relay: slow down")
+        for i in range(720):                                        # an hour
+            self.feed(a=state(name="A", total=0.5 + (i % 5) / 5))
+            self.step()
+        self.assertLess(len(self.to("chan-1")), 12)                 # eases off
+        n = len(self.apns.sent)
+        self.feed(a=state(name="A", level="alert", reason_text="Star lost"))
+        self.step()
+        self.assertEqual(len(self.apns.sent), n + 1)                # an ALERT is tried straight away
+        self.apns.reply = (200, "")
+        self.step(15)
+        self.assertEqual(self.apns.sent[-1][1]["alert"]["title"], "A: ALERT")
+
+    def test_relay_asks_for_fewer(self):
+        self.night()
+        self.apns.gap = 600
+        for i in range(60):
+            self.feed(a=state(name="A", total=0.5 + (i % 5) / 5))
+            self.step(60)
+        self.assertEqual(len(self.to("chan-1")), 6)
+
+    def test_first_start_after_updating_from_an_older_version(self):
+        with open(self.settings.devices_file, "w") as f:
+            json.dump({"v": 1, "devices": {"p": {"name": "P", "env": "production", "start_token": "aa11",
+                                                 "activity": None, "pending_start": self.now, "starts": 2}}}, f)
+        self.live = LiveActivities(self.settings, self.apns, {"a": "A"}, threading.Event(),
+                                   clock=lambda: self.now, start=False)
+        self.night()
+        self.assertEqual(self.to("aa11"), ["start"])
+
+    # these are about the activity's own token, the way without a channel
+    test_night = test_rise_to_warn_no_banner_unless_asked = test_new_id_keeps_the_running_activity = None
+    test_newer_activity_takes_over_and_the_older_is_ended = None
+    test_older_activity_that_cannot_be_ended_is_given_up = test_ended_activity_is_not_taken_up_again = None
+    test_unconfirmed_start_is_not_repeated_all_night = test_warn_sound_setting_and_dead_token = None
 
 
 class AlertNotificationTest(unittest.TestCase):

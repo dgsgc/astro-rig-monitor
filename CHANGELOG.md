@@ -1,5 +1,13 @@
 # Changes
 
+## 1.0.10 (not released yet)
+
+**Fixed**
+- **iPhone Live Activity away from home:** a Live Activity that started while the phone was away from your network (and not on Tailscale) stayed on its first figures and then said "No update since…". It now updates wherever the phone is, with nothing to set up and no app update.
+
+**Changed**
+- **Routine Live Activity updates go every 2 minutes instead of every minute.** WARN and ALERT still go straight away. If the push service is busy, the monitor spaces its tries out instead of repeating every 15 seconds.
+
 ## 1.0.9 (26 December 2026)
 
 With Mac app `mac-v1.0.9` and Windows app `win-v1.0.9`.

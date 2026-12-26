@@ -27,8 +27,11 @@ from . import __version__
 
 log = logging.getLogger(__name__)
 
+MANAGE_HOSTS = {"development": "https://api-manage-broadcast.sandbox.push.apple.com:2195",
+                "production": "https://api-manage-broadcast.push.apple.com:2196"}
 HOSTS = {"development": "https://api.sandbox.push.apple.com",
          "production": "https://api.push.apple.com"}
+KEEP_S = {"start": 4 * 3600, "end": 4 * 3600}    # Apple keeps these this long for a phone that's off; others 1 h
 TOKEN_LIFE_S = 40 * 60       # Apple wants a new token between 20 and 60 minutes
 TIMEOUT_S = 20
 
@@ -57,11 +60,13 @@ def der_to_raw(der: bytes, size: int = 32) -> bytes:
 
 class Apns:
     def __init__(self, key_file: str, key_id: str, team_id: str, bundle_id: str,
-                 curl: str = "curl", openssl: str = "openssl", hosts: Optional[dict] = None):
+                 curl: str = "curl", openssl: str = "openssl", hosts: Optional[dict] = None,
+                 manage_hosts: Optional[dict] = None):
         self.key_file = os.path.expanduser(key_file)
         self.key_id, self.team_id, self.bundle_id = key_id, team_id, bundle_id
         self.curl, self.openssl = curl, openssl
         self.hosts = hosts or HOSTS
+        self.manage_hosts = manage_hosts or MANAGE_HOSTS
         self._token: Optional[Tuple[str, float]] = None
         self._lock = threading.Lock()
 
@@ -95,29 +100,56 @@ class Apns:
         if not all(c in "0123456789abcdefABCDEF" for c in device_token):
             return 400, "BadDeviceToken"
         topic = self.bundle_id + (".push-type.liveactivity" if push_type == "liveactivity" else "")
-        url = f"{self.hosts.get(env, self.hosts['production'])}/3/device/{device_token}"
+        return self._push(f"/3/device/{device_token}", {"apns-topic": topic}, payload, env, priority, push_type)
+
+    def send_channel(self, channel: str, payload: dict, env: str = "production", priority: int = 5) -> Tuple[int, str]:
+        """Sends a Live Activity update or end to everyone on a channel (here: one phone's activity)."""
+        return self._push(f"/4/broadcasts/apps/{self.bundle_id}", {"apns-channel-id": channel}, payload, env, priority,
+                          "liveactivity")
+
+    def new_channel(self, env: str = "production") -> Tuple[Optional[str], str]:
+        """Makes a channel: (its id, "") or (None, why not)."""
+        status, reason, head = self._request(self._channels(env), "POST", {"content-type": "application/json"},
+                                             {"message-storage-policy": 1, "push-type": "LiveActivity"})
+        channel = head.get("apns-channel-id")
+        return (channel, "") if status == 201 and channel else (None, f"{status} {reason}".strip())
+
+    def delete_channel(self, channel: str, env: str = "production") -> Tuple[int, str]:
+        return self._request(self._channels(env), "DELETE", {"apns-channel-id": channel})[:2]
+
+    def _channels(self, env: str) -> str:
+        return f"{self.manage_hosts.get(env, self.manage_hosts['production'])}/1/apps/{self.bundle_id}/channels"
+
+    def _push(self, path: str, headers: dict, payload: dict, env: str, priority: int, push_type: str):
+        keep = KEEP_S.get(payload.get("aps", {}).get("event"), 3600)
+        return self._request(self.hosts.get(env, self.hosts["production"]) + path, "POST", {
+            **headers, "apns-push-type": push_type, "apns-priority": priority,
+            "apns-expiration": int(time.time()) + keep, "content-type": "application/json"}, payload)[:2]
+
+    def _request(self, url: str, method: str, headers: dict, body: Optional[dict] = None) -> Tuple[int, str, dict]:
+        """(HTTP status, Apple's reason or "", response headers)."""
         # Headers go in through a config on stdin, so the token never shows in the process list.
-        cfg = "\n".join([
-            f'header = "authorization: bearer {self.token()}"',
-            f'header = "apns-topic: {topic}"',
-            f'header = "apns-push-type: {push_type}"',
-            f'header = "apns-priority: {priority}"',
-            f'header = "apns-expiration: {int(time.time()) + 3600}"',
-            'header = "content-type: application/json"',
-        ])
-        body = json.dumps(payload, separators=(",", ":"))
-        args = [self.curl, "--http2", "-sS", "--max-time", str(TIMEOUT_S), "-K", "-", "-o", "-",
-                "-w", "\n%{http_code}", "--data-binary", body, url]
+        cfg = "\n".join([f'header = "authorization: bearer {self.token()}"']
+                        + [f'header = "{k}: {v}"' for k, v in headers.items()])
+        args = [self.curl, "--http2", "-sS", "-i", "--max-time", str(TIMEOUT_S), "-K", "-", "-o", "-",
+                "-w", "\n%{http_code}", "-X", method]
+        if body is not None:
+            args += ["--data-binary", json.dumps(body, separators=(",", ":"))]
         try:
-            p = subprocess.run(args, input=cfg.encode(), capture_output=True, timeout=TIMEOUT_S + 5)
+            p = subprocess.run(args + [url], input=cfg.encode(), capture_output=True, timeout=TIMEOUT_S + 5)
         except (OSError, subprocess.TimeoutExpired) as e:
-            return 0, str(e)
-        out = p.stdout.decode(errors="replace")
-        text, _, code = out.rpartition("\n")
+            return 0, str(e), {}
+        out, _, code = p.stdout.decode(errors="replace").rpartition("\n")
         try:
             status = int(code)
         except ValueError:
-            return 0, (p.stderr.decode(errors="replace").strip() or out)[:200]
+            status = 0
+        if not status:
+            return 0, (p.stderr.decode(errors="replace").strip() or out)[:200], {}
+        top, _, text = out.replace("\r\n", "\n").partition("\n\n")
+        while text.startswith("HTTP/"):         # an interim answer (100, or a proxy's) came first
+            top, _, text = text.partition("\n\n")
+        head = {k.strip().lower(): v.strip() for k, _, v in (line.partition(":") for line in top.split("\n")[1:])}
         reason = ""
         if text.strip():
             try:
@@ -127,7 +159,7 @@ class Apns:
         if status == 403 and reason in ("ExpiredProviderToken", "InvalidProviderToken"):
             with self._lock:
                 self._token = None
-        return status, reason
+        return status, reason, head
 
 
 DEFAULT_RELAY = "https://astro-rig-monitor-push.dgsgc.workers.dev"
@@ -139,6 +171,7 @@ class RelayApns:
     def __init__(self, url: str = "", timeout: float = TIMEOUT_S):
         self.url = (url or DEFAULT_RELAY).rstrip("/")
         self.timeout = timeout
+        self.gap = 0.0
         self._tls = None
 
     def _call(self, path: str, body: Optional[dict] = None) -> Tuple[int, dict]:
@@ -169,8 +202,32 @@ class RelayApns:
              push_type: str = "liveactivity") -> Tuple[int, str]:
         """Same answers as Apns.send: Apple's status and reason, passed back by the relay.
         If the relay itself refuses (bad request, too many), the status is the relay's."""
-        status, body = self._call("/v1/push", {"token": device_token, "env": env, "priority": priority,
-                                               "push_type": push_type, "payload": payload})
-        if status == 200 and "status" in body:
-            return int(body["status"]), body.get("reason", "")
-        return status, "relay: " + str(body.get("error", "no answer"))[:200]
+        return self._push({"token": device_token, "env": env, "priority": priority,
+                           "push_type": push_type, "payload": payload})
+
+    def send_channel(self, channel: str, payload: dict, env: str = "production", priority: int = 5) -> Tuple[int, str]:
+        return self._push({"channel": channel, "env": env, "priority": priority,
+                           "push_type": "liveactivity", "payload": payload})
+
+    def new_channel(self, env: str = "production") -> Tuple[Optional[str], str]:
+        status, reason, body = self._answer("/v1/channel", {"env": env})
+        channel = body.get("channel")
+        return (channel, "") if status == 201 and channel else (None, f"{status} {reason}".strip())
+
+    def delete_channel(self, channel: str, env: str = "production") -> Tuple[int, str]:
+        return self._answer("/v1/channel", {"env": env, "delete": channel})[:2]
+
+    def _push(self, body: dict) -> Tuple[int, str]:
+        status, reason, answer = self._answer("/v1/push", body)
+        gap = answer.get("gap")
+        if isinstance(gap, (int, float)) and gap > 0:
+            self.gap = min(gap, 900)            # how often the relay wants routine updates, at most
+        return status, reason
+
+    def _answer(self, path: str, body: dict) -> Tuple[int, str, dict]:
+        status, answer = self._call(path, body)
+        if not isinstance(answer, dict):
+            answer = {}
+        if status == 200 and "status" in answer:
+            return int(answer["status"]), str(answer.get("reason") or ""), answer
+        return status, "relay: " + str(answer.get("error", "no answer"))[:200], answer

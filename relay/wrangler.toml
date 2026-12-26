@@ -12,6 +12,9 @@ workers_dev = true
 KEY_ID = "35P4J9C9F7"
 TEAM_ID = "5ULQG6M8D7"
 BUNDLE_ID = "io.github.astro-rig-monitor.ios"
+# Monitors send routine Live Activity updates no more often than this. Raise it (and deploy) if the relay
+# gets close to its daily allowance; WARN and ALERT always go straight away.
+ROUTINE_GAP_S = "120"
 
 # Per device token: a phone gets at most one routine push a minute, so this is generous.
 [[ratelimits]]
@@ -24,3 +27,9 @@ simple = { limit = 20, period = 60 }
 name = "PER_IP"
 namespace_id = "7102"
 simple = { limit = 120, period = 60 }
+
+# Making and deleting channels: a few a night per phone.
+[[ratelimits]]
+name = "PER_IP_CHANNEL"
+namespace_id = "7103"
+simple = { limit = 10, period = 60 }

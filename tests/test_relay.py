@@ -59,6 +59,20 @@ class ClientTest(unittest.TestCase):
         self.assertEqual(FakeRelay.got[-1], {"token": "ab12", "env": "development", "priority": 10,
                                              "push_type": "alert", "payload": {"aps": {}}})
 
+    def test_channels(self):
+        FakeRelay.answer = (200, {"status": 201, "reason": "", "channel": "abcd1234=="})
+        self.assertEqual(self.relay.new_channel("development"), ("abcd1234==", ""))
+        self.assertEqual(FakeRelay.got[-1], {"env": "development"})
+        FakeRelay.answer = (200, {"status": 200, "reason": "", "gap": 300})
+        self.assertEqual(self.relay.send_channel("abcd1234==", {"aps": {}}, priority=10), (200, ""))
+        self.assertEqual(FakeRelay.got[-1], {"channel": "abcd1234==", "env": "production", "priority": 10,
+                                             "push_type": "liveactivity", "payload": {"aps": {}}})
+        self.assertEqual(self.relay.gap, 300)
+        self.relay.delete_channel("abcd1234==")
+        self.assertEqual(FakeRelay.got[-1], {"env": "production", "delete": "abcd1234=="})
+        FakeRelay.answer = (404, {"error": "not found"})            # a relay from before channels
+        self.assertEqual(self.relay.new_channel(), (None, "404 relay: not found"))
+
     def test_relay_refusal(self):
         FakeRelay.answer = (429, {"error": "slow down"})
         self.assertEqual(self.relay.send("ab12", {"aps": {}}), (429, "relay: slow down"))
@@ -86,11 +100,30 @@ class Recorder:
         return 200, ""
 
 
+class ChannelRecorder(Recorder):
+    def new_channel(self, env="production"):
+        return "dHN0LXNyY2gtY2hubA==", ""
+
+    def send_channel(self, channel, payload, env="production", priority=5):
+        self.sent.append({"channel": channel, "env": env, "priority": priority, "push_type": "liveactivity",
+                          "payload": payload})
+        return 200, ""
+
+
 @unittest.skipUnless(shutil.which("node"), "needs node")
 class RelayAcceptsMonitorPushes(unittest.TestCase):
     def test_every_push_kind_passes(self):
+        self.every_push_kind(Recorder())
+
+    def test_every_push_kind_passes_with_a_channel(self):
+        rec = ChannelRecorder()
+        self.every_push_kind(rec)
+        self.assertEqual([x["payload"]["aps"]["event"] for x in rec.sent if "channel" in x],
+                         ["update", "update", "end"])
+
+    def every_push_kind(self, rec):
         d = tempfile.mkdtemp()
-        rec, now = Recorder(), [1000.0]
+        now = [1000.0]
         live = LiveActivities(IosSettings(devices_file=os.path.join(d, "dev.json"), sound="warn"), rec,
                               {"a": "Refractor", "b": "Tracker"}, threading.Event(),
                               clock=lambda: now[0], start=False)
@@ -110,8 +143,8 @@ class RelayAcceptsMonitorPushes(unittest.TestCase):
         t = {"name": "Tracker", "armed": True, "level": "ok", "kind": "tracker", "tracker": {"frames": 12, "of": 40}}
         run(5, a=a, b=t)                                            # start
         live.register({"device": "p", "activity_id": "x", "activity_token": "bb" * 32})
-        run(70, a={**a, "screen": {"total": 0.9}})                  # quiet update
-        run(70, a={**a, "level": "alert", "reason_text": "Star lost for 40 s, not recovered"})  # rise + alert
+        run(130, a={**a, "screen": {"total": 0.9}}, b=t)                  # quiet update
+        run(70, a={**a, "level": "alert", "reason_text": "Star lost for 40 s, not recovered"}, b=t)  # rise + alert
         run(70, a={**a, "armed": False, "ended": "plan"}, b={**t, "armed": False})              # end
         kinds = {(x["push_type"], x["payload"]["aps"].get("event")) for x in rec.sent}
         self.assertTrue(any("trend" in r and "lim" in r for x in rec.sent
@@ -135,6 +168,15 @@ class RelayAcceptsMonitorPushes(unittest.TestCase):
                 "payload": {"aps": {"content-available": 1}}},
                {"token": "ab" * 32, "env": "production", "priority": 10, "push_type": "liveactivity",
                 "payload": {"aps": {"event": "update", "timestamp": 1, "attributes-type": "Other",
+                                    "content-state": {"rigs": [], "worst": "ok", "ts": 1}}}},
+               {"channel": "dHN0LXNyY2gtY2hubA==", "env": "production", "priority": 10, "push_type": "alert",
+                "payload": {"aps": {"alert": {"title": "x"}}}},
+               {"channel": "dHN0LXNyY2gtY2hubA==", "token": "ab" * 32, "env": "production", "priority": 10,
+                "push_type": "liveactivity",
+                "payload": {"aps": {"event": "update", "timestamp": 1,
+                                    "content-state": {"rigs": [], "worst": "ok", "ts": 1}}}},
+               {"channel": "a\r\nb: c12345", "env": "production", "priority": 10, "push_type": "liveactivity",
+                "payload": {"aps": {"event": "update", "timestamp": 1,
                                     "content-state": {"rigs": [], "worst": "ok", "ts": 1}}}}]
         js = ("import(process.argv[1]).then(m => console.log(JSON.stringify(JSON.parse(process.argv[2]).map(r => m.check(r)))));")
         p = subprocess.run(["node", "-e", js, "file://" + os.path.abspath(WORKER), json.dumps(bad)],
