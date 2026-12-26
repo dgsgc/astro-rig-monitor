@@ -378,7 +378,7 @@ footer .fbottom p:last-child { margin-bottom: 0; }
       <div class="mini"><h4>Status in words</h4><p>A rig's page opens with what it's doing, such as guiding or star lost, and for how long.</p></div>
       <div class="mini"><h4>In your menu bar</h4><p>On a Mac, each rig's total RMS in its level colour, right in the menu bar. On Windows, the tray icon shows the worst rig's colour.</p></div>
       <div class="mini"><h4>Remote observatories too</h4><p>Watch a rig at a remote site over Tailscale or another VPN, alongside the ones in your garden.</p></div>
-      <div class="mini"><h4>Works with the other tools</h4><p>See how many frames each <a href="https://astroimagingtools.com/astro-target-planner/">Astro Target Planner</a> mosaic panel has had, watch <a href="https://astroimagingtools.com/star-tracker-controller/">Star Tracker Controller</a> runs, and read an <a href="https://astroimagingtools.com/automatic-dew-controller/">Automatic Dew Controller</a>'s dew spread and strap power, all on the same page.</p></div>
+      <div class="mini"><h4>Works with the other tools</h4><p>See how many frames each <a href="https://astroimagingtools.com/astro-target-planner/">Astro Target Planner</a> mosaic panel has had, watch <a href="https://astroimagingtools.com/star-tracker-controller/">Star Tracker Controller</a> runs, and read an <a href="https://astroimagingtools.com/automatic-dew-controller/">Automatic Dew Controller</a>'s dew spread and strap power (boxes on your network appear by themselves), all on the same page.</p></div>
     </div>
   </div>
 </section>
@@ -454,8 +454,8 @@ footer .fbottom p:last-child { margin-bottom: 0; }
                 <li>Open it. The first time, macOS asks whether to open an app downloaded from the internet: press <b>Open</b>. It's signed and notarised by Apple.</li>
               </ol>
               <div class="btns">
-              <a class="btn primary" data-asset="mac-arm" href="https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v1.0.8/Astro-Rig-Monitor-Apple-Silicon.dmg">Apple Silicon <span class="sub">M1 and later</span></a>
-              <a class="btn" data-asset="mac-intel" href="https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v1.0.8/Astro-Rig-Monitor-Intel.dmg">Intel</a>
+              <a class="btn primary" data-asset="mac-arm" href="https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v1.0.9/Astro-Rig-Monitor-Apple-Silicon.dmg">Apple Silicon <span class="sub">M1 and later</span></a>
+              <a class="btn" data-asset="mac-intel" href="https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v1.0.9/Astro-Rig-Monitor-Intel.dmg">Intel</a>
               </div>
               <p class="small" style="margin-top:10px">Which Mac? Apple menu → About This Mac.</p>
             </div>
@@ -465,7 +465,7 @@ footer .fbottom p:last-child { margin-bottom: 0; }
               <p class="muted" style="margin:12px 0 0">From the Microsoft Store: it keeps itself up to date, opens its own firewall rules on private networks and uninstalls cleanly.</p>
               <div class="btns"><a class="badge" href="https://apps.microsoft.com/detail/9N03ML5G1LHD"><img src="img/microsoft-store-badge.svg" width="176" height="48" alt="Get it from Microsoft"></a></div>
               <p class="small" style="margin-top:10px">It starts when you log in; to change that, its menu → <b>Start at Login…</b></p>
-              <p class="small" style="margin-top:10px"><b>Other ways to install:</b> no Store on your PC (LTSC, locked-down or offline)? <a data-asset="win" href="https://github.com/dgsgc/astro-rig-monitor/releases/download/win-v1.0.8/Astro-Rig-Monitor-Setup.exe">Download the installer</a>. If Windows warns you, click <b>More info</b> → <b>Run anyway</b>, and allow it through the firewall on private networks.</p>
+              <p class="small" style="margin-top:10px"><b>Other ways to install:</b> no Store on your PC (LTSC, locked-down or offline)? <a data-asset="win" href="https://github.com/dgsgc/astro-rig-monitor/releases/download/win-v1.0.9/Astro-Rig-Monitor-Setup.exe">Download the installer</a>. If Windows warns you, click <b>More info</b> → <b>Run anyway</b>, and allow it through the firewall on private networks.</p>
               <p class="small" style="margin-top:6px">Pick one or the other, not both: two monitors send every alert twice. If you move to the Store version, it offers to bring your settings over and remove the download version.</p>
             </div>
             <div class="card" id="pi">
@@ -504,7 +504,7 @@ footer .fbottom p:last-child { margin-bottom: 0; }
               <li><b>Name the rig</b> and pick what it is: <b>ASIAIR</b>, or <b>PHD2</b> for N.I.N.A. rigs.</li>
               <li><b>Find my rigs</b> finds the ASIAIRs and PHD2 that are switched on, on your home network (not in Docker). Or type its address: on an ASIAIR it's in the app's Settings → About.</li>
               <li>Press <b>Listen to detect its settings</b> while it's guiding. It fills in the rest.</li>
-              <li><b>Set WARN and ALERT</b>, in total RMS. A good start is WARN at about half your imaging pixel scale; adjust after the first night's report.</li>
+              <li><b>Set WARN and ALERT</b>, in total RMS. 1.00 and 1.50 suit most rigs. After three good nights the monitor suggests levels to match how each rig guides.</li>
               <li><b>Add another rig</b>, or press <b>Save and start</b> at the bottom of the page.</li>
             </ol>
             <figure class="gshot"><img src="img/setup-rig.jpg" width="1200" height="1238" alt="The setup page's rig form, filled in for an example ASIAIR called Refractor" loading="lazy"><figcaption class="cap">The setup page, with an example rig.</figcaption></figure>
