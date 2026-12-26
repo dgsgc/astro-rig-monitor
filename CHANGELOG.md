@@ -1,6 +1,8 @@
 # Changes
 
-## 1.0.10 (not released yet)
+## 1.0.10 (26 December 2026)
+
+With Mac app `mac-v1.0.10` and Windows app `win-v1.0.10`.
 
 **Fixed**
 - **iPhone Live Activity away from home:** a Live Activity that started while the phone was away from your network (and not on Tailscale) stayed on its first figures and then said "No update since…". It now updates wherever the phone is, with nothing to set up and no app update.
