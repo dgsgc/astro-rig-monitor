@@ -1,6 +1,8 @@
 # Changes
 
-## Unreleased
+## 1.0.9 (26 December 2026)
+
+With Mac app `mac-v1.0.9` and Windows app `win-v1.0.9`.
 
 **Added**
 - **Dew boxes link by themselves:** switch on an Automatic Dew Controller (firmware 2.12 and later) and it appears in the monitor within seconds, with nothing to edit. A box named after a rig is linked to it; for any other, the web page asks which rig it's on and remembers the answer. Change or undo it under Settings → Dew boxes. The monitor only reads the box's status page. `dew_url` still works and always wins, and `dew_find = false` turns finding off for a rig.
