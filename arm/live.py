@@ -16,6 +16,11 @@ push service (arm/apns.py), so the phone can be anywhere.
   phone shows that the figures are old instead of showing old figures as if they were live.
 - An activity started by hand in the app shows every rig, armed or not, and is left for the
   owner to stop; one the monitor started is ended by the monitor.
+- One panel per phone. When a newer activity takes over, the older one is ended, and an activity that has
+  been replaced or ended is never taken up again when the app lists it. A phone can come back under a new
+  device id (iOS gives the TestFlight and App Store apps different ones): two entries with the same token
+  are one phone and become one entry. A start the phone never confirms is tried only START_TRIES times,
+  as each try may put another panel on the Lock Screen that can't be updated.
 - Optional ordinary notifications (Settings > Alerts in the app): when a rig goes into ALERT
   (or WARN, if chosen), the phone also gets a Time Sensitive notification that stays in
   Notification Center, once each time the rig goes bad. A Live Activity alert only lights the
@@ -46,6 +51,9 @@ MIN_GAP_S = 60          # routine updates at most this often
 REFRESH_S = 300         # quiet refresh, so the stale time keeps moving on
 STALE_AFTER_S = 900     # the phone greys the figures if nothing arrives for this long
 START_WAIT_S = 900      # a push-to-start that hasn't reported its token by then is tried again
+START_TRIES = 2         # ...this many starts in all, until the phone is heard from or every rig is disarmed
+END_TRIES = 5           # an older activity that can't be ended is given up after this many goes
+KEEP_OLD = 20           # replaced and ended activities remembered per phone
 DISMISS_S = 1800        # an ended activity stays on the Lock Screen this long
 ATTRIBUTES_TYPE = "RigActivityAttributes"    # the Swift type name in the app; must match
 
@@ -137,6 +145,9 @@ class LiveActivities:
         self.beat_ts = 0.0
         self.path = settings.devices_file
         self.devices: Dict[str, dict] = self._load()
+        for dev in sorted(self.devices, key=lambda k: -(self.devices[k].get("seen") or 0)):
+            if dev in self.devices:
+                self._one_entry(dev)          # the one heard from last stays
         if start:
             threading.Thread(target=self._run, name="live-activity", daemon=True).start()
 
@@ -169,13 +180,23 @@ class LiveActivities:
             d["seen"] = now
             if body.get("start_token"):
                 d["start_token"] = str(body["start_token"])[:200]
-            if body.get("activity_id") and body.get("activity_token"):
+            if body.get("alert_token"):
+                d["alert_token"] = str(body["alert_token"])[:200]
+            self._one_entry(dev)
+            if isinstance(body.get("active"), list):
+                d.pop("starts", None)           # the app is open: it can be started again
+            old = next((o for o in d.get("old", []) if o["id"] == str(body.get("activity_id") or "")[:64]), None)
+            if old and body.get("activity_token"):
+                old["token"] = str(body["activity_token"])[:200]      # replaced or ended: only good for ending it
+            elif body.get("activity_id") and body.get("activity_token"):
                 act = d.get("activity") or {}
-                if act.get("id") != body["activity_id"]:
+                if act.get("id") != str(body["activity_id"])[:64]:
+                    self._retire(d, act)
                     by_hand = bool(body.get("by_hand")) and not d.get("pending_start")
                     act = {"id": str(body["activity_id"])[:64], "started": now, "last_sent": 0, "last_key": None,
                            "last_worst": "idle", "auto": not by_hand}
                     d.pop("pending_start", None)
+                    d.pop("starts", None)
                 act["token"] = str(body["activity_token"])[:200]
                 d["activity"] = act
                 log.info("iPhone %s: Live Activity %s registered (%s)", d["name"] or dev[:8], act["id"][:8],
@@ -184,18 +205,46 @@ class LiveActivities:
                     and d["activity"].get("id") not in body["active"]:
                 log.info("iPhone %s: Live Activity %s has gone from the phone", d["name"] or dev[:8],
                          d["activity"].get("id", "")[:8])
+                self._retire(d, d["activity"], ended=True)
                 d["activity"] = None            # e.g. the app was reinstalled: start a fresh one
                 d.pop("pending_start", None)
-            if body.get("alert_token"):
-                d["alert_token"] = str(body["alert_token"])[:200]
             if body.get("alerts") in ("off", "alert", "warn"):
                 d["alerts"] = body["alerts"]
             if body.get("ended_activity") and (d.get("activity") or {}).get("id") == body["ended_activity"]:
+                self._retire(d, d["activity"], ended=True)
                 d["activity"] = None
             self._save()
             act = d.get("activity")
             return {"ok": True, "has_start_token": bool(d.get("start_token")), "alerts": d.get("alerts", "off"),
                     "activity": act["id"] if act else None, "rigs": len(self.rigs)}
+
+    def _retire(self, d: dict, act: dict, ended: bool = False):
+        """Remember an activity that's no longer the phone's current one; step() ends it unless it already has."""
+        if act.get("id"):
+            d["old"] = [o for o in d.get("old", []) if o["id"] != act["id"]][-(KEEP_OLD - 1):]
+            d["old"].append({"id": act["id"], "token": None if ended else act.get("token"), "done": ended})
+
+    def _one_entry(self, dev: str):
+        """Take in any other entry with one of this one's tokens: the same phone under an earlier device id."""
+        d = self.devices[dev]
+        for other, o in list(self.devices.items()):
+            if other == dev or not any(d.get(k) and d.get(k) == o.get(k) for k in ("start_token", "alert_token")):
+                continue
+            log.info("iPhone %s: was saved twice, under an earlier id too; now one entry", d.get("name") or dev[:8])
+            del self.devices[other]
+            known = {x["id"] for x in d.get("old", [])}
+            d["old"] = ([x for x in o.get("old", []) if x["id"] not in known] + d.get("old", []))[-KEEP_OLD:]
+            theirs, mine = o.get("activity"), d.get("activity")
+            if theirs and not mine:
+                d["activity"] = theirs
+            elif theirs and theirs.get("id") != mine.get("id"):
+                self._retire(d, theirs)
+            for k in ("start_token", "alert_token", "alerts", "pending_start", "starts"):
+                if d.get(k) is None and o.get(k) is not None and not (k == "pending_start" and d.get("activity")):
+                    d[k] = o[k]
+            seen = d.setdefault("notified", {})
+            for rid, rank in (o.get("notified") or {}).items():
+                seen[rid] = max(rank, seen.get(rid, 0))         # already told once
 
     # ---- the loop
 
@@ -217,6 +266,9 @@ class LiveActivities:
         with self.lock:
             devices = list(self.devices.items())
         for dev, d in devices:
+            self._end_old(dev, d, now)
+            if not armed:
+                d.pop("starts", None)
             act = d.get("activity")
             shown = pick(armed if (act is None or act.get("auto", True)) else all_rows, self.s.rows)
             if act and act.get("token"):
@@ -227,7 +279,8 @@ class LiveActivities:
                     self._start(dev, d, shown, now)
                 else:
                     self._update(dev, d, act, shown, now)
-            elif armed and d.get("start_token") and now - d.get("pending_start", 0) > START_WAIT_S:
+            elif armed and d.get("start_token") and now - d.get("pending_start", 0) > START_WAIT_S \
+                    and d.get("starts", 0) < START_TRIES:
                 self._start(dev, d, shown, now)
             self._notify(dev, d, all_rows)
         with self.lock:
@@ -297,6 +350,7 @@ class LiveActivities:
         status, reason = self.apns.send(d["start_token"], payload, d["env"], priority=10)
         d["pending_start"] = now
         if status == 200:
+            d["starts"] = d.get("starts", 0) + 1
             log.info("iPhone %s: Live Activity started", d.get("name") or dev[:8])
         else:
             log.warning("iPhone %s: Live Activity start refused: %s %s", d.get("name") or dev[:8], status, reason)
@@ -325,10 +379,26 @@ class LiveActivities:
             act.update(last_sent=now, last_key=key, last_worst=w)
         elif status == 410 or reason in ("BadDeviceToken", "Unregistered"):
             log.info("iPhone %s: Live Activity has gone (%s)", d.get("name") or dev[:8], reason or status)
+            self._retire(d, act, ended=True)
             d["activity"] = None
         else:
             log.warning("iPhone %s: update refused: %s %s", d.get("name") or dev[:8], status, reason)
             act["last_sent"] = now - MIN_GAP_S + 15      # try again in about 15 s
+
+    def _end_old(self, dev: str, d: dict, now: float):
+        """Take activities that a newer one has replaced off the phone."""
+        for o in d.get("old", []):
+            if o.get("done") or not o.get("token"):
+                continue
+            aps = {"timestamp": int(now), "event": "end", "content-state": self._content([], now),
+                   "dismissal-date": int(now)}
+            status, reason = self.apns.send(o["token"], {"aps": aps}, d["env"], priority=5)
+            o["tries"] = o.get("tries", 0) + 1
+            if status == 200:
+                log.info("iPhone %s: older Live Activity %s ended", d.get("name") or dev[:8], o["id"][:8])
+            elif status != 410 and reason not in ("BadDeviceToken", "Unregistered") and o["tries"] < END_TRIES:
+                continue                    # try again next step
+            o["done"] = True
 
     def _end(self, dev: str, d: dict, act: dict, rows: List[dict], now: float, dismiss_now: bool = False):
         aps = {"timestamp": int(now), "event": "end", "content-state": self._content(rows, now),
@@ -338,8 +408,10 @@ class LiveActivities:
             log.warning("iPhone %s: end refused: %s %s", d.get("name") or dev[:8], status, reason)
         else:
             log.info("iPhone %s: Live Activity ended", d.get("name") or dev[:8])
+        self._retire(d, act, ended=status == 200)
         d["activity"] = None
         d.pop("pending_start", None)
+        d.pop("starts", None)
 
     # ---- storage (tokens only; nothing secret, but no use to anyone else either)
 

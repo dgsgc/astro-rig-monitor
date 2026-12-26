@@ -220,6 +220,99 @@ class LiveTest(unittest.TestCase):
         self.live.register({"device": "phone1", "active": []})
         self.assertIsNone(self.live.devices["phone1"]["activity"])
 
+    # --- one entry and one panel per phone
+
+    def night(self):
+        self.feed(a=state(name="A"))
+        self.step()
+
+    def events(self, tok=None):
+        return [s[1]["event"] for s in self.apns.sent if tok is None or s[0] == tok]
+
+    def act(self, name, dev="phone1", **kw):
+        self.live.register({"device": dev, "activity_id": name, "activity_token": "tok-" + name, **kw})
+
+    def test_same_phone_under_a_new_id_is_one_entry(self):
+        self.live.register({"device": "phone1", "alert_token": "ee55", "alerts": "alert"})
+        self.live.register({"device": "phone2", "start_token": "aa11", "alert_token": "ee55", "alerts": "alert"})
+        self.assertEqual(list(self.live.devices), ["phone2"])
+        self.night()
+        self.act("one", "phone2")
+        for _ in range(200):                                    # used to start another every 15 min
+            self.step(60)
+        self.assertEqual(self.events("aa11"), ["start"])
+        self.feed(a=state(name="A", level="alert", reason_text="Star lost"))
+        self.step()
+        self.assertEqual(len([s for s in self.apns.sent if s[0] == "ee55"]), 1)       # told once, not twice
+
+    def test_new_id_keeps_the_running_activity(self):
+        self.night()
+        self.act("one")
+        self.live.register({"device": "phone2", "start_token": "aa11"})
+        self.assertEqual(self.live.devices["phone2"]["activity"]["id"], "one")
+        self.step(1000)
+        self.assertEqual(self.events("aa11"), ["start"])
+
+    def test_two_phones_stay_two(self):
+        self.live.register({"device": "phone2", "start_token": "other", "alert_token": "x"})
+        self.live.register({"device": "phone3"})                # no tokens yet: matches nobody
+        self.assertEqual(len(self.live.devices), 3)
+
+    def test_duplicates_in_a_saved_file_are_joined(self):
+        with open(self.settings.devices_file, "w") as f:
+            json.dump({"v": 1, "devices": {
+                "old": {"name": "P", "env": "production", "start_token": "aa11", "activity": None, "seen": 1},
+                "new": {"name": "P", "env": "production", "start_token": "aa11", "seen": 2, "activity": {
+                    "id": "one", "token": "t", "started": 1, "last_sent": 0, "auto": True}}}}, f)
+        live = LiveActivities(self.settings, self.apns, {"a": "A"}, threading.Event(), start=False)
+        self.assertEqual(list(live.devices), ["new"])
+        self.assertEqual(live.devices["new"]["activity"]["id"], "one")
+
+    def test_newer_activity_takes_over_and_the_older_is_ended(self):
+        self.night()
+        self.act("one")
+        self.act("two")
+        self.act("one")                                         # the app lists every one it has
+        self.assertEqual(self.live.devices["phone1"]["activity"]["id"], "two")
+        self.step()
+        self.assertEqual((self.events("tok-one"), self.events("tok-two")), (["end"], ["update"]))
+        self.act("one")
+        self.step(400)
+        self.assertEqual((self.events("tok-one"), self.events("tok-two")), (["end"], ["update", "update"]))
+
+    def test_older_activity_that_cannot_be_ended_is_given_up(self):
+        self.night()
+        self.act("one")
+        self.act("two")
+        self.apns.reply = (500, "InternalServerError")
+        for _ in range(20):
+            self.step(1)
+        self.assertEqual(self.events("tok-one").count("end"), 5)
+
+    def test_ended_activity_is_not_taken_up_again(self):
+        self.night()
+        self.act("one")
+        self.feed(a=state(armed=False, ended="plan"))
+        self.step()
+        self.act("one")                                         # still on the Lock Screen for a while
+        self.assertIsNone(self.live.devices["phone1"]["activity"])
+
+    def test_unconfirmed_start_is_not_repeated_all_night(self):
+        self.night()
+        for _ in range(50):
+            self.step(1000)
+        self.assertEqual(self.events(), ["start"] * 2)
+        self.live.register({"device": "phone1", "active": []})  # the app was opened
+        self.step(1000)
+        self.assertEqual(self.events(), ["start"] * 3)
+        self.step(1000)
+        self.step(1000)
+        self.feed(a=state(armed=False))
+        self.step()
+        self.feed(a=state())                                    # the next night
+        self.step(1000)
+        self.assertEqual(self.events(), ["start"] * 5)
+
     def test_tokens_saved(self):
         self.live.register({"device": "phone1", "activity_id": "x", "activity_token": "dd44"})
         with open(self.settings.devices_file) as f:

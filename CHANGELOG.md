@@ -10,6 +10,7 @@
 - **Levels start at WARN 1.00 and ALERT 1.50 everywhere.** The setup page already did this. A settings file with no `warn` or `alert` used to get 0.80 and 1.00. If it gives only one, the other now follows from it (ALERT is 1.5 × WARN).
 
 **Fixed**
+- **iPhone, one panel per phone:** after changing between the TestFlight and App Store apps, the monitor could count one iPhone as two. It then put a new panel on the Lock Screen every 15 minutes, stopped updating the one before ("No update since…") and sent each alert twice. Two entries for the same app on the same phone are now joined, an older panel is closed when a newer one takes over, and a panel the phone never confirms is tried twice, not all night.
 - **Setup page, Listen:** on an ASIAIR where arcsec and pixels look the same, it said there were no guiding frames even when it had received plenty. It now says why it can't tell, and what to do if the RMS doesn't match the ASIAIR app.
 - **Setup page, Saved:** a long settings folder path, as in the Microsoft Store version, no longer runs out of its box.
 
