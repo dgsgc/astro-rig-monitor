@@ -96,6 +96,8 @@ PICTURE_SUBS = 2
 PICTURE_EXTRA_S = 300.0
 # N.I.N.A. only says how long a sub was once it's saved, so a first long sub after short ones must not alert.
 PICTURE_NINA_MIN_S = 1500.0
+# ...and until it has saved the first one, the length isn't known at all: long enough for a 30-minute sub.
+PICTURE_NINA_FIRST_S = 2700.0
 TREND_STEP_S = 20
 # Daytime sleep (day_sleep): an ASIAIR allows only a couple of client devices at once, and the
 # monitor is one of them. While the Sun is above this altitude and the rig isn't armed, the
@@ -796,13 +798,18 @@ class RigMonitor:
             self.picture_watch, self.picture_wait, self._longest_sub = False, 0.0, 0.0
         elif self.app_link == "down" and now - self.app_link_since > APP_LINK_STALE_S:
             self.picture_wait = 0.0                # pictures may be arriving unheard
-        elif self.picture_watch and self.link == "up" and self.state in FRAMES_EXPECTED \
+            return
+        elif self.s.nina_url and self.app_link == "up":
+            self.picture_watch = True              # N.I.N.A. doesn't say a plan is running: guiding is enough
+        if self.picture_watch and self.link == "up" and self.state in FRAMES_EXPECTED \
                 and not self.activity_running and 0 < step < 60:
             self.picture_wait += step
 
     def _picture_limit(self) -> Optional[float]:
         """Seconds of guiding without a picture that mean something is wrong; None: sub length not known."""
         if self.s.nina_url:
+            if not self._longest_sub:
+                return PICTURE_NINA_FIRST_S
             return max(PICTURE_SUBS * self._longest_sub + PICTURE_EXTRA_S, PICTURE_NINA_MIN_S)
         sub = self.exposure_s or self._sub_s
         return PICTURE_SUBS * sub + PICTURE_EXTRA_S if sub else None

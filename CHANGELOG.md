@@ -3,7 +3,7 @@
 ## Unreleased
 
 **New**
-- **ALERT when no new pictures arrive:** if guiding goes on but the main camera saves nothing for two sub lengths plus 5 minutes, the rig goes to ALERT "No new pictures". Autofocus, filter changes, flips and lost stars pause the clock, and a finished plan stops it. For ASIAIR rigs with the app port on and N.I.N.A. rigs with the Advanced API. `picture_alert = false` turns it off. Not tested yet with N.I.N.A.
+- **ALERT when no new pictures arrive:** if guiding goes on but the main camera saves nothing for two sub lengths plus 5 minutes, the rig goes to ALERT "No new pictures". Autofocus, filter changes, flips and lost stars pause the clock, and a finished plan stops it. For ASIAIR rigs with the app port on and N.I.N.A. rigs with the Advanced API. `picture_alert = false` turns it off.
 
 **Fixed**
 - **Web page on a tablet with five or more rigs:** on a 1024 x 768 screen the graph ran over the target name and the last figure was cut off. Short cards now put the plan on one line and the figures on another, and the page scrolls when the rigs don't all fit. On a rig's own page the star mass no longer runs into the next figure.

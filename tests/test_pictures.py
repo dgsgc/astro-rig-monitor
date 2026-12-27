@@ -7,6 +7,7 @@ from arm.monitor import RigMonitor, RigSettings
 from arm.sim import Sim
 
 T0 = 1_800_000_000.0
+NOTHING_YET = {"plan": None, "filter": None, "exposure_s": None, "last_frame": None, "last_af": None}
 
 
 class Rig:
@@ -117,14 +118,44 @@ class NoPictures(unittest.TestCase):
         self.assertIsNone(Rig(picture_alert=False).seq("start").sub().guide(4000).alert_at)
 
     def test_nina(self):
-        r = Rig(nina=True).guide(3000)
-        self.assertIsNone(r.alert_at)                   # no picture yet: nothing to expect
+        r = Rig(nina=True).guide(600)
         r.nina_sub(60).nina_sub(60).nina_sub(1200)      # a first long sub after short ones
         self.assertIsNone(r.alert_at)
         r.guide(2600)
         self.assertIsNone(r.alert_at)
         r.guide(150)
         self.assertEqual(r.m.reason, "no_picture")      # 2 x 1200 + 300 s
+
+    def nina_link(self, **kw):
+        r = Rig(nina=True, **kw)
+        r.m.set_nina(dict(NOTHING_YET), "2.2", r.t)
+        return r
+
+    def test_nina_first_picture_never_arrives(self):
+        r = self.nina_link().guide(2650)
+        self.assertIsNone(r.alert_at)
+        r.guide(100)
+        self.assertEqual(r.m.reason, "no_picture")
+        r.nina_sub(60)
+        self.assertEqual(r.m.level, "ok")               # a picture at last
+
+    def test_nina_long_first_sub_stays_quiet(self):
+        self.assertIsNone(self.nina_link().guide(300).nina_sub(1800).guide(600).alert_at)
+
+    def test_nina_monitor_restarted_after_pictures_stopped(self):
+        r = Rig(nina=True)                              # the last picture is an hour old: not a new one
+        r.m.set_nina({**NOTHING_YET, "exposure_s": 600, "last_frame": {"ts": round(T0 - 3600), "hfr": 2.0,
+                                                                      "stars": 100}}, "2.2", r.t)
+        self.assertEqual(r.guide(2750).m.reason, "no_picture")
+
+    def test_nina_never_reached_disarmed_or_turned_off(self):
+        r = Rig(nina=True)
+        r.m.set_nina(None, None, r.t)
+        self.assertIsNone(r.guide(4000).alert_at)       # its pictures can't be seen, so nothing is known
+        r = self.nina_link().guide(60)
+        r.m.command("disarm", r.t)
+        self.assertIsNone(r.guide(4000).alert_at)
+        self.assertIsNone(self.nina_link(picture_alert=False).guide(4000).alert_at)
 
 
 if __name__ == "__main__":

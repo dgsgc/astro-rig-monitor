@@ -190,7 +190,7 @@ If N.I.N.A. has a **safety monitor** connected (a roof, a cloud sensor, or an ob
 
 ##### No new pictures
 
-With `nina_url` (or `app_port` on an ASIAIR), the rig goes to ALERT "No new pictures" when guiding goes on but the main camera saves nothing for two sub lengths plus 5 minutes, and never sooner than 25 minutes on a N.I.N.A. rig. Autofocus, filter changes, flips and lost stars don't count towards it. To turn it off for a rig:
+With `nina_url` (or `app_port` on an ASIAIR), the rig goes to ALERT "No new pictures" when guiding goes on but the main camera saves nothing for two sub lengths plus 5 minutes, and never sooner than 25 minutes on a N.I.N.A. rig (45 minutes for the night's first picture). Autofocus, filter changes, flips and lost stars don't count towards it. To turn it off for a rig:
 
 ```toml
 picture_alert = false
