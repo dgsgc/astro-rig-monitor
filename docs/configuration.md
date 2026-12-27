@@ -75,8 +75,7 @@ the plan is doing. Then:
 - an autofocus or filter change that hasn't finished after `task_limit_s` alerts as stuck;
 - the web page shows the target, sub *n* of *N*, filter, exposure and the last autofocus result;
 - the ASIAIR's own under-voltage, overheating or over-current warning shows as a WARN;
-- the night report names each pause ("Filter change O→S and autofocus", "Autofocus (timer)"), gives the focus HFR, and counts the subs taken;
-- Astro Session Downloader can add the guiding during each picture to its grading.
+- the night report names each pause ("Filter change O→S and autofocus", "Autofocus (timer)"), gives the focus HFR, and counts the subs taken.
 
 It stays read-only: the monitor never sends anything on this port either. The ASIAIR drops a
 connection that sends nothing about every 16 s, so, as on port 4400, two staggered links are

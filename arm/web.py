@@ -299,8 +299,6 @@ def _handler(hub: WebHub, stop: threading.Event, reports_dir: Optional[str], all
                 if not allowed(self.client_address[0]):
                     return self._body(403, "text/plain", b"home network only")
                 return self._body(200, "application/json", json.dumps(relays.listing() if relays else []).encode())
-            if path == "/api/exposures":
-                return self._exposures(query)
             if path == "/progress.json":
                 body = dict(captured(progress_dirs, hub.rigs), rigs=list(planner))
                 return self._body(200, "application/json", json.dumps(body).encode())
@@ -339,23 +337,6 @@ def _handler(hub: WebHub, stop: threading.Event, reports_dir: Optional[str], all
             if not allowed(self.client_address[0]) or not asked_by_home_name(self.headers.get("Host", "")):
                 return self._body(403, "text/plain", b"home network only", cors=False)
             self._body(200, "application/json", json.dumps(about(rigs, not setup_only)).encode(), cors=False)
-
-        def _exposures(self, query: str):
-            """The guiding during each picture (arm/exposures.py), from the night recordings."""
-            from urllib.parse import parse_qs
-            from .exposures import find_rig, parse_since, rows
-            from .suite import resolve
-            if not _private(self.client_address[0]):
-                return self._body(403, "text/plain", b"only from the LAN or Tailscale")
-            q = {k: v[-1] for k, v in parse_qs(query).items()}
-            try:
-                since = parse_since(q.get("since"), time.time())
-            except (ValueError, OverflowError):
-                return self._body(400, "application/json", b'{"error":"since must be a time like 2026-12-24T18:00:00Z"}')
-            rig = find_rig(rigs, q.get("rig", ""), resolve)
-            if rig is None:
-                return self._body(404, "application/json", b'{"error":"no such rig"}')
-            self._body(200, "application/json", json.dumps(rows(progress_dirs, rig, since)).encode())
 
         def _ios_register(self):
             if not _private(self.client_address[0]):
