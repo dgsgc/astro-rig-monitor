@@ -5,7 +5,9 @@ import os
 import sys
 import tempfile
 import threading
+import time
 import unittest
+from unittest import mock
 import urllib.error
 import urllib.request
 
@@ -73,6 +75,18 @@ class FindDownloader(unittest.TestCase):
             self.assertTrue(got["found"] and got["rigs"][0]["known"])
             svc.downloader = lambda: None
             self.assertEqual(svc.find_downloader({}), {"found": False})
+
+    def test_a_rig_thats_off_doesnt_hold_the_page_up(self):
+        def slow(name):
+            if name == "off.local":
+                time.sleep(1.5)
+                raise OSError("not found")
+            return "192.168.1.51"
+        with mock.patch.object(suite.socket, "gethostbyname", slow), mock.patch.dict(suite._resolved, clear=True):
+            t = time.monotonic()
+            got = suite.resolve_all(["off.local", "ON.local", "192.168.1.50"], wait_s=0.3)
+            self.assertLess(time.monotonic() - t, 1.2)
+        self.assertEqual(got, {"off.local": "off.local", "ON.local": "192.168.1.51", "192.168.1.50": "192.168.1.50"})
 
     def test_before_setup_it_says_not_set_up(self):
         stop = threading.Event()

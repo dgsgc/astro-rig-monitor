@@ -15,9 +15,10 @@ import ipaddress
 import json
 import re
 import socket
+import threading
 import time
 import urllib.request
-from typing import Callable, Dict, List, Optional, Tuple
+from typing import Callable, Dict, Iterable, List, Optional, Tuple
 
 from . import __version__
 
@@ -47,6 +48,20 @@ def resolve(host: str) -> str:
         ip = host
     _resolved[host] = (ip, now)
     return ip
+
+
+def resolve_all(hosts: Iterable[str], wait_s: float = 1.0) -> Dict[str, str]:
+    """Each host's address, looked up side by side. A rig that's switched off can take 5 s to not be found, so
+    a name still being looked for after wait_s stays a name (the answer is kept for next time)."""
+    hosts = set(hosts)
+    got: Dict[str, str] = {}
+    looking = [threading.Thread(target=lambda h=h: got.__setitem__(h, resolve(h)), daemon=True) for h in hosts]
+    for t in looking:
+        t.start()
+    until = time.monotonic() + wait_s
+    for t in looking:
+        t.join(max(0.0, until - time.monotonic()))
+    return {h: got.get(h, h).lower() for h in hosts}
 
 
 def about(rigs, set_up: bool) -> dict:

@@ -229,20 +229,22 @@ class SetupService:
     def find_downloader(self, body: dict) -> dict:
         """Is Astro Session Downloader running on this computer, and which of its ASIAIRs aren't in the
         settings yet (arm/suite.py)? It's only asked; nothing is added until the user presses Add."""
-        from .suite import find_downloader, resolve
+        from .suite import find_downloader, resolve_all
         got = (self.downloader or find_downloader)()
         if not got:
             return {"found": False}
-        known = set()
+        mine = []
         if os.path.exists(self.path):
             try:
                 from .config import load
-                known = {resolve(r.host) for r in load(self.path).rigs if r.host}
+                mine = [r.host for r in load(self.path).rigs if r.host]
             except Exception:
                 pass
+        at = resolve_all(mine + [r["host"] for r in got["rigs"]])
+        known = {at[h] for h in mine}
         return {"found": True, "page": got["page"],
                 "rigs": [dict(r, dialect="asiair", busy=False, label=f"{r['name'] or 'ASIAIR'} at {r['host']}",
-                              known=resolve(r["host"]) in known) for r in got["rigs"]]}
+                              known=at[r["host"]] in known) for r in got["rigs"]]}
 
     def check_sky(self, body: dict) -> dict:
         """Fetch an all-sky picture once and return a preview (the camera is only read)."""
