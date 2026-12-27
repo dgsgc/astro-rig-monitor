@@ -70,6 +70,7 @@ The monitor's web server offers two read-only feeds:
 | `/events` | [Server-Sent Events](https://developer.mozilla.org/docs/Web/API/EventSource): first a `hello` (the rigs, in order) and the latest of everything, then every message as it happens. Browsers reconnect by themselves. |
 | `/state.json` | One snapshot: `{"v":1, "ts":…, "heartbeat":{…}, "rigs":[{"id", "name", "state", "trend", "history", "sky_info", "sky_at"}]}`. For displays that would rather poll every few seconds. |
 | `/progress.json` | Light frames captured per ASIAIR plan target, from the night recordings: `{"targets": {"NGC 7000_1-2": {"frames", "nights", "last", "rigs"}}}`. Used by the mosaic planner. |
+| `/api/suite` | What this app is and which ASIAIRs it watches: `{"app", "version", "set_up", "page", "rigs": [{"id", "name", "scope", "host", "device"}]}`. Home network only, and `allow_origin` doesn't apply. |
 | `/sky/<rig>.jpg`, `/sky/large/<rig>.jpg` | The rig's all-sky picture, small (320 px) or large (up to 1600 px) |
 | `/sub/<rig>.jpg` | A preview of the rig's last light frame (N.I.N.A. rigs with `nina_url`, up to 1600 px; ASIAIR rigs with `share`, the ASIAIR's own thumbnail). `/state.json` gives its time as `sub_at`, and `/events` sends `{"t": "sub", "rig": ..., "at": ...}` when a new one arrives |
 

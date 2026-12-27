@@ -105,6 +105,11 @@ a { color: var(--accent); }
       <div class="foundList" id="foundList"></div>
       <p class="row" id="addAllRow" hidden><button type="button" id="addAll">Add all</button></p>
     </section>
+    <section class="finder" id="asdRigs" hidden>
+      <p class="hint">Astro Session Downloader on this computer already copies from these ASIAIRs. Add the ones you want to watch.</p>
+      <div class="foundList" id="asdList"></div>
+      <p class="row" id="asdAllRow" hidden><button type="button" id="asdAll">Add all</button></p>
+    </section>
     <div id="rigs"></div>
     <p><button type="button" id="addRig">+ Add another rig</button></p>
 
@@ -161,6 +166,9 @@ a { color: var(--accent); }
     <p class="row"><button type="button" class="primary" id="save">Save and start</button>
       <span class="hint" id="saveHint"></span></p>
   </div>
+
+  <p class="hint" id="asd" hidden><span id="asdText"></span> <a id="asdLink" target="_blank" rel="noopener"></a>
+    <button type="button" class="link" id="asdNo">Not now</button></p>
 
   <section id="done" hidden>
     <h2>Saved</h2>
@@ -392,6 +400,7 @@ function mode() {
 
 function showMode() {
   $("general").hidden = mode() === "add";
+  if (!$("asdRigs").hidden) { $("asdRigs").hidden = true; lookForDownloader(); }    // which are already set up differs
   renumber();
   $("save").textContent = state.exists ? "Save and restart" : "Save and start";
   $("saveHint").textContent = mode() === "new" && state.exists ? "The old file is kept as a backup." : "";
@@ -491,6 +500,51 @@ function useFound(r, btn) {
   el.querySelector(".name").focus();
 }
 
+function listFound(rigs, list, allRow, all) {     // a line with an Add button for each, and Add all
+  const inForm = new Set(Array.from(document.querySelectorAll("#rigs .host")).map((i) => i.value.trim()));
+  const buttons = [];
+  list.textContent = "";
+  for (const r of rigs) {
+    const row = document.createElement("div");
+    row.className = "row";
+    const t = document.createElement("span");
+    t.textContent = r.label + (r.busy ? ": busy (another device holds its outside place; the monitor will connect when it's free)" : "")
+      + (r.known ? ": in your current settings" : "");
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = "Add";
+    if (inForm.has(r.host)) { b.disabled = true; b.textContent = "Added below"; }
+    b.addEventListener("click", () => useFound(r, b));
+    row.append(t, b);
+    list.appendChild(row);
+    buttons.push([r, b]);
+  }
+  allRow.hidden = buttons.filter(([, b]) => !b.disabled).length < 2;
+  all.onclick = () => { for (const [r, b] of buttons) if (!b.disabled) useFound(r, b); allRow.hidden = true; };
+}
+
+// Astro Session Downloader: offer the ASIAIRs it knows, and one line saying it's there (or what it does)
+async function lookForDownloader() {
+  let d;
+  try { d = await api("downloader", {}); } catch (e) { return; }
+  const adding = state.exists && mode() === "add";
+  const rigs = (d.rigs || []).filter((r) => !(adding && r.known));
+  if (rigs.length) {
+    listFound(rigs, $("asdList"), $("asdAllRow"), $("asdAll"));
+    $("asdRigs").hidden = false;
+  }
+  let no = false;
+  try { no = localStorage.getItem("arm-asd-no") === "1"; } catch (e) { /* no storage */ }
+  const here = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);    // its address only works on this computer
+  if (no || (d.found && !here)) return;
+  $("asdText").textContent = d.found ? "Astro Session Downloader is on this computer too."
+    : "Want each night's frames copied to your drive?";
+  $("asdLink").textContent = d.found ? "Open it" : "See Astro Session Downloader";
+  $("asdLink").href = d.found ? d.page : "https://astroimagingtools.com/astro-session-downloader/";
+  $("asdNo").hidden = d.found;
+  $("asd").hidden = false;
+}
+
 async function findRigs() {
   const btn = $("findRigs"), out = $("findOut"), list = $("foundList");
   btn.disabled = true;
@@ -502,24 +556,8 @@ async function findRigs() {
   try {
     const got = await api("discover", {});
     const adding = state && state.exists && mode() === "add";
-    const inForm = new Set(Array.from(document.querySelectorAll("#rigs .host")).map((i) => i.value.trim()));
     const rigs = got.rigs.filter((r) => !(adding && r.known));
-    const buttons = [];
-    for (const r of rigs) {
-      const row = document.createElement("div");
-      row.className = "row";
-      const t = document.createElement("span");
-      t.textContent = r.label + (r.busy ? ": busy (another device holds its outside place; the monitor will connect when it's free)" : "")
-        + (r.known ? ": in your current settings" : "");
-      const b = document.createElement("button");
-      b.type = "button";
-      b.textContent = "Add";
-      if (inForm.has(r.host)) { b.disabled = true; b.textContent = "Added below"; }
-      b.addEventListener("click", () => useFound(r, b));
-      row.append(t, b);
-      list.appendChild(row);
-      buttons.push([r, b]);
-    }
+    listFound(rigs, list, $("addAllRow"), $("addAll"));
     const n = rigs.length;
     out.className = n ? "found good" : "found";
     out.textContent = n
@@ -528,8 +566,6 @@ async function findRigs() {
       : (got.note || "No rigs found. Check they're switched on and on the same network, or enter an address below.")
         + (adding ? " Rigs already in your settings aren't listed." : "");
     if (n && got.note) out.textContent += " " + got.note;
-    $("addAllRow").hidden = buttons.filter(([, b]) => !b.disabled).length < 2;
-    $("addAll").onclick = () => { for (const [r, b] of buttons) if (!b.disabled) useFound(r, b); $("addAllRow").hidden = true; };
   } catch (e) {
     out.className = "found bad";
     out.textContent = e.message + ". You can still enter each rig's address below.";
@@ -578,9 +614,14 @@ async function start() {
   $("findRigs").addEventListener("click", findRigs);
   $("save").addEventListener("click", save);
   $("testNotify").addEventListener("click", testNotify);
+  $("asdNo").addEventListener("click", () => {
+    $("asd").hidden = true;
+    try { localStorage.setItem("arm-asd-no", "1"); } catch (e) { /* no storage */ }
+  });
   $("form").hidden = false;
   addRig();
   showMode();
+  lookForDownloader();
 }
 start();
 </script>

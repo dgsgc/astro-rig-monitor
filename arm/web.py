@@ -221,7 +221,7 @@ def _private(ip: str) -> bool:
 
 def _handler(hub: WebHub, stop: threading.Event, reports_dir: Optional[str], allow_origin: str = "",
              setup=None, setup_only: bool = False, progress_dirs=(), ios=None, command=None, relays=None,
-             planner=(), dew=None, levels=None):
+             planner=(), dew=None, levels=None, rigs=()):
     class Handler(BaseHTTPRequestHandler):
         server_version = f"astro-rig-monitor/{__version__}"
         # First run: one request per connection, so a browser can't keep talking to this
@@ -231,13 +231,14 @@ def _handler(hub: WebHub, stop: threading.Event, reports_dir: Optional[str], all
         def log_message(self, fmt, *args):      # keep the bridge log quiet
             log.debug("web %s %s", self.address_string(), fmt % args)
 
-        def _body(self, code: int, ctype: str, body: bytes, cache: str = "no-cache"):
+        def _body(self, code: int, ctype: str, body: bytes, cache: str = "no-cache", cors: bool = True):
             self.send_response(code)
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", cache)
             self.send_header("X-Content-Type-Options", "nosniff")
-            self._cors()
+            if cors:
+                self._cors()
             self.end_headers()
             if self.command != "HEAD":
                 self.wfile.write(body)
@@ -268,6 +269,8 @@ def _handler(hub: WebHub, stop: threading.Event, reports_dir: Optional[str], all
             path, _, query = self.path.partition("?")
             if setup and setup.handle(self, "GET", path, query):
                 return
+            if path == "/api/suite":
+                return self._suite()
             if setup_only:          # first run: nothing to show until the settings are saved
                 if path in ("/", "/index.html"):
                     self.send_response(302)
@@ -325,6 +328,15 @@ def _handler(hub: WebHub, stop: threading.Event, reports_dir: Optional[str], all
                     return self._body(404, "text/plain", b"no image")
                 return self._body(200, "image/jpeg", image)
             self._body(404, "text/plain", b"not found")
+
+        def _suite(self):
+            """What this app is and which ASIAIRs it watches, for Astro Session Downloader (arm/suite.py). Home
+            network only, and never readable by other web pages, whatever allow_origin says."""
+            from .asiair_relay import allowed
+            from .suite import about, asked_by_home_name
+            if not allowed(self.client_address[0]) or not asked_by_home_name(self.headers.get("Host", "")):
+                return self._body(403, "text/plain", b"home network only", cors=False)
+            self._body(200, "application/json", json.dumps(about(rigs, not setup_only)).encode(), cors=False)
 
         def _ios_register(self):
             if not _private(self.client_address[0]):
@@ -448,12 +460,13 @@ def _handler(hub: WebHub, stop: threading.Event, reports_dir: Optional[str], all
 class WebServer(threading.Thread):
     def __init__(self, hub: WebHub, host: str, port: int, stop: threading.Event, reports_dir: Optional[str] = None,
                  allow_origin: str = "", setup=None, setup_only: bool = False, progress_dirs=(), ios=None,
-                 command=None, relays=None, planner=(), dew=None, levels=None):
+                 command=None, relays=None, planner=(), dew=None, levels=None, rigs=()):
         super().__init__(name="web", daemon=True)
         self.stop_event = stop
         self.httpd = ThreadingHTTPServer((host, port), _handler(hub, stop, reports_dir, allow_origin,
                                                                    setup, setup_only, tuple(progress_dirs), ios,
-                                                                   command, relays, tuple(planner), dew, levels))
+                                                                   command, relays, tuple(planner), dew, levels,
+                                                                   tuple(rigs)))
         self.httpd.daemon_threads = True
         self.host, self.port = host, self.httpd.server_address[1]
         if setup is not None:
