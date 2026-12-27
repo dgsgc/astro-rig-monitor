@@ -482,8 +482,8 @@ footer .fbottom p:last-child { margin-bottom: 0; }
                 <li>Open it. The first time, macOS asks whether to open an app downloaded from the internet: press <b>Open</b>. It's signed and notarised by Apple.</li>
               </ol>
               <div class="btns">
-              <a class="btn primary" data-asset="mac-arm" href="https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v1.0.10/Astro-Rig-Monitor-Apple-Silicon.dmg">Apple Silicon <span class="sub">M1 and later</span></a>
-              <a class="btn" data-asset="mac-intel" href="https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v1.0.10/Astro-Rig-Monitor-Intel.dmg">Intel</a>
+              <a class="btn primary" data-asset="mac-arm" href="https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v1.0.11/Astro-Rig-Monitor-Apple-Silicon.dmg">Apple Silicon <span class="sub">M1 and later</span></a>
+              <a class="btn" data-asset="mac-intel" href="https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v1.0.11/Astro-Rig-Monitor-Intel.dmg">Intel</a>
               </div>
               <p class="small" style="margin-top:10px">Which Mac? Apple menu → About This Mac.</p>
             </div>
@@ -493,7 +493,7 @@ footer .fbottom p:last-child { margin-bottom: 0; }
               <p class="muted" style="margin:12px 0 0">From the Microsoft Store: it keeps itself up to date, opens its own firewall rules on private networks and uninstalls cleanly.</p>
               <div class="btns"><a class="badge" href="https://apps.microsoft.com/detail/9N03ML5G1LHD"><img src="img/microsoft-store-badge.svg" width="176" height="48" alt="Get it from Microsoft"></a></div>
               <p class="small" style="margin-top:10px">It starts when you log in; to change that, its menu → <b>Start at Login…</b></p>
-              <p class="small" style="margin-top:10px"><b>Other ways to install:</b> no Store on your PC (LTSC, locked-down or offline)? <a data-asset="win" href="https://github.com/dgsgc/astro-rig-monitor/releases/download/win-v1.0.10/Astro-Rig-Monitor-Setup.exe">Download the installer</a>. If Windows warns you, click <b>More info</b> → <b>Run anyway</b>, and allow it through the firewall on private networks.</p>
+              <p class="small" style="margin-top:10px"><b>Other ways to install:</b> no Store on your PC (LTSC, locked-down or offline)? <a data-asset="win" href="https://github.com/dgsgc/astro-rig-monitor/releases/download/win-v1.0.11/Astro-Rig-Monitor-Setup.exe">Download the installer</a>. If Windows warns you, click <b>More info</b> → <b>Run anyway</b>, and allow it through the firewall on private networks.</p>
               <p class="small" style="margin-top:6px">Pick one or the other, not both: two monitors send every alert twice. If you move to the Store version, it offers to bring your settings over and remove the download version.</p>
             </div>
             <div class="card" id="pi">
@@ -643,6 +643,7 @@ footer .fbottom p:last-child { margin-bottom: 0; }
     <dl>
       <dt>Location</dt><dd>Latitude and longitude (town level is plenty). A rig that stops as the sun comes up disarms itself and shows “Finished at dawn” instead of alerting all morning.</dd>
       <dt>Daytime sleep</dt><dd>From dawn to dusk the monitor leaves an ASIAIR alone unless it's armed. An ASIAIR lets in only one outside device besides its app, so in the day another tool can use that place. It reconnects by itself at dusk, and arming a rig wakes it. N.I.N.A. and PHD2 rigs show “Daytime: back at dusk” too, while they're not armed or guiding.</dd>
+      <dt>With Astro Session Downloader</dt><dd>If <a href="https://astroimagingtools.com/astro-session-downloader/">Astro Session Downloader</a> runs on the same computer, the setup page offers the ASIAIRs it already knows, each with an <b>Add</b> button. Nothing is added by itself, and neither app changes the other.</dd>
       <dt>Other tools through the monitor</dt><dd>With the monitor connected, the ASIAIR's two places are usually full, so other tools (a solar finder, a plan sender on another computer) can connect through the monitor's computer instead, and <a href="https://astroimagingtools.com/astro-session-downloader/">Astro Session Downloader</a> hears when each plan ends: <b>More → Let other tools reach this ASIAIR through this computer</b> on the setup page. Home network only. The monitor itself still sends nothing to the rig.</dd>
       <dt>All-sky camera</dt><dd>The address of its latest picture, shown on the rig's page and refreshed at once on an alert, so you can see if it's cloud. Dropbox share links work.</dd>
       <dt>Last sub</dt><dd>The ASIAIR's network share (“EMMC Images”). The monitor reads each new frame once and makes a picture up to 1600 px from it, in colour from a one-shot colour camera and stretched like the ASIAIR's preview. On slow Wi-Fi it can show the ASIAIR's small preview instead. It only reads: nothing is written or deleted.</dd>
