@@ -188,6 +188,14 @@ The monitor reads it every 30 s (`nina_poll_s`), with GET requests only: the plu
 
 If N.I.N.A. has a **safety monitor** connected (a roof, a cloud sensor, or an observatory's own "safe to observe" signal), the monitor reads it with the plan info, along with whether the mount is parked (both GET only). When it says unsafe, an armed rig turns red with **"Unsafe: parking"**, then **"Unsafe: parked"** once N.I.N.A. has parked the mount, and stays that way however long the roof is shut. You get one notification when it turns unsafe, without the reminders other ALERTs repeat (`repeat_min`). It alerts again, **"Unsafe, not parked"**, if the mount still isn't parked 5 minutes after it turned unsafe (`planned_stop_grace_s`). When it's safe again, the sequence gets the same 5 minutes to unpark and start guiding before a stop alerts. Without a safety monitor nothing changes.
 
+##### No new pictures
+
+With `nina_url` (or `app_port` on an ASIAIR), the rig goes to ALERT "No new pictures" when guiding goes on but the main camera saves nothing for two sub lengths plus 5 minutes, and never sooner than 25 minutes on a N.I.N.A. rig. Autofocus, filter changes, flips and lost stars don't count towards it. To turn it off for a rig:
+
+```toml
+picture_alert = false
+```
+
 ##### How far along each target is (optional, `ts_url`, Target Scheduler)
 
 If the rig runs **Target Scheduler** (5.x), it knows how many frames each target wants. Turn on its read-only API (in Target Scheduler's preferences for your N.I.N.A. profile, at the bottom: **API Preferences** → Enable API; note the API port) and add it next to `nina_url`:

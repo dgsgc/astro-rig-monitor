@@ -43,6 +43,7 @@ REASON_TEXT = {
     "unsafe_unparked": "Unsafe, not parked",
     "flip_failed": "Flip not finished",
     "flip_retry": "Flip retrying",
+    "no_picture": "No new pictures",
 }
 # Notified once, without the reminders other ALERTs repeat: the observatory closed for the weather
 # and N.I.N.A. parked the mount, which can last all night and needs nothing doing.
@@ -52,7 +53,7 @@ REOPEN_HELD = {"stopped", "star_lost", "data_stale", "rig_offline", "task_too_lo
 # When two conditions have the same severity, the earlier reason wins.
 REASON_PRIORITY = ["unsafe_unparked", "unsafe", "rig_offline", "data_stale", "mount_failed", "flip_failed", "flip_retry",
                    "star_lost", "stopped",
-                   "task_too_long", "settle_failed", "asiair_health", "dew", "rms_high"]
+                   "task_too_long", "no_picture", "settle_failed", "asiair_health", "dew", "rms_high"]
 
 # Meridian flips (ASIAIR): neither port announces one, so a flip is a slew that starts near the meridian,
 # swings at least FLIP_SWING_DEG away and comes back to within FLIP_BACK_DEG of where it started (a real
@@ -88,6 +89,13 @@ STAR_MIN_FRAMES = 5
 MOUNT_FAIL_TEXT = "PulseGuide command to mount has failed"
 MOUNT_FAIL_WINDOW_S = 60.0
 MOUNT_FAIL_COUNT = 5
+# Guiding on while the main camera saves nothing loses the night: ALERT when a plan is running and no picture
+# has arrived for two sub lengths plus PICTURE_EXTRA_S of guiding. Time spent on autofocus, a filter change,
+# a slew, a flip or a lost star doesn't count, and neither does time when the rig's plan can't be heard.
+PICTURE_SUBS = 2
+PICTURE_EXTRA_S = 300.0
+# N.I.N.A. only says how long a sub was once it's saved, so a first long sub after short ones must not alert.
+PICTURE_NINA_MIN_S = 1500.0
 TREND_STEP_S = 20
 # Daytime sleep (day_sleep): an ASIAIR allows only a couple of client devices at once, and the
 # monitor is one of them. While the Sun is above this altitude and the rig isn't armed, the
@@ -166,6 +174,8 @@ class RigSettings:
     nina_poll_s: float = 30.0
     # ...and with it, Target Scheduler's read-only API, e.g. "http://pc:8188", for how many frames each target wants.
     ts_url: Optional[str] = None
+    # ALERT when guiding goes on but the main camera saves no pictures. Needs app_port (ASIAIR) or nina_url.
+    picture_alert: bool = True
     # Optional, ASIAIR rigs (arm/asiair_share.py): the ASIAIR's network share ("EMMC Images"), for a picture of
     # the last sub: made from its FITS file (share_fits), else the ASIAIR's thumbnail. Read-only, as a guest;
     # needs the smbprotocol package.
@@ -317,6 +327,14 @@ class RigMonitor:
         self._af: dict = {}                        # the autofocus run in progress
         self.health: list = []                     # e.g. ["under-voltage"] from PiStatus
 
+        # Pictures from the main camera (see PICTURE_SUBS)
+        self.picture_watch = False                 # a plan is running, so pictures are expected
+        self.picture_wait = 0.0                    # seconds of guiding since the last one
+        self._picture_tick = now
+        self._sub_start: Optional[float] = None
+        self._sub_s: Optional[float] = None        # ASIAIR: how long the last sub took, if its length isn't known
+        self._longest_sub = 0.0                    # N.I.N.A.: the longest sub since the rig armed
+
         self.trend = deque([None] * TREND_POINTS, maxlen=TREND_POINTS)
         self._next_bucket = now + TREND_STEP_S
 
@@ -348,7 +366,11 @@ class RigMonitor:
             self.app_firmware = f"N.I.N.A. API {version}" if version else None
             if info is not None:
                 self.plan, self.filter, self.exposure_s = info["plan"], info["filter"], info["exposure_s"]
-                self.last_frame, self.last_af = info["last_frame"], info["last_af"]
+                before, self.last_frame, self.last_af = self.last_frame, info["last_frame"], info["last_af"]
+                if self.armed and self.last_frame and self.last_frame != before \
+                        and self.last_frame["ts"] >= now - PICTURE_NINA_MIN_S:
+                    self._longest_sub = max(self._longest_sub, self.exposure_s or 0.0)
+                    self._picture(now)
             if info is not None or now - self.app_link_since > APP_LINK_STALE_S:
                 self._set_safety(info.get("safety") if info is not None else None, now)
             # (a short API outage keeps the last safety reading, so a closed roof doesn't "reopen")
@@ -363,6 +385,7 @@ class RigMonitor:
             log.info("[%s] safety monitor says unsafe%s", self.s.id, " (mount parked)" if safety.get("parked") else "")
         elif not unsafe and self.unsafe_since is not None:
             self.unsafe_since, self.safe_again_at = None, now
+            self.picture_wait = 0.0
             log.info("[%s] safety monitor says safe again", self.s.id)
         self.safety = safety
 
@@ -451,6 +474,7 @@ class RigMonitor:
             if self.app_link == "down" and now - self.app_link_since > APP_LINK_STALE_S:
                 self.activity_running = False
                 self.health = []
+            self._picture_clock(now)
             while now >= self._next_bucket:
                 total = self._alert_total() if self.state == "guiding" else None
                 self.trend.append(r2(total))
@@ -727,7 +751,8 @@ class RigMonitor:
             elif state != "start" and self.activity == "Restart guiding":
                 self.activity_running = False
         elif event == "Sequence":
-            self.plan = plan_progress(p) or self.plan
+            before, self.plan = self.plan, plan_progress(p) or self.plan
+            self._on_sequence(state, p, before, now)
         elif event == "Exposure":
             if state == "start" and p.get("page") == "plan" and not p.get("tag") \
                     and isinstance(p.get("exp_us"), (int, float)):
@@ -736,10 +761,55 @@ class RigMonitor:
             m = FILTER_IN_NAME.search(str(p.get("filename", "")))
             if state == "complete" and m:
                 self.filter = m.group(1)
+            if state == "complete" and self.picture_watch:
+                self._picture(now)
         elif event == "PiStatus":
             self.health = [name for key, name in (("is_undervolt", "under-voltage"),
                                                   ("is_overtemp", "overheating"),
                                                   ("is_over_current", "over-current")) if p.get(key) is True]
+
+    # ------------------------------------------- pictures from the main camera
+
+    def _picture(self, now: float):
+        """The main camera saved a picture: a plan is running, and the wait starts again."""
+        self.picture_watch, self.picture_wait, self._sub_start = True, 0.0, None
+
+    def _on_sequence(self, state, p: dict, before: Optional[dict], now: float):
+        """An ASIAIR plan starting, stopping, or starting and finishing a sub."""
+        if state == "complete" or (state == "fail" and p.get("error") == "aborted") or (self.plan or {}).get("finished"):
+            self.picture_watch, self._sub_start = False, None      # finished, or stopped by hand
+        elif state == "frame_complete":
+            if self._sub_start is not None:
+                self._sub_s = now - self._sub_start
+            self._picture(now)
+        elif state in ("start", "frame_start"):
+            if not self.picture_watch:
+                self.picture_watch, self.picture_wait = True, 0.0
+            done, was = (self.plan or {}).get("done"), (before or {}).get("done")
+            if isinstance(done, int) and isinstance(was, int) and done > was:
+                self._picture(now)                 # its "frame_complete" was missed while reconnecting
+            self._sub_start = now if state == "frame_start" else None
+
+    def _picture_clock(self, now: float):
+        step, self._picture_tick = now - self._picture_tick, now
+        if not self.armed:
+            self.picture_watch, self.picture_wait, self._longest_sub = False, 0.0, 0.0
+        elif self.app_link == "down" and now - self.app_link_since > APP_LINK_STALE_S:
+            self.picture_wait = 0.0                # pictures may be arriving unheard
+        elif self.picture_watch and self.link == "up" and self.state in FRAMES_EXPECTED \
+                and not self.activity_running and 0 < step < 60:
+            self.picture_wait += step
+
+    def _picture_limit(self) -> Optional[float]:
+        """Seconds of guiding without a picture that mean something is wrong; None: sub length not known."""
+        if self.s.nina_url:
+            return max(PICTURE_SUBS * self._longest_sub + PICTURE_EXTRA_S, PICTURE_NINA_MIN_S)
+        sub = self.exposure_s or self._sub_s
+        return PICTURE_SUBS * sub + PICTURE_EXTRA_S if sub else None
+
+    def _no_picture(self) -> bool:
+        limit = self._picture_limit() if self.s.picture_alert and self.picture_watch else None
+        return limit is not None and self.picture_wait > limit
 
     def _app_payload(self, now: float) -> Optional[dict]:
         if self.s.app_port is None and self.s.nina_url is None:
@@ -932,6 +1002,8 @@ class RigMonitor:
             conds.append(("alert", "flip_retry"))
         elif self.state == "busy" and dur > s.task_limit_s:
             conds.append(("alert", "task_too_long"))
+        if self._no_picture():
+            conds.append(("alert", "no_picture"))
         if self.settle_fail_streak >= s.settle_fail_limit:
             conds.append(("alert", "settle_failed"))
         if self.dew and self.dew.warning(now):
