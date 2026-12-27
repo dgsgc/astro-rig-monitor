@@ -3,12 +3,14 @@
 import json
 import os
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from arm.monitor import RigSettings  # noqa: E402
 from arm.notify import describe  # noqa: E402
 from arm.tracker import TrackerMonitor  # noqa: E402
+from arm.tracker_report import analyse_tracker, tracker_section  # noqa: E402
 
 T0 = 1_800_000_000.0
 
@@ -196,6 +198,67 @@ class Tracker(unittest.TestCase):
         with self.assertRaises(ValueError):
             RigSettings(id="x", dialect="tracker")       # needs host or status_url
         self.assertEqual(settings().links, 1)
+
+
+class TrackerReport(unittest.TestCase):
+    """The tracker's part of the night report, from a recording like TrackerReader._record writes."""
+
+    def night(self, *runs, own_total=5):
+        """Each run: (planned frames, star sizes, how it ended). One photo a minute."""
+        t, n, lines = T0, 0, []
+
+        def line(state, frame, total, last):
+            lines.append({"t": t, "tracker": {
+                "state": state, "busy": state not in ("Idle", "Done", "Stopped"), "frame": frame, "total": total,
+                "camera": {}, "focus": {"last": last, "baseline": None, "baseline_stars": None, "refocused": 0}}})
+
+        held = None                      # a photo still being measured when its run ended
+        for planned, sizes, how in runs:
+            line("Exposing", 0, planned, held)
+            last = held = None
+            for k, size in enumerate(sizes, 1):
+                t, n = t + 60, n + 1
+                photo = {"arcsec": size, "stars": 80, "file": f"IMG_{n}.JPG", "usable": True}
+                if k == len(sizes) and how == "Done late":
+                    held = photo
+                else:
+                    last = photo
+                line("Exposing", k, planned, last)
+            t += 10
+            line(how.split()[0], len(sizes), own_total, last)      # the controller's own setting again
+            t += 60
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "sa.jsonl")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("\n".join(json.dumps(x) for x in lines))
+            a = analyse_tracker(settings(), path)
+        return a, tracker_section(a, T0, t)
+
+    def test_planned_frames_of_a_stopped_run(self):
+        a, page = self.night((150, [41] * 8, "Stopped"), (2, [41] * 2, "Done"))
+        self.assertEqual([r["total"] for r in a["runs"]], [150, 2])
+        self.assertIn("150 frames planned", page)
+        self.assertIn("10 / 152", page)
+
+    def test_a_different_setup_is_not_a_change_in_star_size(self):
+        a, page = self.night((8, [41] * 8, "Done"), (8, [53] * 8, "Done"))
+        self.assertEqual(a["size_change"][:2], (41, 41))
+        self.assertIn("(0%)", page)
+        self.assertNotIn("+29%", page)
+
+    def test_change_within_a_run_is_shown(self):
+        a, page = self.night((8, [41] * 8, "Done"), (8, [40, 40, 40, 44, 46, 50, 50, 50], "Done"))
+        self.assertEqual(a["size_change"][:2], (40, 50))
+        self.assertIn("most change in a run: 40″ to 50″ (+25%)", page)
+
+    def test_one_run_and_short_runs(self):
+        self.assertIn("40″ at the start, 50″ at the end (+25%)", self.night((6, [40, 40, 40, 50, 50, 50], "Done"))[1])
+        self.assertIsNone(self.night((2, [40, 50], "Done"))[0]["size_change"])
+
+    def test_photo_measured_after_the_next_run_began(self):
+        a, _ = self.night((8, [41] * 8, "Done late"), (8, [53] * 8, "Done"))
+        self.assertEqual([sum(f[3] == i for f in a["frames"]) for i in (0, 1)], [8, 8])
+        self.assertEqual({f[1] for f in a["frames"] if f[3] == 1}, {53})
 
 
 if __name__ == "__main__":

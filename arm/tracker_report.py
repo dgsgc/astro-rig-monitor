@@ -15,6 +15,7 @@ from datetime import datetime, timedelta
 from .monitor import RigSettings
 from .tracker import REASON_TEXT, TrackerMonitor
 
+ENDED = ("Done", "Stopped", "Error")
 TICK_S = 10          # the live monitor polls every 10 s; replaying at the same step keeps persistence honest
 
 
@@ -35,7 +36,7 @@ def analyse_tracker(settings: RigSettings, path: str) -> dict:
     m = TrackerMonitor(settings, t0)
     m.set_link(True, t0)
     hist, counts, seen = [], [], None       # rebuilt per run from each line's latest measured frame
-    frames = []                             # (t, star size or None, stars or None)
+    frames = []                             # (t, star size or None, stars or None, which run)
     runs, run = [], None
     timeline, last = [], None
 
@@ -63,8 +64,10 @@ def analyse_tracker(settings: RigSettings, path: str) -> dict:
                 counts.append(stars)
             if isinstance(size, (int, float)):
                 hist.append(size)
+            # measured after the next run has started, but before its first frame: the last run's photo
+            late = bool(runs) and not s.get("frame")
             frames.append((t, size if isinstance(size, (int, float)) else None,
-                           stars if isinstance(stars, (int, float)) else None))
+                           stars if isinstance(stars, (int, float)) else None, len(runs) - late))
         status = dict(s)
         status["frame_focus"] = {"history": list(hist), "counts": list(counts), "last": lf or None,
                                  "baseline": focus.get("baseline"), "baseline_stars": focus.get("baseline_stars"),
@@ -73,12 +76,13 @@ def analyse_tracker(settings: RigSettings, path: str) -> dict:
         note(t)
         if run is not None:
             run["frames"] = s.get("frame") or run["frames"]
-            run["total"] = s.get("total") or run["total"]
+            if state not in ENDED:         # once a run ends, the controller's total is its own setting again
+                run["total"] = s.get("total") or run["total"]
             run["refocused"] = focus.get("refocused") or 0
             shooting = s.get("shooting") or {}
             if shooting.get("index") is not None and shooting["index"] not in run["panels"]:
                 run["panels"].append(shooting["index"])
-            if state in ("Done", "Stopped", "Error"):
+            if state in ENDED:
                 run["end"], run["how"], run["error"] = t, state, s.get("error") or None
                 runs.append(run)
                 run = None
@@ -112,9 +116,24 @@ def analyse_tracker(settings: RigSettings, path: str) -> dict:
         "kind": "tracker", "s": settings, "t_start": t0, "t_end": t_end, "frames": frames, "runs": runs,
         "timeline": timeline, "alerts": episodes["alert"], "warns": episodes["warn"], "imaging_s": imaging_s,
         "median": None, "size_med": st.median(sizes) if sizes else None,
-        "size_first": st.median(sizes[:3]) if sizes else None, "size_last": st.median(sizes[-3:]) if sizes else None,
+        "size_change": _size_change(frames, runs),
         "stars_med": st.median(stars) if stars else None, "stars_min": min(stars) if stars else None,
     }
+
+
+def _size_change(frames, runs):
+    """(first, last, run) for the run whose star size changed most from its first photos to its last. Only
+    within a run: between runs the target, filter or photo length may have changed, and the size with them."""
+    best = None
+    for i, r in enumerate(runs):
+        v = [f[1] for f in frames if f[3] == i and f[1] is not None]
+        if len(v) < 4:               # too few to tell a change from ordinary scatter
+            continue
+        n = min(3, len(v) // 2)
+        a, b = st.median(v[:n]), st.median(v[-n:])
+        if a and (best is None or abs(b / a - 1) > abs(best[1] / best[0] - 1)):
+            best = (a, b, r)
+    return best
 
 
 def _svg(a, T0, T1):
@@ -144,15 +163,16 @@ def _svg(a, T0, T1):
         h += timedelta(hours=1)
     for r in a["runs"]:                   # runs shaded
         o.append(f'<rect x="{x(r["start"]):.1f}" y="8" width="{max(x(r["end"]) - x(r["start"]), 1.5):.1f}" height="{CH - 16}" class="pause"/>')
-    for vals, y, col in (([(f[0], f[2]) for f in a["frames"] if f[2] is not None], yn, "var(--dec)"),
-                         ([(f[0], f[1]) for f in a["frames"] if f[1] is not None], ys, "var(--ra)")):
+    for vals, y, col in (([(f[0], f[2], f[3]) for f in a["frames"] if f[2] is not None], yn, "var(--dec)"),
+                         ([(f[0], f[1], f[3]) for f in a["frames"] if f[1] is not None], ys, "var(--ra)")):
         if not vals:
             continue
-        d = " ".join(f"{'M' if i == 0 or vals[i][0] - vals[i - 1][0] > 600 else 'L'}{x(t):.1f},{y(v):.1f}"
-                     for i, (t, v) in enumerate(vals))
+        # a new line for each run, and after a long gap
+        d = " ".join(f"{'M' if i == 0 or n != vals[i - 1][2] or t - vals[i - 1][0] > 600 else 'L'}{x(t):.1f},{y(v):.1f}"
+                     for i, (t, v, n) in enumerate(vals))
         o.append(f'<path d="{d}" fill="none" stroke="{col}" stroke-width="1.6" stroke-linejoin="round"/>')
         if len(vals) < 40:
-            o += [f'<circle cx="{x(t):.1f}" cy="{y(v):.1f}" r="2.2" fill="{col}"/>' for t, v in vals]
+            o += [f'<circle cx="{x(t):.1f}" cy="{y(v):.1f}" r="2.2" fill="{col}"/>' for t, v, _ in vals]
     tl = a["timeline"]
     for i, row in enumerate(tl):
         t1 = row[0]
@@ -189,9 +209,12 @@ def tracker_section(a, T0, T1) -> str:
     first = f"{hm(runs[0]['start'])}–{hm(runs[-1]['end'])}" if runs else ""
     sz = a["size_med"]
     change = ""
-    if a["size_first"] and a["size_last"]:
-        pct = 100 * (a["size_last"] / a["size_first"] - 1)
-        change = f"{a['size_first']:.0f}″ at the start, {a['size_last']:.0f}″ at the end ({pct:+.0f}%)"
+    if a["size_change"]:
+        s1, s2, r = a["size_change"]
+        pct = round(100 * (s2 / s1 - 1))
+        pct = f"{pct:+d}%" if pct else "0%"
+        change = f"{s1:.0f}″ at the start, {s2:.0f}″ at the end ({pct})" if len(runs) == 1 \
+            else f"most change in a run: {s1:.0f}″ to {s2:.0f}″ ({pct}), {hm(r['start'])}"
     tiles = [
         ("Imaging", dur(a["imaging_s"]) if runs else "–", first),
         ("Frames", f"{done}" + (f" / {planned}" if planned else ""), f"{len(runs)} run{'s' if len(runs) != 1 else ''}"),

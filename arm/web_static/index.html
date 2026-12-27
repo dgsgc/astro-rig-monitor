@@ -373,7 +373,7 @@ html.tab.land header { grid-row: 1; } html.tab.land #notes { grid-row: 2; } html
 html.tab.land .links { grid-row: 4; } html.tab.land footer { grid-row: 5; }
 html.tab.land body.detail { height: auto; min-height: 100dvh; }
 html.tab.land #side { display: flex; flex-direction: column; gap: 4px; grid-column: 1; grid-row: 1 / -1; align-self: start; position: sticky; top: 8px;
-  height: calc(100dvh - 24px); margin: 8px 0 0; padding: 12px 10px; background: var(--row); border-radius: 14px; overflow: auto; }
+  height: calc(100dvh - 40px); margin: 8px 0 0; padding: 12px 10px; background: var(--row); border-radius: 14px; overflow: auto; }
 html.tab.land header h1 .logo { display: none; }
 html.tab.land header h1 .back { display: none; }
 #side .sh { font-size: 17px; font-weight: 600; text-align: center; padding: 4px 0 12px; }
@@ -391,6 +391,26 @@ html.tab.land header h1 .back { display: none; }
 #side .warn .s { color: var(--amber-lt); } #side .alert .s { color: var(--red-lt); }
 #side .f { font-size: 19px; font-weight: 600; }
 #side .warn .f { color: var(--amber); } #side .alert .f { color: var(--red); }
+/* five or more rigs on a tablet: no card shorter than its text, so the page scrolls when they don't all fit */
+html.tab body:not(.detail) { height: auto; min-height: 100vh; min-height: 100dvh; }
+html.tab body:not(.detail) #overview { min-height: auto; }
+html.tab #rigs { grid-auto-rows: minmax(170px, 1fr); }
+html.tab.land body { grid-template-rows: auto auto minmax(min-content, 1fr) auto auto; }
+/* a short card (5 or 6 rigs on a 1024 x 768 screen): the plan on one line, the figures on another */
+@container (max-height: 215px) {
+  html.tab .tb.tb { gap: 6px; padding: 10px 14px; }
+  html.tab .tb .name { font-size: 21px; }
+  html.tab .tb .state { font-size: 14px; margin-top: 1px; }
+  html.tab .tb .big { font-size: 40px; line-height: 1.1; }
+  html.tab .tb .plan { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+  html.tab .tb .plan .tgt { flex: 1 1 auto; min-width: 0; }
+  html.tab .tb .plan .prog { flex: none; margin-top: 0; gap: 8px; }
+  html.tab .tb .plan .pbar { flex: none; width: 96px; }
+  html.tab .tb .tline { font-size: 14px; flex-wrap: nowrap; gap: 4px 14px; white-space: nowrap; }
+  html.tab:not(.land) .tb .tpics { display: none; }      /* upright: no room for the picture, so the graph gets it */
+  html.tab:not(.land) .tb .ttrend { flex: 1; }
+  html.tab:not(.land) .tb .ttrend canvas.spark { flex: 1; height: auto; min-height: 0; }
+}
 /* a rig's page: graph, the two pictures side by side, the last 10 minutes beside the figures;
    on its side the pictures go in a column on the right */
 html.tab .dhead { margin-bottom: 14px; }
@@ -405,6 +425,7 @@ html.tab .cols .panel { margin-bottom: 0; }
 html.tab .pics .sky img { aspect-ratio: 4 / 3; max-height: 300px; }
 html.tab .trendpanel canvas.spark { width: 100%; height: calc(100% - 26px); min-height: 110px; margin-top: 8px; }
 html.tab .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 1099px) { html.tab.land .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }   /* three columns are too narrow for a star mass */
 html.tab canvas.graph { height: max(240px, calc(100dvh - 980px)); }
 html.tab .cols.nosky { grid-template-areas: "graph graph" "trend stats"; }
 html.tab .cols.nosky canvas.graph { height: max(260px, calc(100dvh - 560px)); }
