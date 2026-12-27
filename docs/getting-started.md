@@ -6,8 +6,10 @@ page can check each one as you add it.
 
 ## 1. Add each rig
 
-![A rig on the setup page: name, ASIAIR, its address, Listen to detect its settings, and the WARN and ALERT levels](screenshots/setup-rig.png)
+![Find my rigs and a rig on the setup page: name, ASIAIR, its address, Listen to detect its settings, and the WARN and ALERT levels](screenshots/setup-rig.png)
 
+- **Find my rigs:** switch your rigs on, then press it. It lists the ASIAIRs and PHD2 it finds on your home network. Add
+  the ones you want and it fills in their details, or type them in yourself.
 - **Name:** what the web page calls it, for example “Refractor”.
 - **What it is:** **ASIAIR**, or **PHD2** for a rig guided by PHD2 (on its own or with N.I.N.A.).
 - **Address:** the ASIAIR's IP address (the ASIAIR app shows it under Settings → About), or the PC running PHD2.
@@ -24,13 +26,15 @@ page can check each one as you add it.
 
 ## 2. Phone alerts and where you are
 
-![Where you are, phone alerts with an ntfy topic, and Send a test alert](screenshots/setup-alerts.png)
+![Where you are, phone alerts with an ntfy topic, Send a test alert and the iPhone app](screenshots/setup-alerts.png)
 
 - **Where you are** (optional): your nearest town's latitude and longitude. When the sun comes up, rigs that have
   stopped guiding switch off their alerts, so a finished night doesn't alert all morning.
 - **Phone alerts:** install the free **ntfy** app on your phone ([iPhone](https://apps.apple.com/app/ntfy/id1625396347),
   [Android](https://play.google.com/store/apps/details?id=io.heckel.ntfy)), tap **+** and subscribe to the topic
   the page shows. Press **Send a test alert** to check it arrives. A Discord channel works too.
+- **iPhone app** (optional): tick it to use the [Astro Rig Monitor app](https://apps.apple.com/app/astro-rig-monitor/id6844165907),
+  which shows your rigs on the Lock Screen while they guide. In the app, open Settings and it finds the monitor.
 - **Also alert on WARN:** leave it off to be notified only of real problems.
 
 Press **Save and start**. The monitor starts straight away.
