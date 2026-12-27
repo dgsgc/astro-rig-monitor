@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+**Added**
+- **Works with Astro Session Downloader:** the monitor now gives it the guiding during each picture (`GET /api/exposures`), so it can grade frames on guiding as well as stars. It comes from the night recordings, for ASIAIR rigs with `app_port` set. Not tested yet on a clear night.
+- **Setup page:** if Astro Session Downloader runs on the same computer, its ASIAIRs are offered with an Add button. One line at the bottom opens it, or says what it does if you don't have it (**Not now** hides that). Nothing is added by itself, and neither app changes the other.
+
 **Fixed**
 - **Web page on a tablet with five or more rigs:** on a 1024 x 768 screen the graph ran over the target name and the last figure was cut off. Short cards now put the plan on one line and the figures on another, and the page scrolls when the rigs don't all fit. On a rig's own page the star mass no longer runs into the next figure.
 - **Night report, trackers:** a run that was stopped early showed the wrong number of planned frames. The change in star size is now worked out within each run: comparing the night's first run with its last mistook a different filter, target or exposure for focus drift.

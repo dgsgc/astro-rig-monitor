@@ -139,7 +139,8 @@ def main(argv=None):
                             ios=live,
                             command=lambda rid, action: monitors[rid].command(action, time.time())
                             if rid in monitors else None,
-                            relays=relays, planner=planner_rigs(cfg.rigs), dew=boxes, levels=levels)
+                            relays=relays, planner=planner_rigs(cfg.rigs), dew=boxes, levels=levels,
+                            rigs=cfg.rigs)
             web.start()
             boxes.attach(hub.set_dew_boxes)
             levels.attach(hub.set_levels)

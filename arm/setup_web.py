@@ -53,7 +53,7 @@ def network_hint(error: str) -> str:
 
 class SetupService:
     def __init__(self, config_path: str, allow_lan: bool = False, probe=listen,
-                 on_saved: Optional[Callable[[], None]] = None, sky_check=None, finder=None):
+                 on_saved: Optional[Callable[[], None]] = None, sky_check=None, finder=None, downloader=None):
         from .sky import check
         self.path = config_path
         self.sky_check = sky_check or check
@@ -61,6 +61,7 @@ class SetupService:
         self.probe = probe
         self.on_saved = on_saved
         self.finder = finder
+        self.downloader = downloader
         self.finding = threading.Lock()
         # In a container the page's port is set by the port mapping (compose.yaml), and the address in
         # the browser can carry another port: the monitor must keep listening where it does now.
@@ -121,10 +122,11 @@ class SetupService:
                     got = self.jobs.get(job)
                 self._json(h, 200 if got else 404, got or {"error": "no such listen"})
             elif method == "POST" and path in ("/setup/api/probe", "/setup/api/save", "/setup/api/test-notify",
-                                                  "/setup/api/sky", "/setup/api/discover"):
+                                                  "/setup/api/sky", "/setup/api/discover", "/setup/api/downloader"):
                 body = self._read(h)
                 fn = {"/setup/api/probe": self.start_probe, "/setup/api/save": self.save,
-                      "/setup/api/test-notify": self.test_notify, "/setup/api/sky": self.check_sky, "/setup/api/discover": self.discover}[path]
+                      "/setup/api/test-notify": self.test_notify, "/setup/api/sky": self.check_sky, "/setup/api/discover": self.discover,
+                      "/setup/api/downloader": self.find_downloader}[path]
                 self._json(h, 200, fn(body))
             else:
                 self._json(h, 404, {"error": "not found"})
@@ -223,6 +225,24 @@ class SetupService:
             return (self.finder or find_rigs)(known=known)
         finally:
             self.finding.release()
+
+    def find_downloader(self, body: dict) -> dict:
+        """Is Astro Session Downloader running on this computer, and which of its ASIAIRs aren't in the
+        settings yet (arm/suite.py)? It's only asked; nothing is added until the user presses Add."""
+        from .suite import find_downloader, resolve
+        got = (self.downloader or find_downloader)()
+        if not got:
+            return {"found": False}
+        known = set()
+        if os.path.exists(self.path):
+            try:
+                from .config import load
+                known = {resolve(r.host) for r in load(self.path).rigs if r.host}
+            except Exception:
+                pass
+        return {"found": True, "page": got["page"],
+                "rigs": [dict(r, dialect="asiair", busy=False, label=f"{r['name'] or 'ASIAIR'} at {r['host']}",
+                              known=resolve(r["host"]) in known) for r in got["rigs"]]}
 
     def check_sky(self, body: dict) -> dict:
         """Fetch an all-sky picture once and return a preview (the camera is only read)."""
