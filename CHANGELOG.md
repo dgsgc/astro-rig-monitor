@@ -1,6 +1,8 @@
 # Changes
 
-## Unreleased
+## 1.0.11 (27 December 2026)
+
+With Mac app `mac-v1.0.11` and Windows app `win-v1.0.11`.
 
 **Added**
 - **Works with Astro Session Downloader:** if it runs on the same computer, the setup page offers its ASIAIRs with an Add button. One line at the bottom opens it, or says what it does if you don't have it (**Not now** hides that). Nothing is added by itself, and neither app changes the other.
