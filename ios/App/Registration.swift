@@ -63,6 +63,19 @@ final class Registration: ObservableObject {
         return URL(string: s.contains("://") ? s : "http://" + s)
     }
 
+    /// Makes this the monitor and registers with it.
+    func use(_ address: String) {
+        let a = address.trimmingCharacters(in: .whitespaces)
+        if !Self.same(a, monitor) { lastOK = nil; failed = false }   // a new monitor: not registered with it yet
+        monitor = a
+        Task { await registerNow() }
+    }
+
+    static func same(_ a: String, _ b: String) -> Bool {
+        let t = { (s: String) in s.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "/ ")) }
+        return t(a) == t(b)
+    }
+
     var environment: String {
         #if DEBUG
         return "development"

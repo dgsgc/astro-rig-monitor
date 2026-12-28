@@ -5,27 +5,35 @@ import SwiftUI
 
 struct OverviewView: View {
     @EnvironmentObject var feed: MonitorFeed
-    var openSettings: () -> Void
+    var checkAddress: () -> Void
     @State private var labelWidth: CGFloat? = nil      // widest filter / "Subs" label showing, so bars line up
     @Environment(\.horizontalSizeClass) private var width
 
     var body: some View {
+        Group {
+            if case .failed(let why) = feed.link, feed.rigs.isEmpty {
+                ProblemView(text: why, checkAddress: checkAddress)
+            } else {
+                rigs
+            }
+        }
+        .background(Theme.bg)
+    }
+
+    private var rigs: some View {
         TimelineView(.periodic(from: .now, by: 1)) { _ in
             let now = feed.now
             GeometryReader { geo in
             ScrollView {
                 VStack(spacing: 12) {
-                    if feed.showsDemo { DemoBanner(openSettings: openSettings) }
-                    if case .failed(let why) = feed.link, feed.rigs.isEmpty {
-                        ProblemView(text: why, openSettings: openSettings)
-                    } else if feed.rigs.isEmpty {
+                    if feed.rigs.isEmpty {
                         ProgressView("Connecting to the monitor…").tint(Theme.muted)
                             .foregroundStyle(Theme.muted).padding(.top, 60)
                     }
                     if width == .regular {      // iPad: 2 × 2 dashboard filling the screen, like the web page on a desktop
                         let strip: CGFloat = feed.skyCams().isEmpty ? 0 : 85
                         SkyStrip(now: now)
-                        RigGrid(now: now, height: geo.size.height - 80 - strip - (feed.showsDemo ? 70 : 0), width: geo.size.width - 48)
+                        RigGrid(now: now, height: geo.size.height - 80 - strip, width: geo.size.width - 48)
                     } else {
                         // phone: one card per row; on its side, two across so the rows aren't mostly empty
                         let across = geo.size.width > geo.size.height ? 2 : 1
@@ -41,7 +49,7 @@ struct OverviewView: View {
                         }
                     }
                     if !feed.rigs.isEmpty {
-                        Footer(version: MonitorFeed.screenshotMode && feed.isDemo ? "1.0.8" : feed.version)
+                        Footer(version: MonitorFeed.screenshotMode && feed.isDemo ? "1.0.12" : feed.version)
                     }
                 }
                 .padding(.horizontal, width == .regular ? 24 : 16)
@@ -51,7 +59,6 @@ struct OverviewView: View {
             .refreshable { NotificationCenter.default.post(name: .armRefresh, object: nil) }
             }
         }
-        .background(Theme.bg)
     }
 }
 
@@ -279,34 +286,17 @@ struct Sparkline: View {
     }
 }
 
-struct DemoBanner: View {
-    var openSettings: () -> Void
-    var body: some View {
-        HStack {
-            Image(systemName: "sparkles")
-            Text("Demo: made-up rigs").font(.subheadline.weight(.semibold))
-            Spacer()
-            Button("Settings", action: openSettings).font(.subheadline)
-        }
-        .foregroundStyle(Theme.text2)
-        .padding(12)
-        .background(Theme.row, in: RoundedRectangle(cornerRadius: 14))
-    }
-}
-
+/// The chosen monitor doesn't answer.
 struct ProblemView: View {
     var text: String
-    var openSettings: () -> Void
+    var checkAddress: () -> Void
     var body: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "wifi.exclamationmark").font(.largeTitle).foregroundStyle(Theme.muted)
-            Text(text).foregroundStyle(Theme.text)
-            Text("The app reaches the monitor on your home network (or over Tailscale). Live Activity and alerts still arrive while you're away.")
-                .font(.footnote).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
-            Button("Check the address", action: openSettings).buttonStyle(MainButton())
+        Message(title: "Can’t reach your monitor", text: (text == "Can't reach the monitor" ? "" : text + ". ") + "The app reaches it on your home network, or over Tailscale. Live Activity and alerts still arrive while you’re away.") {
+            Image(systemName: "wifi.exclamationmark").font(.system(size: 44)).foregroundStyle(Theme.accent)
+        } actions: {
+            Button("Try again") { NotificationCenter.default.post(name: .armRefresh, object: nil) }.buttonStyle(MainButton())
+            Button("Check the address", action: checkAddress).buttonStyle(QuietButton())
         }
-        .padding(.top, 60)
-        .padding(.horizontal, 20)
     }
 }
 
@@ -319,14 +309,5 @@ struct Footer: View {
         }
         .font(.footnote).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
         .padding(.top, 12)
-    }
-}
-
-/// The tools' main button: filled with the accent, 12 pt corners.
-struct MainButton: ButtonStyle {
-    func makeBody(configuration c: Configuration) -> some View {
-        c.label.font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.onAccent)
-            .padding(.horizontal, 20).frame(minHeight: 50)
-            .background(Theme.accent.opacity(c.isPressed ? 0.8 : 1), in: RoundedRectangle(cornerRadius: 12))
     }
 }

@@ -24,7 +24,7 @@
   --gutter: max(16px, env(safe-area-inset-left));
   color-scheme: dark;
 }
-/* Night mode: red on black, as in the other tools. The levels stay apart by brightness, as several rigs are read at a glance. */
+/* Night view: red on black, as in the other tools. The levels stay apart by brightness, as several rigs are read at a glance. */
 html.night {
   --bg: #000; --row: #140504; --row-alert: #5c140c; --line: #43110c;
   --text: #ee5545; --text2: #c9402f; --muted: #b63b2e; --grey: #6b1e15;
@@ -545,7 +545,7 @@ html.dk body:not(.detail) .rig.rig .tb .big.frac { font-size: calc(var(--dkbig, 
 </main>
 <main id="settings">
   <div class="rows">
-    <button class="r" id="night" role="switch" aria-checked="false"><div><b>Night mode</b><small>Red on black, to keep your night vision</small></div><span class="sw"></span></button>
+    <button class="r" id="night" role="switch" aria-checked="false"><div><b>Night view</b><small>Red on black, to keep your night vision</small></div><span class="sw"></span></button>
     <button class="r" id="wake" role="switch" aria-checked="false" hidden><div><b>Keep screen on</b><small>Stops this screen going to sleep while the page is open</small></div><span class="sw"></span></button>
   </div>
   <div id="setReports" hidden><h2>Night reports</h2><div class="rows" id="allReports"></div></div>

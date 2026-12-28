@@ -6,7 +6,7 @@ creeps up, the guide star is lost, guiding stops and doesn't come back or a rig 
 
 - **iPhone, iPad and Apple TV app** ([App Store](https://apps.apple.com/app/astro-rig-monitor/id6844165907), free): armed rigs on the Lock Screen and in the Dynamic Island,
   every rig on one dashboard, and alerts straight from your monitor.
-- **Web page** for any phone, tablet or computer: every rig at a glance, a guide graph per rig and a red night mode.
+- **Web page** for any phone, tablet or computer: every rig at a glance, a guide graph per rig and a red Night view.
 - **Phone alerts** through the iPhone app, the free [ntfy](https://ntfy.sh) app or Discord.
 - **A report every morning:** each rig's guiding through the night, every alert and why each pause happened.
 - **Works with the other tools:** it shows how many frames each [Astro Target Planner](https://astroimagingtools.com/astro-target-planner/)
@@ -40,8 +40,8 @@ Then the setup page opens: **[Getting started](docs/getting-started.md)** walks 
    topic the page gives you in the free [ntfy](https://ntfy.sh) app, or use a Discord channel.
 4. **Open a viewer:** the [iPhone and iPad app](https://apps.apple.com/app/astro-rig-monitor/id6844165907) finds the monitor on your home Wi-Fi (or scan the QR code from
    **Open on Your Phone…** in the menu), then works away from home too. On Android, scan that QR code and choose
-   *Add to Home Screen*. On a computer, open the web page in any browser. No monitor yet? The app's
-   **Settings → Demo** shows example rigs.
+   *Add to Home Screen*. On a computer, open the web page in any browser. No monitor yet? Tap
+   **Try the demo** in the app to see example rigs.
 
 **Works with:** any ASIAIR, and PHD2 2.6 or later on its own or driven by N.I.N.A. (its event server, *Tools → Enable
 Server*, is on by default). With N.I.N.A., also install its free **Advanced API** plugin to see the target, filter and
@@ -62,7 +62,7 @@ One bad frame never alerts, and dithers don't count. Routine pauses (slews, auto
 <p>
 <img src="docs/screenshots/phone-overview.jpg" width="30%" alt="Every rig on a phone">
 <img src="docs/screenshots/phone-settings.jpg" width="30%" alt="Settings on a phone">
-<img src="docs/screenshots/phone-night.jpg" width="30%" alt="Night mode on a phone">
+<img src="docs/screenshots/phone-night.jpg" width="30%" alt="Night view on a phone">
 </p>
 
 ## Questions

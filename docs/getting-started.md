@@ -34,7 +34,7 @@ page can check each one as you add it.
   [Android](https://play.google.com/store/apps/details?id=io.heckel.ntfy)), tap **+** and subscribe to the topic
   the page shows. Press **Send a test alert** to check it arrives. A Discord channel works too.
 - **iPhone app** (optional): tick it to use the [Astro Rig Monitor app](https://apps.apple.com/app/astro-rig-monitor/id6844165907),
-  which shows your rigs on the Lock Screen while they guide. In the app, open Settings and it finds the monitor.
+  which shows your rigs on the Lock Screen while they guide. The app finds the monitor by itself on your home Wi-Fi.
 - **Also alert on WARN:** leave it off to be notified only of real problems.
 
 Press **Save and start**. The monitor starts straight away.
@@ -47,11 +47,11 @@ In the Mac or Windows app's menu, choose **Open on Your Phone…** and scan the 
 <p>
 <img src="screenshots/phone-overview.jpg" width="30%" alt="Every rig on a phone">
 <img src="screenshots/phone-settings.jpg" width="30%" alt="Settings on a phone">
-<img src="screenshots/phone-night.jpg" width="30%" alt="Night mode on a phone">
+<img src="screenshots/phone-night.jpg" width="30%" alt="Night view on a phone">
 </p>
 
 Every rig shows its total RMS and a 10-minute trend, in green, amber (WARN) or red (ALERT). Tap a rig for its guide
-graph, stats and sky picture. **Settings → Night mode** (the sliders icon, top right) turns the page red.
+graph, stats and sky picture. **Settings → Night view** (the sliders icon, top right) turns the page red.
 
 ## 4. The next morning
 

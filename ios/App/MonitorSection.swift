@@ -1,4 +1,4 @@
-// Settings → Monitor: which monitor this device uses, and whether it's registered with it.
+// Settings → Monitor (a page of its own): which monitor this device uses, and whether it's registered with it.
 //
 // Two states. With a monitor chosen: one card saying which monitor and how registering went, with
 // Register again and Change monitor. Without one (or while changing): the monitors found on this Wi-Fi,
@@ -49,8 +49,6 @@ struct MonitorSection: View {
             Button { withAnimation { changing = true } } label: {
                 GreenLabel("Change monitor", icon: "arrow.left.arrow.right")
             }
-        } header: {
-            Text("Monitor").foregroundStyle(Theme.muted)
         } footer: {
             Text(verbatim: "Registering needs your home network (or Tailscale) once. After that, the Live Activity and alerts update anywhere.").foregroundStyle(Theme.muted)
         }
@@ -83,7 +81,7 @@ struct MonitorSection: View {
 
     /// The name the monitor announces, when it's one found on this Wi-Fi; else its host.
     private var displayName: String {
-        if let m = finder.found.first(where: { same($0.url.absoluteString, reg.monitor) }) { return m.name }
+        if let name = finder.name(of: reg.monitor) { return name }
         let url = URL(string: reg.monitor.contains("://") ? reg.monitor : "http://" + reg.monitor)
         return url?.host.map { "Monitor at \($0)" } ?? "Your monitor"
     }
@@ -167,11 +165,6 @@ struct MonitorSection: View {
         var t = s
         if t.hasSuffix("/") { t.removeLast() }
         return t
-    }
-
-    private func same(_ a: String, _ b: String) -> Bool {
-        let t = { (s: String) in s.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "/ ")) }
-        return t(a) == t(b)
     }
 }
 

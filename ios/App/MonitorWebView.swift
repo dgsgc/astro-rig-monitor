@@ -9,7 +9,7 @@ struct MonitorWebView: UIViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeUIView(context: Context) -> WKWebView {
-        // the page follows the app's night mode
+        // the page follows the app's Night view
         let conf = WKWebViewConfiguration()
         conf.userContentController.addUserScript(WKUserScript(
             source: "try { localStorage.setItem('night', '\(Theme.night ? 1 : 0)') } catch (e) {}",

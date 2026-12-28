@@ -1,7 +1,10 @@
 import ActivityKit
 import SwiftUI
 
+/// Settings: a short list, each line with its current value. The longer ones open a page of their own.
 struct SettingsView: View {
+    enum Page: Hashable { case monitor, alerts, live }
+
     var openWeb: (() -> Void)?          // nil: demo mode, or no monitor yet
     @EnvironmentObject var reg: Registration
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -9,105 +12,168 @@ struct SettingsView: View {
     @AppStorage("NightMode") private var night = false
     @AppStorage("Sidebar") private var sidebar = true
     @Environment(\.dismiss) private var dismiss
+    @State private var path: [Page]
     @State private var address = ""
     @StateObject private var finder = MonitorFinder()
     @State private var scanning = false
 
+    init(openWeb: (() -> Void)?, start: Page? = nil) {
+        self.openWeb = openWeb
+        _path = State(initialValue: start.map { [$0] } ?? [])
+    }
+
     var body: some View {
         let _ = Theme.night = night
-        NavigationStack {
-            Form {
-                Group {
-                Section {
-                    Toggle(isOn: $night) { Two("Night mode", "Red on black, to keep your night vision") }
-                    Toggle(isOn: $keepOn) { Two("Keep screen on", "While the app is open") }
-                    if sizeClass == .regular {
-                        Toggle("Show sidebar", isOn: $sidebar)
-                    }
-                    if let openWeb {
-                        Button(action: openWeb) {
-                            HStack {
-                                Two("Open the web page", "Night reports, and the monitor's own settings")
-                                Spacer()
-                                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
-                            }
-                        }
+        NavigationStack(path: $path) {
+            list
+                .navigationDestination(for: Page.self) { page in
+                    switch page {
+                    case .monitor: monitorPage
+                    case .alerts: alertsPage
+                    case .live: livePage
                     }
                 }
-                MonitorSection(address: $address, finder: finder, scanning: $scanning, use: use)
-                Section {
-                    Toggle("Notify on ALERT", isOn: Binding(
-                        get: { reg.alerts != "off" },
-                        set: { on in Task { await reg.setAlerts(on ? "alert" : "off") } }))
-                    if reg.alerts != "off" {
-                        Toggle("Also on WARN", isOn: Binding(
-                            get: { reg.alerts == "warn" },
-                            set: { on in Task { await reg.setAlerts(on ? "warn" : "alert") } }))
-                    }
-                    if reg.notificationsDenied {
-                        Text("Notifications are off for this app: Settings → Rig Monitor → Notifications.")
-                            .foregroundStyle(Theme.amber)
-                    }
-                } header: {
-                    Text("Alerts").foregroundStyle(Theme.muted)
-                } footer: {
-                    Text("A notification when a rig goes red (or amber), once each time. It stays in Notification Center until you clear it, and gets through Focus as Time Sensitive. The Live Activity on its own only lights the screen for a moment.").foregroundStyle(Theme.muted)
+        }
+        .id(night)          // redraw every row in the new colours
+        .tint(Theme.accent)
+        .preferredColorScheme(.dark)
+        .onAppear { address = reg.monitor; finder.start() }
+        .onDisappear { finder.stop() }
+        .onChange(of: path) { _, p in if p.isEmpty { address = reg.monitor } }    // Back without connecting
+        .sheet(isPresented: $scanning) { QRScanSheet { use($0) } }
+        .task { await reg.checkNotificationPermission() }
+    }
+
+    // MARK: the list
+
+    private var list: some View {
+        page("Settings") {
+            Section {
+                Toggle(isOn: $night) { Two("Night view", "Red on black, to keep your night vision") }
+                Toggle(isOn: $keepOn) { Two("Keep screen on", "While the app is open") }
+                if sizeClass == .regular {
+                    Toggle("Show sidebar", isOn: $sidebar)
                 }
-                Section {
-                    if !ActivityAuthorizationInfo().areActivitiesEnabled {
-                        Text("Live Activities are off for this app: Settings → Rig Monitor → Live Activities.")
-                            .foregroundStyle(Theme.amber)
+            }
+            Section {
+                row("Monitor", monitorValue, warn: reg.failed) { path = [.monitor] }
+                row("Alerts", alertsValue, warn: reg.notificationsDenied) { path = [.alerts] }
+                row("Live Activity", liveValue, warn: !liveAllowed) { path = [.live] }
+            }
+            Section {
+                if let openWeb { row("Night reports and web page", action: openWeb) }
+                if reg.demo {
+                    row("Leave the demo") { dismiss(); reg.demo = false }
+                } else {
+                    row("Try the demo") { dismiss(); reg.demo = true }
+                }
+                Link(destination: URL(string: "https://astroimagingtools.com/arm")!) {
+                    HStack {
+                        Text("Get the monitor and guides").foregroundStyle(Theme.text)
+                        Spacer(minLength: 12)
+                        Image(systemName: "arrow.up.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
                     }
-                    if reg.running.isEmpty {
-                        if reg.demo {
-                            Button("Show a sample") { reg.startByHand(sample: true) }.foregroundStyle(Theme.accent)
-                        } else {
-                            Button("Start now") { reg.startByHand() }.foregroundStyle(Theme.accent)
-                        }
+                }
+            }
+        }
+    }
+
+    /// One line: its name, the current value and an arrow. (Not a NavigationLink, whose arrow stays grey at night.)
+    private func row(_ title: String, _ value: String? = nil, warn: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Text(title).foregroundStyle(Theme.text).layoutPriority(1)
+                Spacer(minLength: 12)
+                if let value { Text(value).foregroundStyle(warn ? Theme.amber : Theme.muted).lineLimit(1).truncationMode(.middle) }
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+            }
+            .contentShape(Rectangle())
+        }
+    }
+
+    private var monitorValue: String {
+        if reg.pageURL == nil { return "Not chosen" }
+        if reg.failed { return "Can’t reach it" }
+        return finder.name(of: reg.monitor) ?? reg.pageURL?.host ?? "Chosen"
+    }
+    private var alertsValue: String {
+        if reg.notificationsDenied { return "Not allowed" }
+        return ["alert": "ALERT", "warn": "WARN and ALERT"][reg.alerts] ?? "Off"
+    }
+    private var liveAllowed: Bool { ActivityAuthorizationInfo().areActivitiesEnabled }
+    private var liveValue: String { !liveAllowed ? "Not allowed" : reg.running.isEmpty ? "Not running" : "Running" }
+
+    // MARK: the pages
+
+    private var monitorPage: some View {
+        page("Monitor") { MonitorSection(address: $address, finder: finder, scanning: $scanning, use: use) }
+    }
+
+    private var alertsPage: some View {
+        page("Alerts") {
+            Section {
+                Toggle("Notify on ALERT", isOn: Binding(
+                    get: { reg.alerts != "off" },
+                    set: { on in Task { await reg.setAlerts(on ? "alert" : "off") } }))
+                if reg.alerts != "off" {
+                    Toggle("Also on WARN", isOn: Binding(
+                        get: { reg.alerts == "warn" },
+                        set: { on in Task { await reg.setAlerts(on ? "warn" : "alert") } }))
+                }
+                if reg.notificationsDenied {
+                    Text("Notifications are off for this app: Settings → Rig Monitor → Notifications.")
+                        .foregroundStyle(Theme.amber)
+                }
+            } footer: {
+                Text("A notification when a rig goes red (or amber), once each time. It stays in Notification Center until you clear it, and gets through Focus as Time Sensitive.").foregroundStyle(Theme.muted)
+            }
+        }
+    }
+
+    private var livePage: some View {
+        page("Live Activity") {
+            Section {
+                if !liveAllowed {
+                    Text("Live Activities are off for this app: Settings → Rig Monitor → Live Activities.")
+                        .foregroundStyle(Theme.amber)
+                }
+                if reg.running.isEmpty {
+                    if reg.demo {
+                        Button("Show a sample") { reg.startByHand(sample: true) }.foregroundStyle(Theme.accent)
                     } else {
-                        Button("Stop", role: .destructive) { Task { await reg.stopAll() } }.foregroundStyle(Theme.red)
+                        Button("Start now") { reg.startByHand() }.foregroundStyle(Theme.accent)
                     }
-                    if let note = reg.liveNote {
-                        Text(note).font(.footnote).foregroundStyle(Theme.muted)
-                    }
-                } header: {
-                    Text("Live Activity").foregroundStyle(Theme.muted)
-                } footer: {
-                    Text("The monitor starts it when the first rig is armed and ends it when every rig is finished. Start it here to watch all rigs at any time; one started here stays until you stop it.").foregroundStyle(Theme.muted)
+                } else {
+                    Button("Stop", role: .destructive) { Task { await reg.stopAll() } }.foregroundStyle(Theme.red)
                 }
-                Section {
-                    Toggle("Demo mode", isOn: $reg.demo)
-                } header: {
-                    Text("Demo").foregroundStyle(Theme.muted)
-                } footer: {
-                    Text("Made-up rigs on the main screen, to try the app without a monitor. With demo mode on, Live Activity → Show a sample puts made-up rigs on the Lock Screen.").foregroundStyle(Theme.muted)
+                if let note = reg.liveNote {
+                    Text(note).font(.footnote).foregroundStyle(Theme.muted)
                 }
-                Section {
-                    Link(destination: URL(string: "https://astroimagingtools.com/arm")!) {
-                        Label("astroimagingtools.com/arm", systemImage: "safari").foregroundStyle(Theme.accent)
-                    }
-                } header: {
-                    Text("The monitor").foregroundStyle(Theme.muted)
-                } footer: {
-                    Text("This app shows what the free Astro Rig Monitor sees. It runs on a Mac, Windows PC, Raspberry Pi or NAS on your network: download it, set up your rigs and how to reach it, and read the guides there.").foregroundStyle(Theme.muted)
-                }
-                }
+            } footer: {
+                Text(reg.demo ? "A sample puts made-up rigs on the Lock Screen."
+                     : "The monitor starts it when the first rig is armed and ends it when every rig is finished. One started here shows all rigs, and stays until you stop it.")
+                    .foregroundStyle(Theme.muted)
+            }
+        }
+    }
+
+    /// A page of settings in the app's colours, with Done at the top.
+    private func page(_ title: String, @ViewBuilder _ content: () -> some View) -> some View {
+        Form {
+            Group { content() }
                 .listRowBackground(Theme.row)
                 .listRowSeparatorTint(Theme.line)
-            }
-            .id(night)          // redraw every row in the new colours
-            .foregroundStyle(Theme.text)
-            .toggleStyle(Switch())
-            .scrollContentBackground(.hidden)
-            .background(Theme.bg)
-            .tint(Theme.accent)
-            .title("Settings")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button { if typedNew { save() }; dismiss() } label: { Text("Done").foregroundStyle(Theme.accent) } } }
-            .onAppear { address = reg.monitor; finder.start() }
-            .onDisappear { finder.stop() }
-            .sheet(isPresented: $scanning) { QRScanSheet { use($0) } }
-            .task { await reg.checkNotificationPermission() }
+        }
+        .foregroundStyle(Theme.text)
+        .toggleStyle(Switch())
+        .scrollContentBackground(.hidden)
+        .background(Theme.bg)
+        .title(title)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { if typedNew { reg.use(address) }; dismiss() } label: { Text("Done").fontWeight(.semibold).foregroundStyle(Theme.accent) }
+            }.plain()
         }
     }
 
@@ -121,25 +187,13 @@ struct SettingsView: View {
 
     private func use(_ a: String) {
         address = a
-        save()
-    }
-
-    private func same(_ a: String, _ b: String) -> Bool {
-        let t = { (s: String) in s.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "/ ")) }
-        return t(a) == t(b)
+        reg.use(a)
     }
 
     /// Done registers only a newly typed address, not an untouched or empty one.
     private var typedNew: Bool {
         let a = address.trimmingCharacters(in: .whitespaces)
-        return !a.isEmpty && !same(a, reg.monitor)
-    }
-
-    private func save() {
-        let a = address.trimmingCharacters(in: .whitespaces)
-        if !same(a, reg.monitor) { reg.lastOK = nil; reg.failed = false }   // a new monitor: not registered with it yet
-        reg.monitor = a
-        Task { await reg.registerNow() }
+        return !a.isEmpty && !Registration.same(a, reg.monitor)
     }
 }
 

@@ -360,13 +360,15 @@ enum Theme {
     static func hex(_ v: UInt32) -> Color {
         Color(red: Double((v >> 16) & 0xff) / 255, green: Double((v >> 8) & 0xff) / 255, blue: Double(v & 0xff) / 255)
     }
-    /// Night mode: red on black, as on the web page and in the other tools. ContentView sets it and redraws.
+    /// Night view: red on black, as on the web page and in the other tools. ContentView sets it and redraws.
     nonisolated(unsafe) static var night = UserDefaults.standard.bool(forKey: "NightMode")
     private static func pick(_ day: UInt32, _ red: UInt32) -> Color { hex(night ? red : day) }
 
     static var bg: Color { pick(0x0f1216, 0x000000) }
     static var row: Color { pick(0x171b21, 0x140504) }
     static var rowAlert: Color { pick(0x4a1716, 0x5c140c) }
+    /// Quiet buttons and the demo's bar, as in the other tools.
+    static var panel: Color { pick(0x1d2229, 0x220806) }
     static var line: Color { pick(0x2a3038, 0x43110c) }
     static var text: Color { pick(0xe6e9ee, 0xee5545) }
     static var text2: Color { pick(0xa9b2bf, 0xc9402f) }
@@ -407,7 +409,7 @@ enum Theme {
 }
 
 extension View {
-    /// Night mode for what the colours above don't reach: pictures, and the system's own forms.
+    /// Night view for what the colours above don't reach: pictures, and the system's own forms.
     func nightTint() -> some View {
         grayscale(Theme.night ? 1 : 0).colorMultiply(Theme.night ? Theme.hex(0xee3a2a) : .white)
     }

@@ -29,6 +29,17 @@ final class MonitorFinder: ObservableObject {
 
     func start() {
         guard browser == nil else { return }
+        #if DEBUG && targetEnvironment(simulator)
+        // A test build must not find, and register with, a real monitor on this network. ARM_FIND in the launch
+        // environment says what the search gives: none (the default), one or two made-up ones, or real.
+        let find = ProcessInfo.processInfo.environment["ARM_FIND"] ?? "none"
+        if find != "real" {
+            found = ["one": 1, "two": 2][find].map { n in
+                (1...n).map { FoundMonitor(name: "Test monitor \($0)", url: URL(string: "http://127.0.0.1:809\($0)/")!) }
+            } ?? []
+            return
+        }
+        #endif
         let b = NWBrowser(for: .bonjour(type: "_arm._tcp", domain: nil), using: .tcp)
         b.stateUpdateHandler = { [weak self] state in
             Task { @MainActor in
@@ -55,6 +66,12 @@ final class MonitorFinder: ObservableObject {
         resolving = [:]
         latest = []
         searching = false
+    }
+
+    /// The name the monitor at this address announces, if it's one found on this Wi-Fi.
+    func name(of address: String) -> String? {
+        let t = { (s: String) in s.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "/ ")) }
+        return found.first { t($0.url.absoluteString) == t(address) }?.name
     }
 
     private func update(_ results: Set<NWBrowser.Result>) {
@@ -164,7 +181,7 @@ struct QRScanSheet: View {
             }
             .navigationTitle("Scan the QR code")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Cancel") { dismiss() } }.plain() }
         }
     }
 }

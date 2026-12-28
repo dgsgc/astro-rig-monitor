@@ -50,7 +50,7 @@ A rig with `"kind": "tracker"` (a tracker without guiding) has no RMS: show `tra
 
 No code. Open `http://<computer>:8080` and:
 
-- **iPhone / iPad:** *Share → Add to Home Screen*, then open it from the home screen: it runs full screen like an app. **Settings → Night mode** (the sliders icon, top right) makes the screen red. Browsers offer **Keep screen on** only over HTTPS or on the monitor's own computer, so set **Settings → Display & Brightness → Auto-Lock → Never** on the device.
+- **iPhone / iPad:** *Share → Add to Home Screen*, then open it from the home screen: it runs full screen like an app. **Settings → Night view** (the sliders icon, top right) makes the screen red. Browsers offer **Keep screen on** only over HTTPS or on the monitor's own computer, so set **Settings → Display & Brightness → Auto-Lock → Never** on the device.
 - **Android:** Chrome menu → *Add to Home screen* (or *Install app*). Same Settings.
 - **A Raspberry Pi with a touch screen** (or any Linux box with a monitor), as a kiosk that starts on boot:
 

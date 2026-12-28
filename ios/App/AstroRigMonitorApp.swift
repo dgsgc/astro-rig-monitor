@@ -53,6 +53,7 @@ struct ContentView: View {
     @StateObject private var feed = MonitorFeed()
     @Environment(\.scenePhase) private var phase
     @State private var showSettings = false
+    @State private var settingsPage: SettingsView.Page?     // the page Settings opens at; nil: its list
     @State private var showWeb = false
     @State private var webNext = false
     @AppStorage("KeepScreenOn") private var keepOn = false
@@ -68,58 +69,19 @@ struct ContentView: View {
 
     var body: some View {
         let _ = follow(night)               // the colours below follow it
-        Group {
-            if useSidebar {     // iPad: the rigs in a sidebar, the dashboard or a rig beside it
-                NavigationSplitView(columnVisibility: $columns) {
-                    RigSidebar(selection: $selection)
-                        .toolbar(removing: .sidebarToggle)      // our own, which turns red at night
-                        .toolbar { ToolbarItem(placement: .topBarTrailing) { sidebarButton } }
-                } detail: {
-                    NavigationStack(path: $path) {
-                        Group {
-                            if let id = selection, id != "all" {
-                                RigDetailView(id: id).id(id)
-                            } else {
-                                OverviewView(openSettings: { showSettings = true })
-                                    .title("All Rigs")
-                            }
-                        }
-                        .navigationDestination(for: String.self) { RigDetailView(id: $0) }
-                        .navigationBarTitleDisplayMode(.inline)
-                        .toolbar { toolbarItems }
-                        .toolbarBackground(Theme.bg, for: .navigationBar)
-                    }
-                }
-                .environment(\.selectRig) { id in path = []; selection = id }
-                // sidebar shown in landscape, tucked away in portrait (the button at the top brings it back)
-                .onGeometryChange(for: Bool.self) { $0.size.width > $0.size.height } action: { wide in
-                    columns = wide ? .all : .detailOnly
-                }
-            } else {
-                NavigationStack(path: $path) {
-                    Group {
-                        if reg.pageURL == nil && !reg.demo {
-                            Welcome(openSettings: { showSettings = true }, tryDemo: { reg.demo = true })
-                        } else {
-                            OverviewView(openSettings: { showSettings = true })
-                        }
-                    }
-                    .navigationDestination(for: String.self) { RigDetailView(id: $0) }
-                    .navigationTitle("Rig Monitor")         // the Back button's name; the bar shows the brand
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar { ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) } }
-                    .toolbar { toolbarItems }
-                    .toolbarBackground(Theme.bg, for: .navigationBar)
-                }
-            }
+        VStack(spacing: 0) {
+            if feed.showsDemo { DemoBar { reg.demo = false } }
+            screens
         }
+        .background(Theme.bg)
         .id(night)          // redraw everything in the other colours; the open rig is kept here
         .sheet(isPresented: $showSettings) {
-            SettingsView(openWeb: reg.demo || reg.pageURL == nil ? nil : { showSettings = false; webNext = true })
+            SettingsView(openWeb: reg.demo || reg.pageURL == nil ? nil : { showSettings = false; webNext = true }, start: settingsPage)
                 .environmentObject(reg)
                 .presentationSizing(.page)      // on iPad, tall enough to show every section without scrolling
         }
         .onChange(of: showSettings) { _, open in    // one sheet at a time: the web page after Settings has gone
+            if !open { settingsPage = nil }
             if !open, webNext { webNext = false; showWeb = true }
         }
         .sheet(isPresented: $showWeb) { WebSheet(url: reg.pageURL) }
@@ -144,6 +106,54 @@ struct ContentView: View {
         .task { UIApplication.shared.isIdleTimerDisabled = keepOn }
     }
 
+    private var screens: some View {
+        Group {
+            if useSidebar {     // iPad: the rigs in a sidebar, the dashboard or a rig beside it
+                NavigationSplitView(columnVisibility: $columns) {
+                    RigSidebar(selection: $selection)
+                        .toolbar(removing: .sidebarToggle)      // our own, which turns red at night
+                        .toolbar { ToolbarItem(placement: .topBarTrailing) { sidebarButton }.plain() }
+                } detail: {
+                    NavigationStack(path: $path) {
+                        Group {
+                            if let id = selection, id != "all" {
+                                RigDetailView(id: id).id(id)
+                            } else {
+                                OverviewView(checkAddress: checkAddress)
+                                    .title("All Rigs")
+                            }
+                        }
+                        .navigationDestination(for: String.self) { RigDetailView(id: $0) }
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar { toolbarItems }
+                        .toolbarBackground(Theme.bg, for: .navigationBar)
+                    }
+                }
+                .environment(\.selectRig) { id in path = []; selection = id }
+                // sidebar shown in landscape, tucked away in portrait (the button at the top brings it back)
+                .onGeometryChange(for: Bool.self) { $0.size.width > $0.size.height } action: { wide in
+                    columns = wide ? .all : .detailOnly
+                }
+            } else {
+                NavigationStack(path: $path) {
+                    Group {
+                        if reg.pageURL == nil && !reg.demo {
+                            FirstScreen(paused: showSettings)
+                        } else {
+                            OverviewView(checkAddress: checkAddress)
+                        }
+                    }
+                    .navigationDestination(for: String.self) { RigDetailView(id: $0) }
+                    .navigationTitle("Rig Monitor")         // the Back button's name; the bar shows the brand
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar { ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) } }
+                    .toolbar { toolbarItems }
+                    .toolbarBackground(Theme.bg, for: .navigationBar)
+                }
+            }
+        }
+    }
+
     private func follow(_ night: Bool) {
         Theme.night = night
         // the Back arrow ignores the tint, so it gets a picture in the right colour
@@ -152,6 +162,11 @@ struct ContentView: View {
             .withTintColor(UIColor(Theme.text), renderingMode: .alwaysOriginal)
         bar.setBackIndicatorImage(arrow, transitionMaskImage: arrow)
         UINavigationBar.appearance().standardAppearance = bar
+    }
+
+    private func checkAddress() {
+        settingsPage = .monitor
+        showSettings = true
     }
 
     private func connect() {
@@ -172,7 +187,7 @@ struct ContentView: View {
     }
 
     @ToolbarContentBuilder private var toolbarItems: some ToolbarContent {
-        if useSidebar && columns == .detailOnly { ToolbarItem(placement: .topBarLeading) { sidebarButton } }
+        if useSidebar && columns == .detailOnly { ToolbarItem(placement: .topBarLeading) { sidebarButton }.plain() }
         if showAllRigsButton {
             ToolbarItem(placement: .topBarLeading) {
                 // Image + Text rather than a Label: toolbars show a Label's icon only, and the words matter here
@@ -180,25 +195,23 @@ struct ContentView: View {
                     HStack(spacing: 4) { Image(systemName: "chevron.left"); Text("All Rigs") }.foregroundStyle(Theme.text)
                 }
                 .accessibilityLabel("All Rigs")
-            }
+            }.plain()
         }
         if !useSidebar { brand }        // iPad: the sidebar has the name
-        ToolbarItem(placement: .topBarTrailing) {
-            LinkDot(link: feed.isDemo && !feed.showsDemo ? .live : feed.link, demo: feed.showsDemo, compact: sizeClass != .regular)
+        if reg.pageURL != nil || reg.demo {
+            ToolbarItem(placement: .topBarTrailing) {
+                LinkDot(link: feed.isDemo && !feed.showsDemo ? .live : feed.link, demo: feed.showsDemo, compact: sizeClass != .regular)
+            }.plain()
         }
         ToolbarItem(placement: .topBarTrailing) {
             Button { showSettings = true } label: { SettingsIcon() }
                 .accessibilityLabel("Settings")
-        }
+        }.plain()
     }
 
     /// The icon and name in the tool's green, as at the top of the web page.
     @ToolbarContentBuilder private var brand: some ToolbarContent {
-        if #available(iOS 26.0, *) {
-            ToolbarItem(placement: .topBarLeading) { Brand() }.sharedBackgroundVisibility(.hidden)
-        } else {
-            ToolbarItem(placement: .topBarLeading) { Brand() }
-        }
+        ToolbarItem(placement: .topBarLeading) { Brand() }.plain()
     }
 }
 
@@ -236,7 +249,7 @@ extension View {
     /// An inline title in the app's own colour, so it turns red at night too.
     func title(_ t: String) -> some View {
         navigationTitle(t).toolbar {
-            ToolbarItem(placement: .principal) { Text(t).font(.headline).foregroundStyle(Theme.text).lineLimit(1) }
+            ToolbarItem(placement: .principal) { Text(t).font(.headline).foregroundStyle(Theme.text).lineLimit(1) }.plain()
         }
     }
 }
@@ -250,7 +263,7 @@ struct LinkDot: View {
 
     private var look: (color: Color, word: String, about: String) {
         if demo {
-            return (Theme.grey, "Demo", "Demo mode: the rigs are made up. Turn it off in Settings → Demo to see your own.")
+            return (Theme.grey, "Demo", "Demo mode: the rigs are made up. Tap Leave demo at the top to see your own.")
         }
         switch link {
         case .live:
@@ -294,26 +307,6 @@ struct LinkDot: View {
     }
 }
 
-struct Welcome: View {
-    var openSettings: () -> Void
-    var tryDemo: () -> Void
-    var body: some View {
-        VStack(spacing: 18) {
-            AppBadge(size: 72)
-            Text("Astro Rig Monitor").font(.title2.weight(.bold)).foregroundStyle(Theme.text)
-            Text("Your guiding at a glance, with alerts when it goes wrong. It needs the free Astro Rig Monitor running on your Mac, PC, Raspberry Pi or NAS.")
-                .multilineTextAlignment(.center).foregroundStyle(Theme.text2)
-            Button("Connect to my monitor", action: openSettings).buttonStyle(MainButton())
-            Button("Try the demo", action: tryDemo).foregroundStyle(Theme.text2)
-            Link("No monitor yet? It's free: astroimagingtools.com/arm", destination: URL(string: "https://astroimagingtools.com/arm")!)
-                .font(.footnote).foregroundStyle(Theme.muted).padding(.top, 8)
-        }
-        .padding(28)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.bg)
-    }
-}
-
 /// The monitor's own web page (night reports, mosaic progress, settings), one tap away.
 struct WebSheet: View {
     var url: URL?
@@ -329,8 +322,9 @@ struct WebSheet: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button { reload += 1 } label: { Image(systemName: "arrow.clockwise").foregroundStyle(Theme.text2) }
-                }
-                ToolbarItem(placement: .confirmationAction) { Button { dismiss() } label: { Text("Done").foregroundStyle(Theme.accent) } }
+                        .accessibilityLabel("Reload")
+                }.plain()
+                ToolbarItem(placement: .topBarTrailing) { Button { dismiss() } label: { Text("Done").fontWeight(.semibold).foregroundStyle(Theme.accent) } }.plain()
             }
         }
         .preferredColorScheme(.dark)

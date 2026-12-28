@@ -67,7 +67,7 @@ struct RigSidebar: View {
             .background(Theme.row)
             .navigationTitle("Rig Monitor")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .principal) { Brand() } }
+            .toolbar { ToolbarItem(placement: .principal) { Brand() }.plain() }
         }
     }
 }

@@ -11,8 +11,9 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
+/// In sRGB: plain CGColor(red:…) is another colour space, which made the tile lighter than the other icons.
 func color(_ hex: UInt32, _ a: CGFloat = 1) -> CGColor {
-    CGColor(red: CGFloat((hex >> 16) & 0xff) / 255, green: CGFloat((hex >> 8) & 0xff) / 255,
+    CGColor(srgbRed: CGFloat((hex >> 16) & 0xff) / 255, green: CGFloat((hex >> 8) & 0xff) / 255,
             blue: CGFloat(hex & 0xff) / 255, alpha: a)
 }
 
