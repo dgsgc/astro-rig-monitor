@@ -2,12 +2,12 @@
 
 ## 1.0.12 (28 December 2026)
 
-With Mac app `mac-v1.0.12` and Windows app `win-v1.0.12`, iPhone and iPad app 1.0.4 and Apple TV app 1.0.2.
+With Mac app `mac-v1.0.12` and Windows app `win-v1.0.12`. The iPhone and iPad app 1.0.4 goes with it.
 
 **Changed**
 - **iPhone and iPad app, in step with the other tools:** the first screen looks for your monitor by itself and opens it. Settings is a short list, with a page each for the monitor, alerts and Live Activity. The demo has a bar across the top with **Leave demo**, and the main buttons are full width.
 - **Night view:** the new name for Night mode, in the app and on the web page.
-- **App icon:** the same dark background everywhere. It was a little lighter on the Mac and Apple TV.
+- **App icon:** the same dark background everywhere. It was a little lighter on the Mac.
 
 ## 1.0.11 (27 December 2026)
 
