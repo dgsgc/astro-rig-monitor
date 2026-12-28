@@ -98,36 +98,8 @@ header nav a:hover { color: var(--text); }
 .shot { border-radius: var(--r); border: 1px solid var(--line); overflow: hidden; background: #000; }
 .cap { font-size: 14px; color: var(--text2); margin-top: 8px; }
 .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; max-width: 880px; margin: 26px auto 0; }
-.grid4 figure { margin: 0; }
-.grid4 .handset { position: static; width: auto; box-shadow: 0 18px 40px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.07); }
-.grid4 .cap { text-align: center; margin-top: 12px; }
-.devrow { display: flex; align-items: flex-start; justify-content: center; gap: clamp(16px, 3vw, 40px); margin: 26px auto 0; max-width: 720px; }
-.devrow.r2 { max-width: none; gap: clamp(24px, 5vw, 64px); margin-top: 56px; }
-.devrow figure { margin: 0; min-width: 0; }
-.devrow .dv-phone { flex: .5 1 0; } .devrow .dv-ipad { flex: 1.36 1 0; } .devrow .dv-tv { flex: 1.78 1 0; } .devrow .laptopfig { flex: 1.6 1 0; }
-.devrow .handset { position: static; width: auto; box-shadow: 0 18px 40px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.07); }
-.devrow .tablet .screen { aspect-ratio: 4 / 3; }
-.devrow .tv { background: #0b0d10; border-radius: 10px; padding: clamp(4px, .6vw, 8px); box-shadow: 0 18px 40px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.08); position: relative; }
-.devrow .tv::after { content: ""; position: absolute; left: 38%; right: 38%; bottom: -14px; height: 10px; border-radius: 0 0 6px 6px; background: linear-gradient(#2a2f37, #15181d); }
-.devrow .tv .screen { border-radius: 4px; overflow: hidden; aspect-ratio: 16 / 9; background: #000; }
-.devrow .tv .screen img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.devrow .cap { text-align: center; margin-top: 12px; }
-.dcap { text-align: center; margin-top: 14px; } .dcap b { display: block; font-size: 17px; } .dcap span { display: block; color: var(--text2); font-size: 14.5px; margin-top: 2px; }
-.dv-phone .dcap { margin-left: -30%; margin-right: -30%; }
-.deskfig { margin: 64px auto 0; }
-.laptop { position: relative; padding: clamp(6px, 1vw, 12px); background: #0b0d10; border-radius: 14px 14px 4px 4px; box-shadow: 0 24px 60px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.08); }
-.laptop .screen { aspect-ratio: 16 / 10; border-radius: 4px; overflow: hidden; background: #000; }
-.laptop .screen img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
-.laptop::after { content: ""; position: absolute; left: -7%; right: -7%; bottom: -14px; height: 14px; border-radius: 0 0 14px 14px; background: linear-gradient(#2c3139, #15181d); box-shadow: 0 10px 24px rgba(0,0,0,.4); }
-.laptopfig .dcap { margin-top: 28px; } .dv-tv .dcap { margin-top: 28px; }
-.deskfig .grid3 { margin: 0; }
 .facts { list-style: none; padding: 0; margin: 26px 0 0; display: grid; gap: 8px; }
 .facts li { color: var(--text2); font-size: 15px; } .facts b { color: var(--text); font-weight: 600; }
-@media (max-width: 700px) { .devrow.r2 { flex-direction: column; gap: 44px; margin-top: 44px; } .devrow.r2 figure { width: 100%; } .dv-phone .dcap { margin-left: -12%; margin-right: -12%; } .devrow .dv-phone { flex: .6 1 0; } }
-.ipadfig { max-width: 880px; margin: 34px auto 0; }
-.ipadfig .tablet .screen { aspect-ratio: 4 / 3; }
-.ipadfig .cap { text-align: center; margin-top: 12px; }
 .install.two { grid-template-columns: repeat(2, 1fr); }
 @media (max-width: 820px) { .install.two { grid-template-columns: 1fr; } }
 .phone { aspect-ratio: 600 / 1298; }
@@ -336,7 +308,41 @@ footer .fbottom p:last-child { margin-bottom: 0; }
 .faq summary::after { content: "+"; color: var(--accent, var(--ok)); font-size: 22px; font-weight: 400; line-height: 1; flex: none; }
 .faq details[open] summary::after { content: "\2212"; }
 .faq details p { margin: 0 0 16px; color: var(--text2); }
-@media (max-width: 900px) { .laptopfig .laptop { margin-left: 4%; margin-right: 4%; } .dv-phone .dcap { margin-left: -8%; margin-right: -8%; } }
+/* Where you see it: tiles that line up, two large and three small */
+.tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
+.t { grid-column: span 2; display: flex; flex-direction: column; margin: 0; overflow: hidden; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); scroll-margin-top: 90px; }
+.t figcaption { padding: 20px 22px 16px; }
+.t h3 { margin: 0 0 3px; font-size: 18px; }
+.t p { margin: 0; color: var(--text2); font-size: 15.5px; line-height: 1.45; }
+.t .fr { background: linear-gradient(145deg, #2a2f37, #0b0d10 55%, #1b1f25); box-shadow: 0 10px 40px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.08); }
+.t .scr { overflow: hidden; background: #000; }
+.t .scr img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.t-ph, .t-wide { height: 430px; }
+.t-ph .fr, .t-wide .fr { flex: 1; min-height: 0; }
+.t-ph .scr, .t-wide .scr { height: 100%; }
+.t-wide { grid-column: span 4; }
+.t-wide .fr { margin: 0 22px; padding: 7px 7px 0; border-radius: 14px 14px 0 0; }
+.t-wide .scr { border-radius: 8px 8px 0 0; }
+.t-ph .fr { width: 236px; margin: 0 auto 22px; padding: 0 7px 7px; border-radius: 0 0 34px 34px; }
+.t-ph .scr { border-radius: 0 0 28px 28px; }
+.t-ph .scr img { object-position: bottom; }
+.t-3 .fr { margin: auto 22px 22px; padding: 6px; border-radius: 11px; }
+.t-3 .scr { aspect-ratio: 16 / 10; border-radius: 6px; }
+#tv .scr { aspect-ratio: 16 / 9; }
+.espw { width: 274px; max-width: 100%; margin: auto auto 0; padding: 0 22px 22px; }
+.espw img { display: block; width: 100%; height: auto; border-radius: 4.5% / 6.5%; box-shadow: 0 14px 34px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.1); }
+@media (max-width: 820px) {
+  .t { grid-column: 1 / -1; }
+  .t-ph, .t-wide { height: auto; }
+  .t-ph .scr { height: 270px; }
+  .t-wide .scr { height: auto; aspect-ratio: 4 / 3; }
+}
+@media (min-width: 600px) and (max-width: 820px) {
+  .t { grid-column: span 3; }
+  .t-wide { grid-column: 1 / -1; order: -1; }
+  #tv, #browser { order: 1; }
+  #desk .espw { margin: auto; }
+}
 /* Tabs: one card at a time (design/tabs.css and tabs.js are the masters; each page keeps its own copy).
    <div class="install two" data-tabs="Your computer"> <div class="card" id="mac" data-tab="Mac" data-os="mac" data-icon="i-mac"><h3>Mac</h3>
    <div class="c1">what to do</div><div class="c2">downloads</div></div> … </div> Without JavaScript every card shows. */
@@ -443,22 +449,28 @@ footer .fbottom p:last-child { margin-bottom: 0; }
   <div class="wrap">
     <h2>Where you see it</h2>
     <p class="muted">Every viewer shows the same rigs from your one monitor. Use any mix.</p>
-    <div class="devrow" id="iphone">
-      <figure class="dv-phone"><div class="handset"><div class="screen"><img src="img/iphone-lock.jpg?v=2" width="600" height="1304" alt="iPhone Lock Screen with a Live Activity listing four example rigs, each with its figure and trend, or “Star lost”" loading="lazy"></div></div><figcaption class="dcap"><b>iPhone</b><span>Armed rigs on the Lock Screen and in the Dynamic Island.</span></figcaption></figure>
-      <figure class="dv-ipad"><div class="tablet"><div class="screen"><img src="img/ipad-dashboard.jpg?v=2" width="1760" height="1320" alt="Astro Rig Monitor on an iPad: four demo rigs on one dashboard, each with its guiding figure, last sub, last 10 minutes and plan progress, and the all-sky camera at the top." loading="lazy"></div></div><figcaption class="dcap"><b>iPad</b><span>Every rig on one dashboard.</span></figcaption></figure>
+    <div class="tiles">
+      <figure class="t t-ph" id="iphone">
+        <figcaption><h3>iPhone</h3><p>Armed rigs on the Lock Screen and in the Dynamic Island.</p></figcaption>
+        <div class="fr"><div class="scr"><img src="img/iphone-lock.jpg?v=2" width="600" height="1304" alt="iPhone Lock Screen with a Live Activity listing four example rigs, each with its figure and trend, or “Star lost”" loading="lazy"></div></div>
+      </figure>
+      <figure class="t t-wide" id="ipad">
+        <figcaption><h3>iPad</h3><p>Every rig on one dashboard.</p></figcaption>
+        <div class="fr"><div class="scr"><img src="img/ipad-dashboard.jpg?v=2" width="1760" height="1320" alt="Astro Rig Monitor on an iPad: four demo rigs on one dashboard, each with its guiding figure, last sub, last 10 minutes and plan progress, and the all-sky camera at the top." loading="lazy"></div></div>
+      </figure>
+      <figure class="t t-3" id="tv">
+        <figcaption><h3>Apple TV</h3><p>Your rigs on the big screen.</p></figcaption>
+        <div class="fr"><div class="scr"><img src="img/appletv-rigs.jpg" width="1600" height="900" alt="Astro Rig Monitor on Apple TV: four example rigs as large cards, one in ALERT after losing its star and one in WARN, each with its last sub and progress" loading="lazy"></div></div>
+      </figure>
+      <figure class="t t-3" id="browser">
+        <figcaption><h3>Any browser</h3><p>On your home network, with a red Night view.</p></figcaption>
+        <div class="fr"><div class="scr"><img src="img/web-night.jpg?v=2" width="1600" height="1000" alt="The monitor's web page in Night view on a laptop: every rig red on black, pictures included, to keep your eyes dark-adapted" loading="lazy"></div></div>
+      </figure>
+      <figure class="t t-3" id="desk">
+        <figcaption><h3>Desk display (optional)</h3><p>A small touch screen with a warning light.</p></figcaption>
+        <div class="espw"><img src="img/esp32-screen.jpg" width="610" height="420" alt="Desk display: four rigs, one with a guiding warning and one that has lost its star" loading="lazy"></div>
+      </figure>
     </div>
-    <div class="devrow r2">
-      <figure class="dv-tv"><div class="tv"><div class="screen"><img src="img/appletv-rigs.jpg" width="1600" height="900" alt="Astro Rig Monitor on Apple TV: four example rigs as large cards, one in ALERT after losing its star and one in WARN, each with its last sub and progress" loading="lazy"></div></div><figcaption class="dcap"><b>Apple TV</b><span>Your rigs on the big screen.</span></figcaption></figure>
-      <figure class="laptopfig" id="browser"><div class="laptop"><div class="screen"><img src="img/web-night.jpg?v=2" width="1600" height="1000" alt="The monitor's web page in Night view on a laptop: every rig red on black, pictures included, to keep your eyes dark-adapted" loading="lazy"></div></div><figcaption class="dcap"><b>Any browser</b><span>Any browser on your home network. Night view, under Settings, turns it all red on black.</span></figcaption></figure>
-    </div>
-    <figure class="deskfig" id="desk">
-      <div class="grid3">
-        <div class="shot"><img src="img/esp32-overview.jpg" width="720" height="499" alt="Desk display: all rigs" loading="lazy"></div>
-        <div class="shot"><img src="img/esp32-sqa55-graph.jpg" width="720" height="499" alt="Desk display: guide graph" loading="lazy"></div>
-        <div class="shot"><img src="img/esp32-kkro-sky.jpg" width="720" height="499" alt="Desk display: all-sky camera" loading="lazy"></div>
-      </div>
-      <figcaption class="dcap"><b>Desk display (optional)</b><span>A small touch screen with a warning light, for beside the sofa.</span></figcaption>
-    </figure>
   </div>
 </section>
 
