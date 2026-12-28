@@ -201,6 +201,13 @@ enum PictureStore {
         CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary).flatMap { thumbnail($0, side) }
     }
 
+    static func grey(_ i: CGImage) -> CGImage? {
+        guard let c = CGContext(data: nil, width: i.width, height: i.height, bitsPerComponent: 8, bytesPerRow: 0,
+                                space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return nil }
+        c.draw(i, in: CGRect(x: 0, y: 0, width: i.width, height: i.height))
+        return c.makeImage()
+    }
+
     private static func thumbnail(_ src: CGImageSource, _ side: Int) -> CGImage? {
         CGImageSourceCreateThumbnailAtIndex(src, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
                                                      kCGImageSourceThumbnailMaxPixelSize: side, kCGImageSourceShouldCacheImmediately: true] as CFDictionary)

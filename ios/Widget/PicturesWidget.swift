@@ -22,9 +22,15 @@ struct PicturesWidget: Widget {
 /// One half of the widget: a picture and when it was taken, or why there isn't one.
 struct Pane {
     var title: String
-    var image: CGImage?
+    let image: CGImage?
+    let grey: CGImage?     // for when it's old: widgets ignore SwiftUI's saturation
     var picture: WidgetPicture?
     var none = ("", "")
+
+    init(title: String, image: CGImage? = nil, picture: WidgetPicture? = nil, none: (String, String) = ("", "")) {
+        self.title = title; self.image = image; self.picture = picture; self.none = none
+        grey = image.flatMap(PictureStore.grey)
+    }
 }
 
 struct PicturesEntry: TimelineEntry {
@@ -166,9 +172,9 @@ struct PaneView: View {
     }
 
     @ViewBuilder private func picture(old: Bool) -> some View {
-        let image = pane.image.map {
+        let image = (old ? pane.grey : pane.image).map {
             Image(decorative: $0, scale: 1).resizable().widgetAccentedRenderingMode(.desaturated).scaledToFill()
-                .saturation(old ? 0 : 1).opacity(old ? 0.6 : 1)
+                .opacity(old ? 0.6 : 1)
         }
         if mode == .fullColor {
             ZStack {
