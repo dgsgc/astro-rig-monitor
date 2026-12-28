@@ -332,22 +332,8 @@ footer .fbottom p:last-child { margin-bottom: 0; }
 /* How you use it, and Questions */
 .appstore { display: inline-block; line-height: 0; }
 .appstore img { height: 48px; width: auto; display: block; }
-.ptitle2 { font-weight: 600; margin: 0 0 12px; }
 .ic{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;color:var(--ok);flex:none}
-.phead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 6px}.phead h3{margin:0;font-size:20px}
-.pdesc{color:var(--text2);margin:0 0 16px}
 .badge{display:inline-block;line-height:0}.badge img{height:40px;width:auto;display:block}
-.vb{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:30px}.vb .part{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px 20px 8px}
-.vb .pdesc{font-size:14.5px;min-height:4.5em}
-.rows{list-style:none;margin:0;padding:0}.rows li{display:flex;align-items:center;gap:14px;padding:13px 0;border-top:1px solid var(--line);min-height:72px}
-.rt{flex:1;min-width:0}.rt b{display:block;font-size:15.5px}.rt span{display:block;color:var(--text2);font-size:13px;line-height:1.4}
-.rows .act{flex:none}.rows .act .btn{min-height:40px;padding:6px 14px;font-size:14px;min-width:132px;justify-content:center}
-.night{list-style:none;padding:0;margin:8px 0 30px;display:grid;grid-template-columns:1fr 1fr;gap:18px}.night li{color:var(--text2)}.night b{color:var(--text)}
-@media(max-width:900px){.vb,.night{grid-template-columns:1fr}.vb .pdesc{min-height:0}}
-@media(max-width:560px){.rows li{flex-wrap:wrap}.rows .act{width:100%;padding-left:40px}.rows .act .btn{width:auto}}
-.dlnum { width: 26px; height: 26px; border-radius: 50%; background: var(--accent, #4fb06d); color: #06140a; display: grid; place-items: center; font-size: 14px; flex: none; }
-.dlreq { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--accent, #4fb06d); border: 1px solid currentColor; border-radius: 6px; padding: 2px 7px; }
-.dlreq.free { color: var(--text2); }
 
 .faq { display: grid; gap: 10px; margin-top: 22px; max-width: 820px; }
 .faq details { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 0 18px; }
@@ -357,6 +343,31 @@ footer .fbottom p:last-child { margin-bottom: 0; }
 .faq details[open] summary::after { content: "\2212"; }
 .faq details p { margin: 0 0 16px; color: var(--text2); }
 @media (max-width: 900px) { .laptopfig .laptop { margin-left: 4%; margin-right: 4%; } .dv-phone .dcap { margin-left: -8%; margin-right: -8%; } }
+/* Tabs: one card at a time (design/tabs.css and tabs.js are the masters; each page keeps its own copy).
+   <div class="install two" data-tabs="Your computer"> <div class="card" id="mac" data-tab="Mac" data-os="mac" data-icon="i-mac"><h3>Mac</h3>
+   <div class="c1">what to do</div><div class="c2">downloads</div></div> … </div> Without JavaScript every card shows. */
+.tablist { display: flex; gap: 4px; padding: 4px; margin: 16px 0 12px; background: #0a0c0f; border: 1px solid var(--line); border-radius: 12px; }
+.tablist button { flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 46px; padding: 8px 12px; border: 1px solid transparent; border-radius: 9px;
+  background: none; color: var(--text2); font: inherit; font-size: 15.5px; font-weight: 600; line-height: 1.2; cursor: pointer; }
+.tablist button:hover { color: var(--text); }
+.tablist button[aria-selected="true"] { background: #20252c; border-color: var(--accent, var(--ok)); color: var(--text); }
+.tablist button:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.tablist svg { width: 19px; height: 19px; flex: none; }
+.tabbed { display: block !important; margin-top: 0 !important; }
+.tabbed > .card { padding: 26px 28px; scroll-margin-top: 90px; }
+.tabbed > .card[hidden] { display: none; }
+.tabbed > .card > h3, .tabbed > .card > h4 { display: none; }
+.tabbed > .card:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 8px 40px; align-items: start; }
+.tabbed > .card > .c1:last-child { grid-column: 1 / -1; max-width: 720px; }
+.c1 > :first-child, .c2 > :first-child { margin-top: 0 !important; }
+.c1 p, .c2 p { margin: 12px 0 0; color: var(--text2); }
+.c1 b, .c2 b { color: var(--text); }
+.card .c1 span.small { display: block; }
+.card .c2 .btn { text-align: center; }
+.card code { overflow-wrap: anywhere; }
+@media (max-width: 820px) { .tabbed > .card:not([hidden]) { grid-template-columns: minmax(0, 1fr); gap: 20px; } .tabbed > .card { padding: 20px; } }
+@media (max-width: 620px) { .tablist { display: grid; grid-template-columns: 1fr 1fr; } .tablist button:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+.tablist svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 </style>
 <link rel="stylesheet" href="https://astroimagingtools.com/design/feedback.css?v=2">
 </head>
@@ -415,16 +426,12 @@ footer .fbottom p:last-child { margin-bottom: 0; }
 <section id="use">
   <div class="wrap">
     <h2>How you use it</h2>
-    <p class="ptitle2">Astro Rig Monitor comes in two parts.</p>
-    <div class="vb">
-      <div class="part"><div class="phead"><span class="dlnum">1</span><h3>The monitor</h3><span class="dlreq">Required, just one</span></div><p class="pdesc">Runs all night on a computer or NAS on the same network as your rigs. It listens to every rig, decides OK, WARN or ALERT, sends the alerts and writes the morning report.</p><ul class="rows"><li><svg class="ic" aria-hidden="true"><use href="#i-mac"/></svg><div class="rt"><b>Mac</b><span>macOS 13 or later, signed by Apple</span></div><div class="act"><a class="btn primary" href="#mac">Download</a></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-win"/></svg><div class="rt"><b>Windows</b><span>Windows 10 or 11. Or <a href="#win">the installer</a></span></div><div class="act"><a class="badge" href="https://apps.microsoft.com/detail/9N03ML5G1LHD"><img src="img/microsoft-store-badge.svg" width="176" height="48" alt="Get it from Microsoft"></a></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-pi"/></svg><div class="rt"><b>Raspberry Pi or Linux</b><span>One command in a terminal</span></div><div class="act"><a class="btn" href="#pi">How to install</a></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-nas"/></svg><div class="rt"><b>NAS or Docker</b><span>Synology, QNAP, Unraid and more</span></div><div class="act"><a class="btn" href="#nas">How to install</a></div></li></ul></div>
-      <div class="part"><div class="phead"><span class="dlnum">2</span><h3>The viewers</h3><span class="dlreq free">As many as you like</span></div><p class="pdesc">They show what your monitor sees and never touch a rig.</p><ul class="rows"><li><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg><div class="rt"><b>iPhone, iPad and Apple TV</b><span>Live Activity and alerts on the Lock Screen</span></div><div class="act"><a class="badge" href="https://apps.apple.com/app/astro-rig-monitor/id6844165907"><img src="img/app-store-badge.svg" width="144" height="48" alt="Download on the App Store"></a></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-web"/></svg><div class="rt"><b>Any browser</b><span>Android, tablets and computers: nothing to install</span></div><div class="act"><a class="btn" href="#browser">Open it</a></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-desk"/></svg><div class="rt"><b>Desk display</b><span>An ESP32 screen with a warning light. Optional</span></div><div class="act"><a class="btn" href="#desk">Build one</a></div></li></ul></div>
-    </div>
-    <h3 class="sub">On the night</h3>
-    <ul class="night">
-      <li><b>Image as usual.</b> A rig arms itself when guiding starts, and disarms when its plan finishes or the sun comes up. Or disarm it yourself on the web page or in the iPhone app.</li>
-      <li><b>Look when you like,</b> in any viewer from part 2. Only a real problem alerts you.</li>
-    </ul>
+    <ol class="steps">
+      <li><h3>The monitor runs at home</h3><p>One computer or NAS on the same network as your rigs stays on all night and runs it. It listens to every rig and never sends one a command.</p></li>
+      <li><h3>Image as usual</h3><p>A rig arms itself when guiding starts, and disarms when its plan finishes or the sun comes up. Or disarm it yourself on the web page or in the iPhone app.</p></li>
+      <li><h3>Look when you like</h3><p>Your phone, tablet, TV, any browser or a desk display shows every rig. Use as many as you like. Only a real problem alerts you.</p></li>
+      <li><h3>Read the morning report</h3><p>One page with each rig's guiding through the night, every alert and why each pause happened.</p></li>
+    </ol>
     <h3 class="sub">What the levels mean</h3>
     <div class="levelbox">
       <table class="levels">
@@ -466,59 +473,59 @@ footer .fbottom p:last-child { margin-bottom: 0; }
 <section id="install">
   <div class="wrap">
     <h2>Get started</h2>
-    <p class="muted">Three steps. Best done on a night when your rigs are guiding.</p>
+    <p class="muted">Install the monitor once at home, add your rigs, then open it on anything. Best done on a night when your rigs are guiding.</p>
 
     <div class="flow">
       <div class="fstep">
         <div class="fnum">1</div>
         <div class="fbody">
-          <h3>Install the monitor at home (required)</h3>
-          <p class="muted">Its setup page opens when it's installed.</p>
-          <div class="install two">
-            <div class="card" id="mac">
-              <h3>Mac</h3>
-              <span class="small">macOS 13 or later</span>
+          <h3>Install the monitor</h3>
+          <p class="muted">Pick the computer or NAS that stays on all night. You need just one. Its setup page opens when it's installed.</p>
+          <div class="install two" data-tabs="Where the monitor runs">
+            <div class="card" id="mac" data-tab="Mac" data-os="mac" data-icon="i-mac">
+        <h3>Mac</h3>
+        <div class="c1"><span class="small">macOS 13 or later</span>
               <ol>
                 <li>Download, open it and drag Astro Rig Monitor onto Applications.</li>
                 <li>Open it. The first time, macOS asks whether to open an app downloaded from the internet: press <b>Open</b>. It's signed and notarised by Apple.</li>
-              </ol>
-              <div class="btns">
+              </ol></div>
+        <div class="c2"><div class="btns">
               <a class="btn primary" data-asset="mac-arm" href="https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v1.0.12/Astro-Rig-Monitor-Apple-Silicon.dmg">Apple Silicon <span class="sub">M1 and later</span></a>
               <a class="btn" data-asset="mac-intel" href="https://github.com/dgsgc/astro-rig-monitor/releases/download/mac-v1.0.12/Astro-Rig-Monitor-Intel.dmg">Intel</a>
               </div>
-              <p class="small" style="margin-top:10px">Which Mac? Apple menu → About This Mac.</p>
-            </div>
-            <div class="card" id="win">
-              <h3>Windows</h3>
-              <span class="small">Windows 10 or 11, 64-bit</span>
+              <p class="small" style="margin-top:10px">Which Mac? Apple menu → About This Mac.</p></div>
+      </div>
+            <div class="card" id="win" data-tab="Windows" data-os="win" data-icon="i-win">
+        <h3>Windows</h3>
+        <div class="c1"><span class="small">Windows 10 or 11, 64-bit</span>
               <p class="muted" style="margin:12px 0 0">From the Microsoft Store: it keeps itself up to date, opens its own firewall rules on private networks and uninstalls cleanly.</p>
-              <div class="btns"><a class="badge" href="https://apps.microsoft.com/detail/9N03ML5G1LHD"><img src="img/microsoft-store-badge.svg" width="176" height="48" alt="Get it from Microsoft"></a></div>
-              <p class="small" style="margin-top:10px">It starts when you log in; to change that, its menu → <b>Start at Login…</b></p>
-              <p class="small" style="margin-top:10px"><b>Other ways to install:</b> no Store on your PC (LTSC, locked-down or offline)? <a data-asset="win" href="https://github.com/dgsgc/astro-rig-monitor/releases/download/win-v1.0.12/Astro-Rig-Monitor-Setup.exe">Download the installer</a>. If Windows warns you, click <b>More info</b> → <b>Run anyway</b>, and allow it through the firewall on private networks.</p>
-              <p class="small" style="margin-top:6px">Pick one or the other, not both: two monitors send every alert twice. If you move to the Store version, it offers to bring your settings over and remove the download version.</p>
-            </div>
-            <div class="card" id="pi">
-              <h3>Raspberry Pi or Linux</h3>
-              <span class="small">Not tested yet. Raspberry Pi OS, Debian 12+, Ubuntu 24.04+</span>
+              <p class="small" style="margin-top:10px">It starts when you log in; to change that, its menu → <b>Start at Login…</b></p></div>
+        <div class="c2"><div class="btns"><a class="badge" href="https://apps.microsoft.com/detail/9N03ML5G1LHD"><img src="img/microsoft-store-badge.svg" width="176" height="48" alt="Get it from Microsoft"></a></div>
+<p class="small" style="margin-top:10px"><b>Other ways to install:</b> no Store on your PC (LTSC, locked-down or offline)? <a data-asset="win" href="https://github.com/dgsgc/astro-rig-monitor/releases/download/win-v1.0.12/Astro-Rig-Monitor-Setup.exe">Download the installer</a>. If Windows warns you, click <b>More info</b> → <b>Run anyway</b>, and allow it through the firewall on private networks.</p>
+              <p class="small" style="margin-top:6px">Pick one or the other, not both: two monitors send every alert twice. If you move to the Store version, it offers to bring your settings over and remove the download version.</p></div>
+      </div>
+            <div class="card" id="pi" data-tab="Linux or Pi" data-os="linux" data-icon="i-pi">
+        <h3>Raspberry Pi or Linux</h3>
+        <div class="c1"><span class="small">Not tested yet. Raspberry Pi OS, Debian 12+, Ubuntu 24.04+</span>
               <ol>
                 <li>Paste this into a terminal on the Pi:
                   <pre><code id="cmd">curl -fsSL https://raw.githubusercontent.com/dgsgc/astro-rig-monitor/main/tools/install.sh | bash</code></pre>
                   <button class="copy" type="button" id="copy">Copy</button></li>
                 <li>Open the address it prints in a browser for the setup page.</li>
-              </ol>
-            </div>
-            <div class="card" id="nas">
-              <h3>NAS or Docker</h3>
-              <span class="small">Not tested yet. Any NAS that can run Docker containers: Synology &ldquo;+&rdquo; models, QNAP, Asustor, TerraMaster, Unraid, TrueNAS SCALE, OpenMediaVault or any Linux computer with Docker. Intel, AMD or 64-bit ARM.</span>
+              </ol></div>
+      </div>
+            <div class="card" id="nas" data-tab="NAS or Docker" data-icon="i-nas">
+        <h3>NAS or Docker</h3>
+        <div class="c1"><span class="small">Not tested yet. Any NAS that can run Docker containers: Synology &ldquo;+&rdquo; models, QNAP, Asustor, TerraMaster, Unraid, TrueNAS SCALE, OpenMediaVault or any Linux computer with Docker. Intel, AMD or 64-bit ARM.</span>
               <p class="muted" style="margin:12px 0 0">If your NAS is on all night anyway, run it there: no computer has to stay on. Look for Container Manager, Container Station or Docker in its app centre.</p>
-              <p class="small" style="margin-top:6px">Not on Synology &ldquo;j&rdquo; and value models, older 32-bit NAS boxes or TrueNAS CORE.</p>
-              <ol>
+              <p class="small" style="margin-top:6px">Not on Synology &ldquo;j&rdquo; and value models, older 32-bit NAS boxes or TrueNAS CORE.</p></div>
+        <div class="c2"><ol>
                 <li>Add the image <code>ghcr.io/dgsgc/astro-rig-monitor:latest</code>, following the Docker guide.</li>
                 <li>Open <code>http://&lt;your NAS&gt;:8080/setup</code> in a browser and add your rigs by their IP addresses.</li>
               </ol>
               <div class="btns"><a class="btn primary" href="https://github.com/dgsgc/astro-rig-monitor/blob/main/docs/docker.md">Docker guide</a></div>
-              <p class="small" style="margin-top:10px">The iPhone app can't find it by itself: type <code>&lt;your NAS&gt;:8080</code> in the app's Settings.</p>
-            </div>
+              <p class="small" style="margin-top:10px">The iPhone app can't find it by itself: type <code>&lt;your NAS&gt;:8080</code> in the app's Settings.</p></div>
+      </div>
           </div>
           <p class="small" style="margin-top:12px"><span id="ver"></span></p>
         </div>
@@ -547,19 +554,24 @@ footer .fbottom p:last-child { margin-bottom: 0; }
         <div class="fbody">
           <h3>Open it</h3>
           <p class="muted">On as many phones, tablets and computers as you like.</p>
-          <div class="install viewers">
-            <div class="card vcard">
-              <div class="vhead"><span class="wicon apple"><svg viewBox="0 0 384 512" aria-hidden="true"><path fill="currentColor" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg></span><h4>iPhone and iPad</h4></div>
-              <p>Open the <a href="#iphone">app</a>. It finds the monitor on your home Wi-Fi, or scan the QR code from <b>Open on Your Phone…</b> in the menu. After that, alerts and the Live Activity reach you anywhere. Away from home, the figures inside the app need Tailscale or another VPN. No monitor yet? The app's <b>Settings → Demo</b> shows example rigs.</p>
-              <div class="vbadge"><a class="appstore" href="https://apps.apple.com/app/astro-rig-monitor/id6844165907"><img src="img/app-store-badge.svg" width="144" height="48" alt="Download on the App Store"></a><span class="small">iPhone, iPad and Apple TV. Free, for iOS 18 or later. <a href="support/">App help</a> · <a href="privacy/">Privacy</a></span></div>
+          <div class="install viewers" data-tabs="What you open it on">
+            <div class="card" id="open-iphone" data-tab="iPhone, iPad, TV" data-os="ios" data-icon="i-phone">
+              <h4>iPhone, iPad and Apple TV</h4>
+              <div class="c1"><p>Open the <a href="#iphone">app</a>. It finds the monitor on your home Wi-Fi, or scan the QR code from <b>Open on Your Phone…</b> in the menu. After that, alerts and the Live Activity reach you anywhere. Away from home, the figures inside the app need Tailscale or another VPN. No monitor yet? The app's <b>Settings → Demo</b> shows example rigs.</p></div>
+              <div class="c2"><div class="vbadge"><a class="appstore" href="https://apps.apple.com/app/astro-rig-monitor/id6844165907"><img src="img/app-store-badge.svg" width="144" height="48" alt="Download on the App Store"></a><span class="small">iPhone, iPad and Apple TV. Free, for iOS 18 or later. <a href="support/">App help</a> · <a href="privacy/">Privacy</a></span></div></div>
             </div>
-            <div class="card vcard">
-              <div class="vhead"><span class="wicon"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#3ddc84" d="M17.6 9.48l1.84-3.18a.38.38 0 0 0-.65-.38l-1.86 3.22A11.4 11.4 0 0 0 12 8.1c-1.77 0-3.42.39-4.93 1.04L5.21 5.92a.38.38 0 0 0-.65.38L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg></span><h4>Android</h4></div>
-              <p>Scan the QR code from <b>Open on Your Phone…</b> in the monitor's menu and choose <b>Add to Home Screen</b>, and it opens like an app.</p>
+            <div class="card" id="open-android" data-tab="Android" data-os="android" data-icon="i-phone">
+              <h4>Android</h4>
+              <div class="c1"><p>Scan the QR code from <b>Open on Your Phone…</b> in the monitor's menu and choose <b>Add to Home Screen</b>, and it opens like an app.</p></div>
             </div>
-            <div class="card vcard">
-              <div class="vhead"><span class="wicon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 20.5h8M12 17v3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><h4>Computers and other tablets</h4></div>
-              <p>Open the monitor's web page in any browser on your home network. For its own window on a Windows PC or Mac, install it as an app: in Edge, <b>… → Apps → Install this site as an app</b>; in Chrome, <b>⋮ → Cast, save and share → Install page as app</b>.</p>
+            <div class="card" id="open-browser" data-tab="Computer" data-os="mac win linux" data-icon="i-web">
+              <h4>Computers and other tablets</h4>
+              <div class="c1"><p>Open the monitor's web page in any browser on your home network. For its own window on a Windows PC or Mac, install it as an app: in Edge, <b>… → Apps → Install this site as an app</b>; in Chrome, <b>⋮ → Cast, save and share → Install page as app</b>.</p></div>
+            </div>
+            <div class="card" id="open-desk" data-tab="Desk display" data-os="" data-icon="i-desk">
+              <h4>Desk display</h4>
+              <div class="c1"><p>Optional: a small ESP32 touch screen with a warning light, for beside the sofa. You build it yourself, and it needs an MQTT broker on your network.</p></div>
+              <div class="c2"><div class="btns"><a class="btn" href="https://github.com/dgsgc/astro-rig-monitor/blob/main/docs/build-a-display.md">Build your own display</a></div></div>
             </div>
           </div>
           <div class="subnote" id="phone">
@@ -578,6 +590,45 @@ footer .fbottom p:last-child { margin-bottom: 0; }
     </div>
   </div>
 </section>
+
+<script>
+// Tabs: shows one card at a time, starting with this visitor's own system. A link to a card opens its tab.
+(() => {
+  const ua = navigator.userAgent, touch = navigator.maxTouchPoints > 1;
+  const os = /iPhone|iPad/.test(ua) || (/Macintosh/.test(ua) && touch) ? "ios" : /Android/.test(ua) ? "android" : /Windows/.test(ua) ? "win" : /Macintosh/.test(ua) ? "mac" : /Linux|X11/.test(ua) ? "linux" : "";
+  const byId = {};
+  document.querySelectorAll("[data-tabs]").forEach((box, n) => {
+    const cards = [...box.children], list = document.createElement("div");
+    list.className = "tablist"; list.setAttribute("role", "tablist"); list.setAttribute("aria-label", box.dataset.tabs);
+    const show = (i, focus) => cards.forEach((c, k) => {
+      const b = list.children[k], on = k === i;
+      c.hidden = !on; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1;
+      if (on && focus) b.focus();
+    });
+    cards.forEach((c, i) => {
+      const b = document.createElement("button");
+      c.id = c.id || "tabs" + n + "-" + i; b.id = "tab-" + c.id; b.type = "button";
+      if (c.dataset.icon) b.innerHTML = '<svg aria-hidden="true"><use href="#' + c.dataset.icon + '"/></svg>';
+      b.append(c.dataset.tab);
+      b.setAttribute("role", "tab"); b.setAttribute("aria-controls", c.id);
+      c.setAttribute("role", "tabpanel"); c.setAttribute("aria-labelledby", b.id);
+      b.addEventListener("click", () => show(i));
+      b.addEventListener("keydown", e => {
+        const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: cards.length - 1 }[e.key];
+        if (to === undefined) return;
+        e.preventDefault(); show((to + cards.length) % cards.length, true);
+      });
+      list.append(b); byId[c.id] = () => { show(i); list.scrollIntoView({ block: "center" }); };
+    });
+    box.before(list); box.classList.add("tabbed");
+    show(Math.max(0, cards.findIndex(c => (c.dataset.os || "").split(" ").includes(os))));
+  });
+  const go = h => { const f = byId[h.slice(1)]; if (f) f(); return !!f; };
+  if (location.hash) addEventListener("load", () => go(location.hash));
+  addEventListener("hashchange", () => go(location.hash));
+  document.querySelectorAll('a[href^="#"]').forEach(a => { if (byId[a.hash.slice(1)]) a.addEventListener("click", e => { e.preventDefault(); history.replaceState(null, "", a.hash); go(a.hash); }); });
+})();
+</script>
 
 <section id="faq">
   <div class="wrap">
@@ -710,18 +761,6 @@ footer .fbottom p:last-child { margin-bottom: 0; }
   } catch (e) { /* keep the links in the page */ }
 })();
 
-// Top buttons: jump to this computer's card, and show its button first.
-(() => {
-  const ua = navigator.userAgent;
-  const os = /Mac OS X|Macintosh/.test(ua) && !/iPhone|iPad/.test(ua) ? "mac" : /Windows/.test(ua) ? "win" : /Linux|X11/.test(ua) && !/Android/.test(ua) ? "pi" : null;
-  const box = document.getElementById("dl");
-  if (!box) return;
-  box.querySelectorAll("a").forEach(a => { a.href = "#" + a.dataset.os; });
-  if (os) {
-    box.querySelectorAll("a").forEach(a => a.classList.toggle("primary", a.dataset.os === os));
-    box.prepend(box.querySelector(`[data-os="${os}"]`));
-  }
-})();
 
 document.getElementById("copy").addEventListener("click", async e => {
   try { await navigator.clipboard.writeText(document.getElementById("cmd").textContent); e.target.textContent = "Copied"; }
