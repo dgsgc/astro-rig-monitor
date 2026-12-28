@@ -6,7 +6,10 @@ import WidgetKit
 
 @main
 struct RigWidgets: WidgetBundle {
-    var body: some Widget { RigLiveActivity() }
+    var body: some Widget {
+        RigLiveActivity()
+        RigsWidget()
+    }
 }
 
 struct RigLiveActivity: Widget {

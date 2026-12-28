@@ -5,13 +5,14 @@ import ActivityKit
 import Foundation
 import UIKit
 import UserNotifications
+import WidgetKit
 
 @MainActor
 final class Registration: ObservableObject {
     static let shared = Registration()
 
     @Published var monitor: String {
-        didSet { UserDefaults.standard.set(monitor, forKey: "Monitor") }
+        didSet { UserDefaults.standard.set(monitor, forKey: "Monitor"); shareWithWidgets() }
     }
     @Published var status = "Not registered yet"
     /// Last time the monitor took this device's registration; kept between launches.
@@ -31,7 +32,7 @@ final class Registration: ObservableObject {
     @Published var notificationsDenied = false
     /// Demo mode: made-up rigs on the main screen instead of a monitor's.
     @Published var demo: Bool {
-        didSet { UserDefaults.standard.set(demo, forKey: "Demo") }
+        didSet { UserDefaults.standard.set(demo, forKey: "Demo"); shareWithWidgets() }
     }
     /// Kept between launches, so a later Register (or a new monitor address) still sends it.
     private var alertToken: String? {
@@ -55,13 +56,15 @@ final class Registration: ObservableObject {
         demo = UserDefaults.standard.bool(forKey: "Demo")
         lastOK = UserDefaults.standard.object(forKey: "LastOK") as? Date
         if lastOK != nil { status = "Registered with the monitor" }
+        shareWithWidgets()      // also hands over the monitor chosen before there were widgets
     }
 
-    var pageURL: URL? {
-        let s = monitor.trimmingCharacters(in: .whitespaces)
-        guard !s.isEmpty else { return nil }
-        return URL(string: s.contains("://") ? s : "http://" + s)
+    /// The Home Screen widgets ask the monitor themselves; all they need from the app is which one.
+    private func shareWithWidgets() {
+        if AppShare.set(monitor: monitor, demo: demo) { WidgetCenter.shared.reloadAllTimelines() }
     }
+
+    var pageURL: URL? { AppShare.url(monitor) }
 
     /// Makes this the monitor and registers with it.
     func use(_ address: String) {

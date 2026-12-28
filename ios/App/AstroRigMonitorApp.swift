@@ -4,6 +4,7 @@
 
 import SwiftUI
 import UserNotifications
+import WidgetKit
 
 /// Receives the address for ordinary notifications (Settings → Alerts), and shows them while the
 /// app is open too.
@@ -100,7 +101,10 @@ struct ContentView: View {
         .onChange(of: reg.monitor) { connect() }
         .onChange(of: reg.demo) { connect() }
         .onChange(of: phase) { _, p in
-            if p == .active { connect() } else if p == .background { feed.stop() }
+            if p == .active { connect() } else if p == .background {
+                feed.stop()
+                WidgetCenter.shared.reloadAllTimelines()    // so the Home Screen is as fresh as what was just on screen
+            }
         }
         .onChange(of: keepOn) { _, on in UIApplication.shared.isIdleTimerDisabled = on }
         .task { UIApplication.shared.isIdleTimerDisabled = keepOn }
