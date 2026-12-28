@@ -1,11 +1,11 @@
 // What the app hands to its Home Screen widgets, through the app group they share: which monitor to ask, and
-// whether the demo is on. Nothing else; the widgets fetch their own figures and keep the last ones here.
+// whether the demo is on. The news and pictures kept beside them are in News.swift.
 
 import Foundation
 
 enum AppShare {
-    static let store: UserDefaults? = (Bundle.main.object(forInfoDictionaryKey: "ARMAppGroup") as? String)
-        .flatMap { UserDefaults(suiteName: $0) }
+    static let group = Bundle.main.object(forInfoDictionaryKey: "ARMAppGroup") as? String
+    static let store: UserDefaults? = group.flatMap { UserDefaults(suiteName: $0) }
 
     static var monitor: String { store?.string(forKey: "Monitor") ?? "" }
     static var demo: Bool { store?.bool(forKey: "Demo") ?? false }

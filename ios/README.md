@@ -37,7 +37,20 @@ This page is for building the app yourself from this source. Pushes have to be s
    *Register with the monitor*. Allow Live Activities when asked. For alerts that stay until you clear them,
    turn on *Notify on ALERT* under Alerts and allow notifications.
 
+The Home Screen widgets share an app group with the app, `group.<your bundle ID>`; Xcode registers it with the rest.
+
 A build from Xcode uses Apple's test (sandbox) push service; the app tells the monitor which one to use.
+
+## Home Screen widgets
+
+**Rigs** (small) has a mark and a name per rig. **Last Sub and Sky** (small, medium and large) has the last sub and the
+all-sky camera; the large size adds each rig's target and frames. Hold a widget → Edit Widget to choose the rig and the
+camera. The code is in `Widget/`, and what they share with the app in `Shared/`.
+
+iOS decides when a widget may fetch, often 15 to 60 minutes apart, so every widget says how old its news is and loses its
+colour after 30 minutes. The app also saves the latest rigs and pictures for the widgets each time you open or leave it.
+A widget only reads the monitor (`/state.json`, `/sub/` and `/sky/large/`), on your home network or over Tailscale. For
+alerts, use the Live Activity and notifications: a widget is too slow for that.
 
 ## Apple TV
 

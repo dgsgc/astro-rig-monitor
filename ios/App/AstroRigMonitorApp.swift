@@ -4,7 +4,6 @@
 
 import SwiftUI
 import UserNotifications
-import WidgetKit
 
 /// Receives the address for ordinary notifications (Settings → Alerts), and shows them while the
 /// app is open too.
@@ -12,7 +11,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     func application(_ app: UIApplication,
                      didFinishLaunchingWithOptions opts: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
-        Task { @MainActor in Registration.shared.refreshAlertToken() }
+        Task { @MainActor in
+            Registration.shared.refreshAlertToken()
+            // also when iOS starts the app in the background (a Live Activity began): news for the widgets
+            if app.applicationState == .background { Registration.shared.refreshWidgets() }
+        }
         return true
     }
 
@@ -101,10 +104,7 @@ struct ContentView: View {
         .onChange(of: reg.monitor) { connect() }
         .onChange(of: reg.demo) { connect() }
         .onChange(of: phase) { _, p in
-            if p == .active { connect() } else if p == .background {
-                feed.stop()
-                WidgetCenter.shared.reloadAllTimelines()    // so the Home Screen is as fresh as what was just on screen
-            }
+            if p == .active { connect(); reg.refreshWidgets() } else if p == .background { feed.stop(); reg.refreshWidgets() }
         }
         .onChange(of: keepOn) { _, on in UIApplication.shared.isIdleTimerDisabled = on }
         .task { UIApplication.shared.isIdleTimerDisabled = keepOn }

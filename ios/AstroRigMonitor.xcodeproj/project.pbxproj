@@ -41,9 +41,11 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		A1000000000000000000E101 /* RigModel.swift in RigLiveActivity */ = {
+		A1000000000000000000E101 /* Files from App in RigLiveActivity */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				"Native/DemoPictures/demo-sky.jpg",
+				"Native/DemoPictures/demo-sub-rc8.jpg",
 				Native/RigModel.swift,
 			);
 			target = A10000000000000000008002 /* RigLiveActivity */;
@@ -51,7 +53,7 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		A10000000000000000007001 /* App */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (A1000000000000000000E101 /* RigModel.swift in RigLiveActivity */, ); path = App; sourceTree = "<group>"; };
+		A10000000000000000007001 /* App */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (A1000000000000000000E101 /* Files from App in RigLiveActivity */, ); path = App; sourceTree = "<group>"; };
 		A10000000000000000007002 /* Widget */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Widget; sourceTree = "<group>"; };
 		A10000000000000000007003 /* Shared */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Shared; sourceTree = "<group>"; };
 		A10000000000000000007004 /* Support */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Support; sourceTree = "<group>"; };
@@ -267,7 +269,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Support/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 18;
+				CURRENT_PROJECT_VERSION = 19;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Support/App-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Rig Monitor";
@@ -292,7 +294,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Support/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 18;
+				CURRENT_PROJECT_VERSION = 19;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Support/App-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Rig Monitor";
@@ -317,7 +319,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = Support/Widget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 18;
+				CURRENT_PROJECT_VERSION = 19;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Support/Widget-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Rig Monitor";
@@ -340,7 +342,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = Support/Widget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 18;
+				CURRENT_PROJECT_VERSION = 19;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Support/Widget-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Rig Monitor";

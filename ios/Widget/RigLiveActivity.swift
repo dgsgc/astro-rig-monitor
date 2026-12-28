@@ -9,6 +9,7 @@ struct RigWidgets: WidgetBundle {
     var body: some Widget {
         RigLiveActivity()
         RigsWidget()
+        PicturesWidget()
     }
 }
 

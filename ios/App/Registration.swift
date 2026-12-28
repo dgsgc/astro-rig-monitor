@@ -64,6 +64,31 @@ final class Registration: ObservableObject {
         if AppShare.set(monitor: monitor, demo: demo) { WidgetCenter.shared.reloadAllTimelines() }
     }
 
+    /// Reads the rigs, and the pictures the widgets on the Home Screen show, and keeps them for the widgets: they
+    /// then have something recent even if iOS doesn't let them fetch it themselves. Finishes after the app has closed.
+    func refreshWidgets() {
+        guard !refreshing else { return }
+        refreshing = true
+        let hold = UIApplication.shared.beginBackgroundTask(withName: "Widgets")
+        Task {
+            let placed = (try? await WidgetCenter.shared.currentConfigurations()) ?? []
+            if !placed.isEmpty {
+                if case .news(let n) = await News.fetch(), !demo {
+                    for w in placed where w.kind == "Pictures" {
+                        let o = w.widgetConfigurationIntent(of: PictureOptions.self)
+                        let sub = n.sub(for: o?.rigID), sky = n.sky(for: o?.cameraID, with: sub)
+                        if w.family != .systemSmall || o?.small != .sky, let sub { _ = await PictureStore.get(sub, fetch: n.reached) }
+                        if w.family != .systemSmall || o?.small == .sky, let sky { _ = await PictureStore.get(sky, fetch: n.reached) }
+                    }
+                }
+                WidgetCenter.shared.reloadAllTimelines()
+            }
+            refreshing = false
+            UIApplication.shared.endBackgroundTask(hold)
+        }
+    }
+    private var refreshing = false
+
     var pageURL: URL? { AppShare.url(monitor) }
 
     /// Makes this the monitor and registers with it.
