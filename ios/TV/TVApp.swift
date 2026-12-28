@@ -62,7 +62,7 @@ struct RootView: View {
                     }
                     Tab("All-Sky", systemImage: "sparkles", value: "sky") { SkyTab() }
                     Tab("Last Subs", systemImage: "photo.stack", value: "subs") { SubsTab() }
-                    Tab("Settings", systemImage: "gearshape", value: "settings") { SettingsTab() }
+                    Tab("Settings", systemImage: "slider.horizontal.3", value: "settings") { SettingsTab() }
                 }
             } else {
                 ChooseMonitor()
@@ -209,8 +209,8 @@ struct GridLayout {
     let columns: Int, style: CardStyle, maxPic: CGFloat
     static func forCount(_ n: Int) -> GridLayout {
         switch n {
-        case ...1: GridLayout(columns: 1, style: .hero, maxPic: 560)
-        case 2: GridLayout(columns: 2, style: .tall, maxPic: 330)
+        case ...1: GridLayout(columns: 1, style: .hero, maxPic: 480)
+        case 2: GridLayout(columns: 2, style: .tall, maxPic: 260)
         case 3: GridLayout(columns: 3, style: .tall, maxPic: 280)
         case 4: GridLayout(columns: 2, style: .wide, maxPic: 190)
         case 5, 6: GridLayout(columns: 3, style: .compact, maxPic: 170)
@@ -274,13 +274,13 @@ struct Dashboard: View {
         let armed = rigs.filter { $0.state?.armed == true }.count
         let alerts = rows.filter { $0.look == "alert" || $0.look == "fault" }.count, warns = rows.filter { $0.look == "warn" }.count
         HStack(spacing: 24) {
-            switch feed.link {
-            case .live: Label(feed.showsDemo ? "Demo" : "Live", systemImage: "circle.fill").foregroundStyle(Theme.green)
-            case .connecting: Label("Connecting", systemImage: "circle.fill").foregroundStyle(Theme.amber)
-            case .failed: Label("Offline", systemImage: "circle.fill").foregroundStyle(Theme.red)
-            case .off: Label("Off", systemImage: "circle").foregroundStyle(Theme.grey)
+            // the name and mark in green at the left, the link at the right, as on the iPad
+            HStack(spacing: 14) {
+                Crosshair().frame(width: 40, height: 40)
+                Text("Astro Rig Monitor").fontWeight(.bold).foregroundStyle(Theme.accent).fixedSize()
             }
-            Spacer()
+            .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
             // each all-sky camera once (rigs that share one share it); select one for it full screen
             ForEach(feed.skyCams()) { cam in
                 if let url = feed.skyURL(cam.rig) {
@@ -290,7 +290,7 @@ struct Dashboard: View {
                                 .frame(width: 96, height: 72).clipShape(RoundedRectangle(cornerRadius: 8))
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(cam.name).font(.callout.weight(.semibold)).lineLimit(1)
-                                Text(skyText(cam.rig.skyInfo, now: now)).font(.caption2)
+                                Text(cam.rig.skyInfo?.ok == false ? "Not answering" : skyText(cam.rig.skyInfo, now: now)).font(.caption2)
                                     .foregroundStyle(cam.rig.skyInfo?.ok == false ? Theme.amber : Theme.muted).lineLimit(1)
                             }
                         }
@@ -302,9 +302,30 @@ struct Dashboard: View {
             }
             Text(["\(armed) armed", alerts > 0 ? "\(alerts) ALERT" : nil, warns > 0 ? "\(warns) WARN" : nil]
                     .compactMap { $0 }.joined(separator: " · "))
-                .font(.callout).foregroundStyle(Theme.text2)
+                .font(.callout).foregroundStyle(Theme.text2).lineLimit(1).fixedSize()
+            HStack(spacing: 10) {
+                Circle().fill(linkColor).frame(width: 16)
+                Text(linkWord).foregroundStyle(Theme.text2).fixedSize()
+            }
         }
         .font(.callout)
+    }
+
+    var linkWord: String {
+        switch feed.link {
+        case .live: feed.showsDemo ? "Demo" : "Live"
+        case .connecting: "Connecting"
+        case .failed: "Offline"
+        case .off: "Off"
+        }
+    }
+    var linkColor: Color {
+        switch feed.link {
+        case .live: Theme.green
+        case .connecting: Theme.amber
+        case .failed: Theme.red
+        case .off: Theme.grey
+        }
     }
 
     @ViewBuilder func grid(_ rigs: [RigEntry], now: Double) -> some View {
@@ -412,13 +433,14 @@ struct RigCard: View {
         }
     }
 
-    // The last sub, whole, in a 3:2 box; the sky is in the top bar, each camera once
+    // The last sub, filling a 3:2 box as on the iPad (the rig's page opens it whole); the sky is in the
+    // top bar, each camera once
     func picH(_ share: CGFloat) -> CGFloat { min(maxPic, inner * share / 1.5) }
     @ViewBuilder func picture(share: CGFloat) -> some View {
         let h = picH(share)
         Group {
             if let url = feed.subURL(rig), let at = rig.subAt {
-                RemotePicture(url: url)
+                RemotePicture(url: url, fill: true).frame(width: h * 1.5, height: h).clipped()
                     .overlay(alignment: .bottomLeading) {
                         Text("Last sub, \(elapsed(now - at)) ago").font(.caption2)
                             .padding(.horizontal, 8).padding(.vertical, 4)
@@ -570,8 +592,8 @@ struct RigPage: View {
         HStack(alignment: .top, spacing: 48) {
             VStack(alignment: .leading, spacing: 28) {
                 HStack(alignment: .center, spacing: 18) {
-                    Text(rig.name).font(.title2.bold())
-                    Text(s?.armed == true ? "ARMED" : "DISARMED").font(.caption.bold())
+                    Text(rig.name).font(.title2.bold()).lineLimit(1).minimumScaleFactor(0.6)
+                    Text(s?.armed == true ? "ARMED" : "DISARMED").font(.caption.bold()).fixedSize()
                         .padding(.horizontal, 12).padding(.vertical, 5)
                         .background(s?.armed == true ? Theme.stripe(row.look) : Theme.grey, in: RoundedRectangle(cornerRadius: 8))
                     Text(statusText(row, s, now: now)).font(.title3)
@@ -601,7 +623,7 @@ struct RigPage: View {
                 }
                 if s?.armed == true {
                     Button { confirm = true } label: { Label("Disarm Alerts", systemImage: "bell.slash") }
-                        .confirmationDialog("Turn off alerts for \(rig.name)?", isPresented: $confirm) {
+                        .confirmationDialog("Turn off alerts for \(rig.name)?", isPresented: $confirm, titleVisibility: .visible) {
                             Button("Disarm", role: .destructive) { Task { problem = await feed.setArmed(rig, false) } }
                         } message: { Text("Only the monitor's alerts change; nothing is sent to the rig.") }
                 } else if s != nil {
@@ -739,12 +761,13 @@ struct SkyTab: View {
                     HStack(spacing: 60) {
                         ForEach(cams) { cam in
                             if let url = feed.skyURL(cam.rig) {
-                                Button { full = PicItem(url: url) } label: { card(cam, url: url, now: now) }
+                                Button { full = PicItem(url: url) } label: { card(cam, url: url, now: now, width: cams.count == 1 ? 1240 : 820) }
                                     .buttonStyle(.card)
                             }
                         }
                     }
                     .padding(40)
+                    .containerRelativeFrame(.horizontal, alignment: cams.count == 1 ? .center : .leading) { w, _ in max(w, CGFloat(cams.count) * 880 + 20) }
                 }
                 .scrollClipDisabled()
             }
@@ -752,9 +775,9 @@ struct SkyTab: View {
         .fullScreenCover(item: $full) { FullPicture(url: $0.url) }
     }
 
-    func card(_ cam: MonitorFeed.SkyCam, url: URL, now: Double) -> some View {
+    func card(_ cam: MonitorFeed.SkyCam, url: URL, now: Double, width: CGFloat) -> some View {
         ZStack(alignment: .bottomLeading) {
-            RemotePicture(url: url)
+            RemotePicture(url: url, fill: true).frame(width: width, height: 640).clipped()
             VStack(alignment: .leading, spacing: 8) {
                 Text(cam.name).font(.title2.bold())
                 Text(skyText(cam.rig.skyInfo, now: now).replacingOccurrences(of: "Sky", with: "All-sky camera"))
@@ -774,7 +797,7 @@ struct SkyTab: View {
             .padding(28).frame(maxWidth: .infinity, alignment: .leading)
             .background(LinearGradient(colors: [.clear, .black.opacity(0.85)], startPoint: .top, endPoint: .bottom))
         }
-        .frame(width: 820, height: 640)
+        .frame(width: width, height: 640)
     }
 }
 
@@ -898,7 +921,7 @@ struct AlertCover: View {
             VStack(spacing: 34) {
                 Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 110)).foregroundStyle(Theme.red)
                 Text("\(rig?.name ?? id): \(row.text)").font(.system(size: 76, weight: .bold)).multilineTextAlignment(.center)
-                Text([row.figure.map { "Figure \($0)″" }, s?.planTarget].compactMap { $0 }.joined(separator: " · "))
+                Text([row.figure.map { s?.isTracker == true ? "Frame \($0)" : "RMS \($0)″" }, s?.planTarget].compactMap { $0 }.joined(separator: " · "))
                     .font(.title3).foregroundStyle(Theme.text2)
                 HStack(spacing: 40) {
                     Button { open() } label: { Label("Open \(rig?.name ?? "Rig")", systemImage: "scope") }
