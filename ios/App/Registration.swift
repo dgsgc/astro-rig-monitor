@@ -69,12 +69,17 @@ final class Registration: ObservableObject {
     func refreshWidgets() {
         guard !refreshing else { return }
         refreshing = true
-        let hold = UIApplication.shared.beginBackgroundTask(withName: "Widgets")
-        Task {
+        var hold = UIBackgroundTaskIdentifier.invalid
+        let end = { [weak self] in
+            self?.refreshing = false
+            UIApplication.shared.endBackgroundTask(hold)
+            hold = .invalid
+        }
+        let work = Task {
             let placed = (try? await WidgetCenter.shared.currentConfigurations()) ?? []
             if !placed.isEmpty {
                 if case .news(let n) = await News.fetch(), !demo {
-                    for w in placed where w.kind == "Pictures" {
+                    for w in placed where w.kind == "Pictures" && !Task.isCancelled {
                         let o = w.widgetConfigurationIntent(of: PictureOptions.self)
                         let sub = n.sub(for: o?.rigID), sky = n.sky(for: o?.cameraID, with: sub)
                         if w.family != .systemSmall || o?.small != .sky, let sub { _ = await PictureStore.get(sub, fetch: n.reached) }
@@ -83,9 +88,10 @@ final class Registration: ObservableObject {
                 }
                 WidgetCenter.shared.reloadAllTimelines()
             }
-            refreshing = false
-            UIApplication.shared.endBackgroundTask(hold)
+            end()
         }
+        // A slow monitor mustn't hold the app past the time iOS gives it.
+        hold = UIApplication.shared.beginBackgroundTask(withName: "Widgets") { work.cancel(); end() }
     }
     private var refreshing = false
 
