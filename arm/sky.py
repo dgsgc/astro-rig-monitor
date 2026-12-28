@@ -11,6 +11,7 @@ Outputs: for the display, baseline JPEGs that fit SKY_BOX (beside the status col
 
 import email.utils
 import hashlib
+import functools
 import io
 import logging
 import re
@@ -192,6 +193,35 @@ def for_web(im, stretch: bool = True) -> bytes:
     if stretch:
         im = stretch_tone(im)
     return encode(im, (88, 80, 70), WEB_MAX_BYTES)
+
+
+_WIDTH = re.compile(r"[?&]w=(\d{2,4})(?:&|$)")
+
+
+@functools.lru_cache(maxsize=16)
+def _smaller(data: bytes, side: int) -> bytes:
+    from PIL import Image
+
+    im = Image.open(io.BytesIO(data))
+    if max(im.size) <= side:
+        return data
+    im.draft("RGB", (side, side))      # a big JPEG is read at a reduced size: quicker, and less memory
+    im = im.convert("RGB")
+    im.thumbnail((side, side), Image.LANCZOS)
+    buf = io.BytesIO()
+    im.save(buf, "JPEG", quality=82, optimize=True)
+    return buf.getvalue()
+
+
+def smaller(data: Optional[bytes], url: str) -> Optional[bytes]:
+    """The picture no wider or taller than the address asks for (?w=900), or as it is."""
+    m = _WIDTH.search(url)
+    if not data or not m:
+        return data
+    try:
+        return _smaller(data, min(1600, max(64, int(m.group(1)))))
+    except Exception:       # not a picture Pillow can read, or no Pillow: the whole one still works
+        return data
 
 
 class SkyFetcher(threading.Thread):

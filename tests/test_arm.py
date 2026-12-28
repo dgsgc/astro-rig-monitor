@@ -1090,6 +1090,15 @@ class Web(unittest.TestCase):
             self.assertEqual(urllib.request.urlopen(large, timeout=5).read(), b"\xff\xd8img")     # small until there's a large one
             hub.set_sky_large("newtonian", b"\xff\xd8big")
             self.assertEqual(urllib.request.urlopen(large, timeout=5).read(), b"\xff\xd8big")
+            self.assertEqual(urllib.request.urlopen(large + "?at=1&w=900", timeout=5).read(), b"\xff\xd8big")   # unreadable: as it is
+            import io
+            from PIL import Image
+            buf = io.BytesIO()
+            Image.effect_noise((1600, 1200), 60).convert("RGB").save(buf, "JPEG")
+            hub.set_sky_large("newtonian", buf.getvalue())
+            for ask, size in (("", (1600, 1200)), ("?at=1", (1600, 1200)), ("?at=1&w=900", (900, 675)), ("?w=9999", (1600, 1200)), ("?w=x", (1600, 1200))):
+                got = urllib.request.urlopen(large + ask, timeout=5).read()
+                self.assertEqual(Image.open(io.BytesIO(got)).size, size, ask)
             for missing in ("/sky/refractor.jpg", "/sky/large/refractor.jpg"):
                 with self.assertRaises(urllib.error.HTTPError):
                     urllib.request.urlopen(base + missing, timeout=5)
