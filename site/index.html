@@ -437,7 +437,7 @@ footer .fbottom p:last-child { margin-bottom: 0; }
       <table class="levels">
       <tr><td><span class="tag ok">OK</span></td><td>Guiding, with total RMS below your warning level.</td></tr>
       <tr><td><span class="tag warn">WARN</span></td><td>Total RMS above your warning level for about 20 seconds.</td></tr>
-      <tr><td><span class="tag alert">ALERT</span></td><td>RMS above your alert level; star lost or guiding stopped and not back; the mount not moving; a task that's taking too long; settling failing again and again; the rig gone offline.</td></tr>
+      <tr><td><span class="tag alert">ALERT</span></td><td>RMS above your alert level; star lost or guiding stopped and not back; the mount not moving; a task that's taking too long; settling failing again and again; no new pictures arriving; the rig gone offline.</td></tr>
       </table>
       <p class="small" style="margin-top:12px">You set the levels for each rig.</p>
     </div>
@@ -584,7 +584,7 @@ footer .fbottom p:last-child { margin-bottom: 0; }
             <h4>Phone alerts</h4>
             <div class="guide">
               <ol class="gsteps">
-                <li><b>iPhone:</b> on the setup page, tick <b>Use the Astro Rig Monitor iPhone app</b>.</li>
+                <li><b>iPhone:</b> on the setup page, tick <b>Use the Astro Rig Monitor iPhone app</b>. Then in the app, turn on <b>Settings → Alerts → Notify on ALERT</b> and allow notifications.</li>
                 <li><b>Other phones:</b> leave <b>Send alerts to the ntfy app</b> ticked, and subscribe to the topic it shows in the free <a href="https://ntfy.sh">ntfy</a> app. A Discord channel works too.</li>
                 <li>Press <b>Send a test alert</b> to check it reaches you.</li>
               </ol>
@@ -718,7 +718,7 @@ footer .fbottom p:last-child { margin-bottom: 0; }
 
     <h3>Alerts and reports</h3>
     <dl>
-      <dt>iPhone app</dt><dd>Tick <b>Use the Astro Rig Monitor iPhone app</b> for your armed rigs on the iPhone's Lock Screen, and its alerts. The app is free on the App Store.</dd>
+      <dt>iPhone app</dt><dd>Tick <b>Use the Astro Rig Monitor iPhone app</b> for your armed rigs on the iPhone's Lock Screen, and turn on <b>Notify on ALERT</b> in the app for its alerts. The app is free on the App Store.</dd>
       <dt>Phone alerts</dt><dd>ntfy (free app) or a Discord webhook, for any phone. ALERT only, or WARN too. Optional reminders while a rig stays in ALERT, and a note when it's clear.</dd>
       <dt>Morning report</dt><dd>At 08:00, one page per night with each rig's guiding, every alert and why each pause happened. Nights are kept 30 days.</dd>
       <dt>Web page</dt><dd>Port 8080 on your home network. It never controls a rig: Arm and Disarm only switch a rig's alerts, and Disarm asks first. From outside, use a VPN, never an open router port.</dd>

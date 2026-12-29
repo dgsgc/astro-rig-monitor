@@ -242,7 +242,7 @@ footer .fbottom p:last-child { margin-bottom: 0; }
   <li>Or tap <b>Scan</b> and scan the QR code from <b>Open on Your Phone…</b> in the monitor's Mac or Windows menu, or type the monitor's address and tap <b>Connect</b>.</li>
 </ol>
 <p>If none turns up after a few seconds, the app says <b>No monitor found on this network</b>, with a link to get one.</p>
-<p>Once it's connected, the Live Activity and alerts reach you anywhere, not only at home.</p>
+<p>For alerts, turn on <b>Settings → Alerts → Notify on ALERT</b> in the app and allow notifications. It's off to begin with. The Live Activity and alerts then reach you anywhere, not only at home.</p>
 
 <h2 id="widgets">Home Screen widgets</h2>
 <p>On an iPhone or iPad, hold an empty part of the Home Screen, then choose <b>Edit → Add Widget</b> and search for Astro Rig Monitor.</p>
@@ -264,6 +264,7 @@ footer .fbottom p:last-child { margin-bottom: 0; }
 <h2>Common problems</h2>
 <ul>
   <li><b>The monitor isn't found:</b> check the phone or iPad and the monitor are on the same network (not a guest Wi-Fi), and that the app is allowed <b>Local Network</b> in the device's <b>Settings → Privacy &amp; Security</b>. In Docker the monitor is only found with host networking and <code>ARM_BONJOUR=1</code> (see the <a href="https://github.com/dgsgc/astro-rig-monitor/blob/main/docs/docker.md">Docker guide</a>). Otherwise type its address, shown under <b>Open on Your Phone…</b> in the monitor's Mac or Windows menu, or scan its QR code. On a Raspberry Pi or NAS, type its address and port, such as <code>raspberrypi.local:8080</code>.</li>
+  <li><b>No notification for an ALERT:</b> in the app, turn on <b>Settings → Alerts → Notify on ALERT</b> (and <b>Also on WARN</b> if you want those too), and check that notifications are allowed for the app in the iPhone's or iPad's Settings.</li>
   <li><b>No Live Activity:</b> allow Live Activities for the app in the iPhone's or iPad's Settings, and check a rig is armed. The Live Activity starts when the first rig is armed.</li>
   <li><b>A widget is grey:</b> its information is more than 30 minutes old. Open the app to update it. Away from home, that needs Tailscale or another VPN to your home network.</li>
   <li><b>Arm or Disarm doesn't work:</b> the phone needs to be on your home network, or on a VPN to it such as Tailscale. Alerts and the Live Activity reach you anywhere, but arming only works from home.</li>
