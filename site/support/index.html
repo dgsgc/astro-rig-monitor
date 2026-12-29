@@ -244,6 +244,14 @@ footer .fbottom p:last-child { margin-bottom: 0; }
 <p>If none turns up after a few seconds, the app says <b>No monitor found on this network</b>, with a link to get one.</p>
 <p>Once it's connected, the Live Activity and alerts reach you anywhere, not only at home.</p>
 
+<h2 id="widgets">Home Screen widgets</h2>
+<p>On an iPhone or iPad, hold an empty part of the Home Screen, then choose <b>Edit → Add Widget</b> and search for Astro Rig Monitor.</p>
+<ul>
+  <li><b>Rigs</b> (small): a mark and name for each rig.</li>
+  <li><b>Last Sub and Sky</b> (small, medium or large): the last sub and the all-sky camera. The large size adds each rig's target and frames. Hold the widget and choose <b>Edit Widget</b> to pick the rig, the camera or the picture.</li>
+</ul>
+<p>iOS decides when a widget refreshes, so each one shows how old its information is, and turns grey after 30 minutes. Open the app to bring them up to date. Widgets show no guiding figures and aren't for alerts: those come from notifications and the Live Activity.</p>
+
 <h2>On an iPad</h2>
 <p>The same app shows all your rigs on one dashboard, with every rig in the sidebar: tap one for its page. To hide or show the sidebar, use <b>••• → Show sidebar</b>. With it hidden, <b>‹ All Rigs</b> on a rig's page takes you back to the dashboard.</p>
 
@@ -257,6 +265,7 @@ footer .fbottom p:last-child { margin-bottom: 0; }
 <ul>
   <li><b>The monitor isn't found:</b> check the phone or iPad and the monitor are on the same network (not a guest Wi-Fi), and that the app is allowed <b>Local Network</b> in the device's <b>Settings → Privacy &amp; Security</b>. In Docker the monitor is only found with host networking and <code>ARM_BONJOUR=1</code> (see the <a href="https://github.com/dgsgc/astro-rig-monitor/blob/main/docs/docker.md">Docker guide</a>). Otherwise type its address, shown under <b>Open on Your Phone…</b> in the monitor's Mac or Windows menu, or scan its QR code. On a Raspberry Pi or NAS, type its address and port, such as <code>raspberrypi.local:8080</code>.</li>
   <li><b>No Live Activity:</b> allow Live Activities for the app in the iPhone's or iPad's Settings, and check a rig is armed. The Live Activity starts when the first rig is armed.</li>
+  <li><b>A widget is grey:</b> its information is more than 30 minutes old. Open the app to update it. Away from home, that needs Tailscale or another VPN to your home network.</li>
   <li><b>Arm or Disarm doesn't work:</b> the phone needs to be on your home network, or on a VPN to it such as Tailscale. Alerts and the Live Activity reach you anywhere, but arming only works from home.</li>
   <li><b>Nothing at the top of the screen:</b> on iPhones without a Dynamic Island, and on every iPad, the Live Activity shows on the Lock Screen only.</li>
 </ul>
