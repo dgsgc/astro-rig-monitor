@@ -7,6 +7,7 @@ The bridge serves it itself (Python's standard library, no extra packages):
   /sky/<rig>.jpg  the latest all-sky image for a rig (small, as sent to the display)
   /sky/large/<rig>.jpg  the same image, large
   /sub/<rig>.jpg  a preview of the rig's last light frame (N.I.N.A. rigs with nina_url)
+                Both also take ?w=900: a copy no wider or taller than that (the app's Home Screen widgets)
   /progress.json  light frames captured per ASIAIR plan target, from the night recordings (arm/progress.py)
   /api/ios/register  the iPhone app hands over its push tokens (arm/live.py; only with [ios])
   /api/dew/link  which rig a dew box found on the network is on (arm/dewboxes.py)
@@ -29,6 +30,7 @@ from typing import Dict, Optional, Tuple
 from . import __version__
 from .morning import NAME as REPORT_NAME, night_label, report_files
 from .progress import captured
+from .sky import smaller
 
 log = logging.getLogger(__name__)
 
@@ -318,12 +320,12 @@ def _handler(hub: WebHub, stop: threading.Event, reports_dir: Optional[str], all
             if path.startswith("/sky/") and path.endswith(".jpg"):
                 rid = path[5:-4]
                 large = rid.startswith("large/")
-                image = hub.sky_large_image(rid[6:]) if large else hub.sky_image(rid)
+                image = smaller(hub.sky_large_image(rid[6:]), self.path) if large else hub.sky_image(rid)
                 if image is None:
                     return self._body(404, "text/plain", b"no image")
                 return self._body(200, "image/jpeg", image)
             if path.startswith("/sub/") and path.endswith(".jpg"):
-                image = hub.sub_image(path[5:-4])
+                image = smaller(hub.sub_image(path[5:-4]), self.path)
                 if image is None:
                     return self._body(404, "text/plain", b"no image")
                 return self._body(200, "image/jpeg", image)
