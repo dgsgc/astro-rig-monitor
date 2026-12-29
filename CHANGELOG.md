@@ -16,6 +16,9 @@ With Mac app `mac-v1.0.11` and Windows app `win-v1.0.11`.
 **Added**
 - **Works with Astro Session Downloader:** if it runs on the same computer, the setup page offers its ASIAIRs with an Add button. One line at the bottom opens it, or says what it does if you don't have it (**Not now** hides that). Nothing is added by itself, and neither app changes the other.
 
+**New**
+- **ALERT when no new pictures arrive:** if guiding goes on but the main camera saves nothing for two sub lengths plus 5 minutes, the rig goes to ALERT "No new pictures". Autofocus, filter changes, flips and lost stars pause the clock, and a finished plan stops it. For ASIAIR rigs with the app port on and N.I.N.A. rigs with the Advanced API. `picture_alert = false` turns it off.
+
 **Fixed**
 - **Web page on a tablet with five or more rigs:** on a 1024 x 768 screen the graph ran over the target name and the last figure was cut off. Short cards now put the plan on one line and the figures on another, and the page scrolls when the rigs don't all fit. On a rig's own page the star mass no longer runs into the next figure.
 - **Night report, trackers:** a run that was stopped early showed the wrong number of planned frames. The change in star size is now worked out within each run: comparing the night's first run with its last mistook a different filter, target or exposure for focus drift.

@@ -36,6 +36,8 @@ def read_log(path):
                 continue
             if "raw" in rec and "t" in rec:
                 yield rec["t"], rec["raw"]
+            elif "app" in rec and "t" in rec:
+                yield rec["t"], {"app": rec["app"]}
             elif rec.get("note", "").startswith(("connected", "disconnected")) and "t" in rec:
                 yield rec["t"], {"link": rec["note"].startswith("connected")}
 
@@ -88,6 +90,8 @@ def main():
     t0 = records[0][0]
     m = RigMonitor(settings, t0)
     m.set_link(True, t0)
+    if settings.app_port:
+        m.set_app_link(True, t0)
     writer = None
     if args.csv:
         fh = open(args.csv, "w", newline="")
@@ -106,6 +110,10 @@ def main():
             m.tick(next_tick)
             next_tick += 1
             last_shown = show(m, next_tick - 1, last_shown)
+        if isinstance(item, dict) and "app" in item:
+            m.feed_app_line(item["app"], t)
+            last_shown = show(m, t, last_shown)
+            continue
         if isinstance(item, dict):
             m.set_link(item["link"], t)
             continue
