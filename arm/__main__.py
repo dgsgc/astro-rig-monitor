@@ -166,7 +166,7 @@ def main(argv=None):
             log.info("[%s] also reading N.I.N.A.'s Advanced API at %s (read-only)", m.s.id, m.s.nina_url)
             if m.s.ts_url:
                 log.info("[%s] and Target Scheduler's API at %s (read-only)", m.s.id, m.s.ts_url)
-            NinaReader(m, stop, on_sub=hub.set_sub if web else None).start()
+            NinaReader(m, stop, on_sub=hub.set_sub if web else None, recorder=recorder).start()
         if m.s.share and web:
             from .asiair_share import ShareReader
             log.info("[%s] also reading the last sub from the ASIAIR's share %r (read-only)", m.s.id, m.s.share)

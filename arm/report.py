@@ -26,13 +26,15 @@ from .monitor import FRAMES_EXPECTED, RigMonitor, RigSettings, af_reason, hour_a
 
 MERGE_S = 10          # level changes closer than this are one episode
 SPIKE_ARCSEC = 5.0    # a single frame this far out, and 4x its neighbours, is a jump
+CLOSED_EDGE_S = 120   # a pause this short beside a closed spell is part of closing or reopening
 PAUSE_JOIN_S = 240    # plan pauses closer than this are one pause
 SHORT_CAUSE = {"Filter change": "F+AF", "Autofocus (timer)": "AF", "Autofocus (temperature)": "AF",
                "Autofocus, probably": "AF", "Autofocus": "AF", "Autofocus or filter change": "AF/F", "Meridian flip": "Flip", "New target": "Target",
                "Centring on the target": "Centre", "Calibration": "Cal", "Star lost (cloud?)": "Cloud",
                "Paused by NINA": "NINA"}
 REASON = {"rms_high": "RMS above the alert level", "stopped": "guiding stopped", "task_too_long": "pause too long",
-          "settle_failed": "settles failing", "mount_failed": "mount not moving", "no_picture": "no new pictures", "star_lost": "star lost", "rig_offline": "rig offline", "data_stale": "no data"}
+          "settle_failed": "settles failing", "mount_failed": "mount not moving", "no_picture": "no new pictures", "star_lost": "star lost", "rig_offline": "rig offline", "data_stale": "no data",
+          "unsafe_unparked": "unsafe, not parked"}
 
 
 def hm(t):
@@ -120,8 +122,21 @@ def pause_cause(t1: float, t2: float, mount: list, star_lost: list, s: RigSettin
     return "Autofocus, probably"
 
 
+def outside(pauses: list, closed: list) -> list:
+    """The parts of the pauses that aren't explained by the observatory being closed."""
+    out = []
+    for t1, t2, *rest in pauses:
+        parts = [(t1, t2)]
+        for c1, c2, _ in closed:
+            if c2 > t1 and c1 < t2:
+                parts = [(a, b) for p1, p2 in parts for a, b in ((p1, min(p2, c1)), (max(p1, c2), p2))
+                         if b - a >= CLOSED_EDGE_S]
+        out += [(a, b, *rest) for a, b in parts]
+    return out
+
+
 def analyse(settings: RigSettings, path: str) -> dict:
-    raws = []
+    raws, nina = [], []
     with open(path, encoding="utf-8") as f:
         for line in f:
             try:
@@ -132,6 +147,8 @@ def analyse(settings: RigSettings, path: str) -> dict:
                 raws.append((rec["t"], rec["raw"], False))
             elif "app" in rec and "t" in rec:
                 raws.append((rec["t"], rec["app"], True))
+            elif "nina" in rec and "t" in rec:
+                nina.append((rec["t"], rec["nina"]))
     if not any(not is_app for _, _, is_app in raws):
         raise ValueError(f"{path}: no guiding events")
 
@@ -150,8 +167,23 @@ def analyse(settings: RigSettings, path: str) -> dict:
             timeline.append((t,) + cur)
             last = cur
 
+    nina_next, nina_down = 0, False
+
+    def feed_nina(now):
+        """N.I.N.A.'s safety monitor and picture times, as they were recorded."""
+        nonlocal nina_next, nina_down
+        while nina_next < len(nina) and nina[nina_next][0] <= now:
+            t, info = nina[nina_next]
+            nina_next, nina_down = nina_next + 1, info is None
+            if info is not None:
+                info = {"plan": None, "filter": None, "last_af": None, "last_frame": None, "exposure_s": None, **info}
+            m.set_nina(info, None, max(t, t0))
+        if nina_down:
+            m.set_nina(None, None, now)     # a long outage drops the last safety reading, as in the monitor
+
     for t, raw, is_app in raws:
         while next_tick <= t:
+            feed_nina(next_tick)
             m.tick(next_tick)
             note(next_tick)
             next_tick += 1
@@ -190,6 +222,7 @@ def analyse(settings: RigSettings, path: str) -> dict:
         note(t)
     end = raws[-1][0]
     for k in range(1, 3600):              # let pauses, grace periods and dawn play out
+        feed_nina(end + k)
         m.tick(end + k)
         note(end + k)
         if not m.armed:
@@ -233,7 +266,8 @@ def analyse(settings: RigSettings, path: str) -> dict:
                     out.append([t, nxt, {row[4] or ""}])
         return out
 
-    alerts = episodes(lambda r: r[3] == "alert")
+    closed = episodes(lambda r: r[4] == "unsafe")      # shut for the weather and parked: not a guiding problem
+    alerts = episodes(lambda r: r[3] == "alert" and r[4] != "unsafe")
     warns = episodes(lambda r: r[3] == "warn")
     pauses = []
     for p in episodes(lambda r: r[1] == "busy" and r[7]):
@@ -242,6 +276,7 @@ def analyse(settings: RigSettings, path: str) -> dict:
         else:
             pauses.append(p)
     pauses = [(p[0], p[1], pause_cause(p[0], p[1], mount, star_lost, settings, app)) for p in pauses if p[1] - p[0] >= 30]
+    pauses = outside(pauses, closed)
     guiding_s = sum(
         (timeline[i + 1][0] if i + 1 < len(timeline) else t_end) - row[0]
         for i, row in enumerate(timeline) if row[1] in FRAMES_EXPECTED)
@@ -260,7 +295,7 @@ def analyse(settings: RigSettings, path: str) -> dict:
     totals = [p[3] for p in per_min]
     return {
         "s": settings, "frames": frames, "per_min": per_min, "timeline": timeline, "t_start": t0, "t_end": t_end,
-        "alerts": alerts, "warns": warns, "pauses": pauses, "spikes": spikes, "star_lost": star_lost,
+        "alerts": alerts, "closed": closed, "warns": warns, "pauses": pauses, "spikes": spikes, "star_lost": star_lost,
         "dithers": dithers, "settle_fails": m.settle_fails, "autofocus": autofocus, "subs": subs,
         "plan": m.plan, "app": bool(app) or subs > 0, "guiding_s": guiding_s, "ended": ended,
         "hours": hours, "median": st.median(totals) if totals else None,
@@ -316,6 +351,10 @@ def timeline_svg(a, T0, T1):
         if tag and mid - last_tag > 34:       # don't let neighbouring labels run together
             last_tag = mid
             o.append(f'<text x="{(x(t1) + x(t2)) / 2:.1f}" y="{CH - 12}" class="ptag" text-anchor="middle">{tag}</text>')
+    for t1, t2, _ in a["closed"]:
+        o.append(f'<rect x="{x(t1):.1f}" y="8" width="{max(x(t2) - x(t1), 1.5):.1f}" height="{CH - 16}" class="closed"/>')
+        if x(t2) - x(t1) > 34:
+            o.append(f'<text x="{(x(t1) + x(t2)) / 2:.1f}" y="{CH - 12}" class="ptag" text-anchor="middle">Unsafe</text>')
     # threshold lines
     for val, cls, lab in ((s.warn, "warn", "warn"), (s.alert, "alert", "alert")):
         yy = y(val)
@@ -354,6 +393,8 @@ def timeline_svg(a, T0, T1):
         state, task, level, armed = row[1], row[2], row[3], row[5]
         if not armed or level == "idle":
             cls = "s-idle"
+        elif row[4] == "unsafe":
+            cls = "s-closed"
         elif level in ("warn", "alert"):
             cls = "s-" + level
         elif state == "busy" and task and task.startswith("Paused"):
@@ -430,6 +471,8 @@ def rig_section(a, T0, T1):
             extra = f", focused at HFR {af['hfr']:.2f}" if af.get("ok") and af.get("hfr") is not None \
                 else ", autofocus failed" if not af.get("ok") else ""
         ev.append((t1, "pause", f"{cause}: guiding paused {dur(t2 - t1)}{extra}"))
+    for t1, t2, _ in a["closed"]:
+        ev.append((t1, "pause", f"Unsafe: closed for {dur(t2 - t1)}, says N.I.N.A.'s safety monitor"))
     for t1, t2, why in a["alerts"]:
         reasons = ", ".join(sorted(REASON.get(w, w.replace("_", " ")) for w in why if w)) or "alert"
         ev.append((t1, "alert", f"ALERT for {dur(t2 - t1)}: {reasons}"))
@@ -493,6 +536,7 @@ def rig_section(a, T0, T1):
       <span><i class="lg-pause"></i>paused by plan (AF autofocus, F+AF filter change and autofocus, AF/F autofocus or filter change, Flip, Target, Centre, Cloud)</span>
       <span><i class="lg s-ok"></i>OK</span><span><i class="lg s-warn"></i>warn</span>
       <span><i class="lg s-alert"></i>alert</span><span><i class="lg s-idle"></i>not watching</span>
+      {'<span><i class="lg s-closed"></i>unsafe</span>' if a["closed"] else ""}
       <span><i class="lg-dither"></i>dither</span><span><i class="lg-lost"></i>star lost</span>
       <span><i class="lg-jump"></i>jump</span>
     </div>
@@ -566,13 +610,14 @@ svg text { font-family: var(--body); fill: var(--muted); }
 .th.warn { stroke: var(--warn); } .th.alert { stroke: var(--alert); }
 .thlab { font-size: 11px; paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; } .thlab.warn { fill: var(--warn); } .thlab.alert { fill: var(--alert); }
 .pause { fill: var(--accent); fill-opacity: .10; }
+.closed { fill: var(--muted); fill-opacity: .16; }
 .ptag { font-size: 9.5px; fill: var(--accent); letter-spacing: .02em; paint-order: stroke; stroke: var(--panel); stroke-width: 3px; stroke-linejoin: round; }
 .area { fill: var(--accent); fill-opacity: .10; stroke: none; }
 .line { fill: none; stroke: var(--text); stroke-width: 1.5; stroke-linejoin: round; }
 .dot.warn { fill: var(--warn); } .dot.alert { fill: var(--alert); }
 .clip { fill: var(--alert); }
 .s-ok { fill: var(--ok); } .s-warn { fill: var(--warn); } .s-alert { fill: var(--alert); }
-.s-idle { fill: var(--idle); } .s-pause { fill: var(--accent); fill-opacity: .55; } .s-dither { fill: var(--ok); fill-opacity: .55; }
+.s-idle { fill: var(--idle); } .s-closed { fill: var(--muted); } .s-pause { fill: var(--accent); fill-opacity: .55; } .s-dither { fill: var(--ok); fill-opacity: .55; }
 .mk-dither { stroke: var(--text-2); stroke-width: 1.2; }
 .mk-lost { fill: none; stroke: var(--alert); stroke-width: 1.6; }
 .mk-jump { fill: var(--warn); }
@@ -586,6 +631,7 @@ svg text { font-family: var(--body); fill: var(--muted); }
 .lg { width: 12px; height: 8px; border-radius: 2px; }
 .legend .s-ok { background: var(--ok); } .legend .s-warn { background: var(--warn); }
 .legend .s-alert { background: var(--alert); } .legend .s-idle { background: var(--idle); }
+.legend .s-closed { background: var(--muted); }
 .lg-dither { width: 1.5px; height: 10px; background: var(--text-2); }
 .lg-lost { width: 8px; height: 8px; border: 1.6px solid var(--alert); border-radius: 50%; }
 .lg-jump { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 9px solid var(--warn); }

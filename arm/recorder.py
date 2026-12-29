@@ -36,6 +36,7 @@ class NightRecorder:
         self.files: Dict[str, TextIO] = {}
         self.night: Dict[str, str] = {}
         self.pruned_for: Optional[str] = None
+        self.nina_said: Dict[str, tuple] = {}       # rig -> (night, what was last written)
         os.makedirs(self.dir, exist_ok=True)
 
     def path(self, night: str, rig: str) -> str:
@@ -97,6 +98,18 @@ class NightRecorder:
     def dew(self, rig: str, reading, t: float):
         """A dew controller reading (arm/dew.py) as {"t", "dew"}; "dew": null starts a gap."""
         self._write(rig, t, {"t": round(t, 3), "dew": reading})
+
+    def nina(self, rig: str, info: Optional[dict], t: float):
+        """What N.I.N.A.'s Advanced API says (arm/nina.py), as {"t", "nina"}, once per change and once per
+        night's file: the safety monitor, and the last frame's time and length. "nina": null: not reachable."""
+        night = night_of(t)
+        keep = None if info is None else {k: info.get(k) for k in ("safety", "last_frame", "exposure_s")}
+        if self.nina_said.get(rig) == (night, keep):
+            return
+        if keep is None and not os.path.exists(self.path(night, rig)):
+            return                       # nothing recorded that this would end
+        self.nina_said[rig] = (night, keep)
+        self._write(rig, t, {"t": round(t, 3), "nina": keep})
 
     def connected(self, rig: str, t: float):
         self._write(rig, t, {"t": round(t, 3), "note": "connected"})

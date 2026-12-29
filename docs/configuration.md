@@ -331,6 +331,8 @@ With `[report]`, every rig's guiding stream is recorded each night (`nights/<eve
 
 The report shows, per rig: headline figures, the night as a chart (RMS each minute against your levels, pauses, alerts, dithers, star-lost events and single-frame jumps), a list of what happened, and an hour-by-hour table.
 
+For a N.I.N.A. rig with the Advanced API (`nina_url`), the safety monitor's readings and each picture's time are recorded too, as `{"t": ..., "nina": {...}}`. Time closed as unsafe with the mount parked is then shown as **Unsafe** and isn't counted as an ALERT. Nights recorded by 1.0.13 and earlier don't have this.
+
 **Why the plan paused** is worked out from what port 4400 reports, since neither ASIAIR nor PHD2 broadcasts autofocus or filter changes there:
 
 | Label | Worked out from |

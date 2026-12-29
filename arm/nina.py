@@ -222,7 +222,7 @@ class NinaHistory:
 class NinaReader(threading.Thread):
     """Polls N.I.N.A.'s Advanced API. GET only: nothing in N.I.N.A. is ever changed."""
 
-    def __init__(self, monitor, stop: threading.Event, on_sub=None):
+    def __init__(self, monitor, stop: threading.Event, on_sub=None, recorder=None):
         super().__init__(name=f"nina-{monitor.s.id}", daemon=True)
         self.m = monitor
         self.stop = stop
@@ -230,6 +230,7 @@ class NinaReader(threading.Thread):
         self.hist = NinaHistory()
         self.version: Optional[str] = None
         self._was_up = None
+        self.rec = recorder         # NightRecorder or None
         self.on_sub = on_sub        # (rig id, jpeg, frame time) for the web page; None: no previews
         self.sub_i: Optional[int] = None    # history index of the preview already sent
         ts_url = getattr(monitor.s, "ts_url", None)
@@ -348,6 +349,8 @@ class NinaReader(threading.Thread):
             if info is not None:
                 info["safety"] = self.safety
             self.m.set_nina(info, self.version, now)
+            if self.rec:
+                self.rec.nina(self.m.s.id, info, now)
             if up != self._was_up:
                 log.info("[%s] N.I.N.A. Advanced API %s", self.m.s.id,
                          f"reachable (version {self.version})" if up else "not reachable")
