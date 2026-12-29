@@ -1,5 +1,15 @@
 # Changes
 
+## 1.0.13 (29 December 2026)
+
+With Mac app `mac-v1.0.13` and Windows app `win-v1.0.13`.
+
+**Added**
+- **ALERT when no new pictures arrive:** if guiding goes on but the main camera saves nothing for two sub lengths plus 5 minutes, the rig goes to ALERT "No new pictures". A N.I.N.A. rig always gets at least 25 minutes, and 45 for the night's first picture. Autofocus, filter changes, flips and lost stars pause the clock, and a finished plan stops it. For ASIAIR rigs with the app port on and N.I.N.A. rigs with the Advanced API. `picture_alert = false` turns it off. Not tested yet on a live night: it's been run on recorded nights only.
+
+**Changed**
+- **Smaller pictures for the Home Screen widgets:** the iPhone and iPad app 1.0.5 asks for copies of the last sub and sky pictures at widget size, about a fifth of the data. The app itself still gets the full pictures.
+
 ## 1.0.12 (28 December 2026)
 
 With Mac app `mac-v1.0.12` and Windows app `win-v1.0.12`. The iPhone and iPad app 1.0.4 goes with it.
@@ -15,9 +25,6 @@ With Mac app `mac-v1.0.11` and Windows app `win-v1.0.11`.
 
 **Added**
 - **Works with Astro Session Downloader:** if it runs on the same computer, the setup page offers its ASIAIRs with an Add button. One line at the bottom opens it, or says what it does if you don't have it (**Not now** hides that). Nothing is added by itself, and neither app changes the other.
-
-**New**
-- **ALERT when no new pictures arrive:** if guiding goes on but the main camera saves nothing for two sub lengths plus 5 minutes, the rig goes to ALERT "No new pictures". Autofocus, filter changes, flips and lost stars pause the clock, and a finished plan stops it. For ASIAIR rigs with the app port on and N.I.N.A. rigs with the Advanced API. `picture_alert = false` turns it off.
 
 **Fixed**
 - **Web page on a tablet with five or more rigs:** on a 1024 x 768 screen the graph ran over the target name and the last figure was cut off. Short cards now put the plan on one line and the figures on another, and the page scrolls when the rigs don't all fit. On a rig's own page the star mass no longer runs into the next figure.
