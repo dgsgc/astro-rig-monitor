@@ -210,6 +210,8 @@ def main(argv=None):
         log.info("shutting down")
         if armed_file:
             save_armed(armed_file, monitors, time.time())
+        if live and live.thread:
+            live.thread.join(5)         # it may have a finished Live Activity to end
         if web:
             web.close()
         if recorder:

@@ -1,8 +1,11 @@
 # Changes
 
-## Unreleased
+## 1.0.14 (31 December 2026)
+
+With Mac app `mac-v1.0.14` and Windows app `win-v1.0.14`.
 
 **Fixed**
+- **Finished Live Activities piling up on the Lock Screen:** each short run (flats, darks) left its own panel on the iPhone for 30 minutes. Now there's one: a finished panel stays for 30 minutes, or until a new run starts and takes its place. No app update needed.
 - **Morning report on a night the observatory closed:** time closed as unsafe (N.I.N.A.'s safety monitor) was shown as an ALERT "guiding stopped". It's now shown as Unsafe and doesn't count as an ALERT. The safety monitor and picture times are now part of the night's recording, so this works for nights recorded from this version on.
 
 ## 1.0.13 (29 December 2026)

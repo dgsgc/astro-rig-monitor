@@ -159,7 +159,13 @@ class LiveTest(unittest.TestCase):
 
         self.feed(a=state(armed=False, ended="plan"))
         self.step()
-        self.assertEqual(self.apns.sent[-1][1]["event"], "end")
+        aps = self.apns.sent[-1][1]
+        self.assertEqual((aps["event"], aps["content-state"]["rigs"][0]["text"]), ("update", "Finished"))
+        self.step(1700)
+        self.assertEqual(self.apns.sent[-1][1]["event"], "update")
+        self.step(100)
+        aps = self.apns.sent[-1][1]
+        self.assertEqual((aps["event"], aps["dismissal-date"]), ("end", int(self.now)))
         self.assertIsNone(self.live.devices["phone1"]["activity"])
 
     def test_trend_goes_in_the_push(self):
@@ -296,6 +302,7 @@ class LiveTest(unittest.TestCase):
         self.act("one")
         self.feed(a=state(armed=False, ended="plan"))
         self.step()
+        self.step(1800)
         self.act("one")                                         # still on the Lock Screen for a while
         self.assertIsNone(self.live.devices["phone1"]["activity"])
 
@@ -367,6 +374,8 @@ class ChannelTest(LiveTest):
         self.assertEqual((self.apns.sent[-1][0], self.apns.sent[-1][2]), ("chan-1", 10))
         self.feed(a=state(armed=False, ended="plan"))
         self.step()
+        self.assertEqual(self.to("chan-1")[-1], "update")
+        self.step(1800)
         self.assertEqual(self.to("chan-1")[-1], "end")
         self.assertEqual(self.apns.deleted, [])                 # kept for a phone that's off just now
         self.step(10 * 3600)
@@ -380,6 +389,55 @@ class ChannelTest(LiveTest):
         self.assertEqual(self.apns.sent[-1][1]["input-push-channel"], "chan-2")
         self.step(300)
         self.assertEqual(self.to("chan-2"), ["update"])
+
+    def on_the_phone(self):
+        """Channels of the panels still on the Lock Screen: started, and not ended with a time that has passed."""
+        up = []
+        for t, a, _ in self.apns.sent:
+            if a["event"] == "start":
+                up.append(a["input-push-channel"])
+            elif a["event"] == "end" and a["dismissal-date"] <= self.now:
+                up.remove(t)
+        return up
+
+    def test_short_runs_one_after_another_leave_one_panel(self):
+        for run in range(7):                                        # flats, flat darks, darks ...
+            self.feed(a=state(name="A"))
+            self.step()
+            self.assertEqual(self.on_the_phone(), [f"chan-{run + 1}"])
+            self.step(20)
+            self.feed(a=state(name="A", armed=False, ended="plan"))
+            self.step()
+            self.assertEqual(self.apns.sent[-1][1]["content-state"]["rigs"][0]["text"], "Finished")
+            self.step(400)
+            self.assertEqual(self.on_the_phone(), [f"chan-{run + 1}"])
+        self.step(1800)
+        self.assertEqual(self.on_the_phone(), [])
+        n = len(self.apns.sent)
+        self.step(3600)
+        self.assertEqual(len(self.apns.sent), n)                    # and that's the end of it
+
+    def test_stopping_the_monitor(self):
+        self.night()
+        self.live.close(self.now)
+        self.assertEqual(self.to("chan-1"), [])                     # a night still going: left for the restart
+        self.feed(a=state(name="A", armed=False, ended="plan"))
+        self.step()
+        self.step(600)
+        self.live.close(self.now)
+        aps = self.apns.sent[-1][1]
+        self.assertEqual((aps["event"], aps["dismissal-date"] - int(self.now)), ("end", 1200))
+
+    def test_finished_panel_is_known_after_a_restart(self):
+        self.night()
+        self.feed(a=state(name="A", armed=False, ended="plan"))
+        self.step()
+        states = dict(self.live.states)
+        self.live = LiveActivities(self.settings, self.apns, {"a": "A", "b": "B"}, threading.Event(),
+                                   clock=lambda: self.now, start=False)
+        self.live.states = states
+        self.step(1800)
+        self.assertEqual(self.on_the_phone(), [])
 
     def test_opening_the_app_at_home(self):
         self.night()

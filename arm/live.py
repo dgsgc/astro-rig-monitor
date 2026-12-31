@@ -5,7 +5,10 @@ The Astro Rig Monitor iPhone app (ios/) gives the monitor its tokens through the
 push service (arm/apns.py), so the phone can be anywhere.
 
 - When the first rig is armed, the monitor starts the activity on every registered phone
-  (push-to-start, iOS 17.2+). When every rig is disarmed (plan finished, dawn) it ends it.
+  (push-to-start, iOS 17.2+). When every rig is disarmed (plan finished, dawn) the activity shows
+  that for HOLD_S and is then taken off. If a rig is armed again before that, the finished one is taken
+  off as the new one starts, so a row of short runs (flats, darks) leaves one panel, not one each.
+  (It's kept running until then because iOS takes no more pushes for an activity that has ended.)
 - Each guiding rig's row carries its last 10 minutes of total RMS (from its trend message) and its
   alert level, for a small graph on the phone; the payload stays well under Apple's 4 KB.
 - Each activity the monitor starts has its own channel (Apple's broadcast pushes): the start push names
@@ -63,7 +66,7 @@ CONFIRM_S = 120         # a start may take this long to show up on the phone
 START_TRIES = 2         # ...this many starts in all, until the phone is heard from or every rig is disarmed
 END_TRIES = 5           # an older activity that can't be ended is given up after this many goes
 KEEP_OLD = 20           # replaced and ended activities remembered per phone
-DISMISS_S = 1800        # an ended activity stays on the Lock Screen this long
+HOLD_S = 1800           # a finished activity stays on the Lock Screen this long, unless a new one starts
 ATTRIBUTES_TYPE = "RigActivityAttributes"    # the Swift type name in the app; must match
 
 
@@ -153,6 +156,7 @@ class LiveActivities:
         self.trends: Dict[str, list] = {}
         self.beat_ts = 0.0
         self.path = settings.devices_file
+        self.thread: Optional[threading.Thread] = None
         self.devices: Dict[str, dict] = self._load()
         for d in self.devices.values():
             if not d.get("channels"):           # saved by 1.0.9 or earlier: its failed starts don't count
@@ -164,7 +168,8 @@ class LiveActivities:
             if dev in self.devices:
                 self._one_entry(dev)          # the one heard from last stays
         if start:
-            threading.Thread(target=self._run, name="live-activity", daemon=True).start()
+            self.thread = threading.Thread(target=self._run, name="live-activity", daemon=True)
+            self.thread.start()
 
     # ---- what the monitor publishes (same call as MqttOut.publish; see web.Tee)
 
@@ -290,6 +295,23 @@ class LiveActivities:
                 self.step(self.clock())
             except Exception:
                 log.exception("Live Activity step failed")
+        try:
+            self.close(self.clock())
+        except Exception:
+            log.exception("Live Activity close failed")
+
+    def close(self, now: float):
+        """The monitor is stopping: nothing would take a finished activity off later, so end it now, with
+        the time it had left. One for a night still going is left alone (it's taken up again on a restart)."""
+        rows = pick(self.rows(now), self.s.rows)
+        with self.lock:
+            devices = list(self.devices.items())
+        for dev, d in devices:
+            act = d.get("activity") or {}
+            if "idle_since" in act and (act.get("token") or act.get("channel")):
+                self._end(dev, d, act, rows, now, stay_s=max(0, HOLD_S - (now - act["idle_since"])))
+        with self.lock:
+            self._save()
 
     def rows(self, now: float) -> List[dict]:
         with self.lock:
@@ -309,9 +331,18 @@ class LiveActivities:
             shown = pick(armed if (act is None or act.get("auto", True)) else all_rows, self.s.rows)
             if act and (act.get("token") or act.get("channel")):
                 if act.get("auto", True) and not armed:
-                    self._end(dev, d, act, shown or pick(all_rows, self.s.rows), now)
+                    shown = pick(all_rows, self.s.rows)
+                    if "idle_since" not in act:
+                        act.update(idle_since=now, last_sent=0)     # "Finished" goes straight away
+                    if now - act["idle_since"] >= HOLD_S:
+                        self._end(dev, d, act, shown, now)
+                    else:
+                        self._update(dev, d, act, shown, now)
+                elif "idle_since" in act and armed:
+                    self._end(dev, d, act, shown, now)      # a new run: a fresh panel in place of the finished one
+                    self._start(dev, d, shown, now)
                 elif now - act["started"] > self.s.restart_h * 3600 and armed:
-                    self._end(dev, d, act, shown, now, dismiss_now=True)
+                    self._end(dev, d, act, shown, now)
                     self._start(dev, d, shown, now)
                 else:
                     self._update(dev, d, act, shown, now)
@@ -471,9 +502,9 @@ class LiveActivities:
                 continue                    # try again next step
             o["done"] = True
 
-    def _end(self, dev: str, d: dict, act: dict, rows: List[dict], now: float, dismiss_now: bool = False):
+    def _end(self, dev: str, d: dict, act: dict, rows: List[dict], now: float, stay_s: float = 0):
         aps = {"timestamp": int(now), "event": "end", "content-state": self._content(rows, now),
-               "dismissal-date": int(now + (0 if dismiss_now else DISMISS_S))}
+               "dismissal-date": int(now + stay_s)}
         status, reason = self._send(d, act, aps, 5)
         if status != 200:
             log.warning("iPhone %s: end refused: %s %s", d.get("name") or dev[:8], status, reason)

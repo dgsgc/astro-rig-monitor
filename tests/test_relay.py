@@ -119,7 +119,7 @@ class RelayAcceptsMonitorPushes(unittest.TestCase):
         rec = ChannelRecorder()
         self.every_push_kind(rec)
         self.assertEqual([x["payload"]["aps"]["event"] for x in rec.sent if "channel" in x],
-                         ["update", "update", "end"])
+                         ["update", "update", "update", "end"])
 
     def every_push_kind(self, rec):
         d = tempfile.mkdtemp()
@@ -145,7 +145,8 @@ class RelayAcceptsMonitorPushes(unittest.TestCase):
         live.register({"device": "p", "activity_id": "x", "activity_token": "bb" * 32})
         run(130, a={**a, "screen": {"total": 0.9}}, b=t)                  # quiet update
         run(70, a={**a, "level": "alert", "reason_text": "Star lost for 40 s, not recovered"}, b=t)  # rise + alert
-        run(70, a={**a, "armed": False, "ended": "plan"}, b={**t, "armed": False})              # end
+        run(70, a={**a, "armed": False, "ended": "plan"}, b={**t, "armed": False})              # finished
+        run(1800, a={**a, "armed": False, "ended": "plan"}, b={**t, "armed": False})            # end
         kinds = {(x["push_type"], x["payload"]["aps"].get("event")) for x in rec.sent}
         self.assertTrue(any("trend" in r and "lim" in r for x in rec.sent
                             for r in x["payload"]["aps"].get("content-state", {}).get("rigs", [])))
